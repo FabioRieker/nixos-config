@@ -6,5 +6,17 @@
     ./network.nix
     ./ssh.nix
     ./users.nix
+    ./kernel.nix
+    ./gaming.nix
+    ./performance.nix
+    ./nvidia.nix
+    ./audio.nix
+    ./desktop.nix
+    ./tailscale.nix
+    ./media-share.nix
+    ./rgb.nix
+    ./streaming.nix
+    ./containers.nix
+    ./snapshots.nix
   ];
 }

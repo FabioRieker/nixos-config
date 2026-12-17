@@ -13,6 +13,19 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel";
+
+    zen-browser = {
+      url = "github:0xc000022070/zen-browser-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
+    hyde = {
+      url = "github:HyDE-Project/HyDE";
+      flake = false;
+    };
   };
 
   outputs =
