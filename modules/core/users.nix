@@ -3,7 +3,7 @@
   users.mutableUsers = true; # password is set by hand with `passwd`, never stored here
   users.users.${user} = {
     isNormalUser = true;
-    extraGroups = [ "wheel" "networkmanager" "video" "audio" "input" ];
+    extraGroups = [ "wheel" "networkmanager" "video" "audio" "input" "kvm" ];
   };
 
   # /etc/nixos points to the repo checkout in the user's home
