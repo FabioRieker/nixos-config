@@ -9,7 +9,7 @@ check "bin-zen" asuser bash -lc "command -v zen-beta || command -v zen"
 
 # LazyVim config: real, writable files (not store symlinks)
 check "nvim-config-dir" test -d "$H/.config/nvim/lua"
-check "nvim-config-not-store" bash -c "[ ! -L '$H/.config/nvim' ] && [ ! -L '$H/.config/nvim/lua' ] && [ \"\$(realpath '$H/.config/nvim/init.lua')\" != /nix/store/* ]"
+check "nvim-config-not-store" bash -c "[ ! -L '$H/.config/nvim' ] && [ ! -L '$H/.config/nvim/lua' ] && [[ \"\$(realpath '$H/.config/nvim/init.lua')\" != /nix/store/* ]]"
 check "nvim-config-writable" asuser test -w "$H/.config/nvim/lua"
 # First run bootstraps lazy.nvim and the plugins (needs network)
 check "nvim-lazy-sync" asuser timeout 300 nvim --headless "+Lazy! sync" +qa

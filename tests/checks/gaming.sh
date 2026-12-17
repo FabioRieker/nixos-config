@@ -30,7 +30,7 @@ check "games-writable" asuser test -w /games
 # --- audio ---
 check "pipewire-enabled" sh -c 'systemctl --global is-enabled pipewire.socket | grep -q enabled'
 check "pipewire-pulse-enabled" sh -c 'systemctl --global is-enabled pipewire-pulse.socket | grep -q enabled'
-check "rtkit" systemctl is-enabled rtkit-daemon
+check "rtkit" systemctl cat rtkit-daemon.service # D-Bus activated: "linked", not "enabled"
 if loginctl show-user "$U" >/dev/null 2>&1; then
   check "pipewire-running" asuser systemctl --user is-active pipewire
 fi
