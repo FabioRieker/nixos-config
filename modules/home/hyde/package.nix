@@ -1,0 +1,91 @@
+# HyDE's dotfiles, scripts and deployment manifests, patched for NixOS.
+#
+# Nothing here is linked into $HOME: the activation script in ../hyde.nix
+# copies these files as ordinary writable files, the way HyDE's own installer
+# does, because wallbash rewrites many of them on every theme change.
+{
+  lib,
+  stdenvNoCC,
+  autoPatchelfHook,
+  src,
+  python,
+  lua,
+  wlogout,
+  hyprpolkitagent,
+  wrappedPrograms,
+}:
+
+let
+  # nixpkgs wraps some programs, so their process is called `.name-wrapped`
+  # and `pgrep -x name` / `killall name` never match. Rewrite the lookups,
+  # but only for programs that really are wrapped in this nixpkgs.
+  renameWrapped = lib.concatMapStringsSep "\n" (
+    { name, package }:
+    ''
+      if [ -e ${package}/bin/.${name}-wrapped ]; then
+        grep -rlZE '(pgrep|pkill|killall)[^|;&]*\b${name}\b|"-x", "${name}"' Configs \
+          | xargs -0r sed -i -E \
+              -e 's/((pgrep|pkill)( -[A-Za-z0-9+]+)* -x )"?${name}"?\b/\1.${name}-wrapped/g' \
+              -e 's/(killall( -[A-Za-z0-9]+)* )${name}\b/\1.${name}-wrapped/g' \
+              -e 's/"-x", "${name}"/"-x", ".${name}-wrapped"/g'
+      fi
+    ''
+  ) wrappedPrograms;
+in
+stdenvNoCC.mkDerivation {
+  pname = "hyde";
+  version = src.shortRev or "unknown";
+  inherit src;
+
+  nativeBuildInputs = [ autoPatchelfHook ];
+
+  dontConfigure = true;
+  dontBuild = true;
+
+  postPatch = ''
+    # Interpreters: HyDE expects a uv-managed venv and a luarocks tree; both
+    # are provided by nix instead (see ../hyde.nix).
+    grep -rlZE '^#! ?/usr/bin/(env )?python3?$' Configs \
+      | xargs -0r sed -i -E '1s|^#! ?/usr/bin/(env )?python3?$|#!${python}/bin/python|'
+    grep -rlZ '^#!/usr/bin/env lua$' Configs \
+      | xargs -0r sed -i '1s|^#!/usr/bin/env lua$|#!${lua}/bin/lua|'
+    substituteInPlace Configs/.local/bin/hyde-shell \
+      --replace-fail 'exec lua "' 'exec ${lua}/bin/lua "' \
+      --replace-fail 'elif command -v lua &>/dev/null' 'elif true' \
+      --replace-fail '< <(lua -e' '< <(${lua}/bin/lua -e'
+
+    ${renameWrapped}
+
+    # Hard-coded FHS paths.
+    sed -i 's|/usr/bin/xdg-open|xdg-open|g; s|/usr/bin/rofi|rofi|g' \
+      Configs/.config/dunst/dunstrc Configs/.config/dunst/dunst.conf Configs/.local/share/hyde/dunst.conf
+    sed -i 's|/usr/share/wlogout|${wlogout}/share/wlogout|g' Configs/.config/wlogout/*.css
+    substituteInPlace Configs/.local/lib/hyde/polkitkdeauth.sh \
+      --replace-fail '"/usr/libexec/hyprpolkitagent"' '"${hyprpolkitagent}/libexec/hyprpolkitagent"'
+    substituteInPlace Configs/.config/uwsm/env.d/01-gpu.sh \
+      --replace-fail '"/usr/lib/dri/nvidia_drv_video.so"' '"/run/opengl-driver/lib/dri/nvidia_drv_video.so"'
+
+    # GTK themes are extracted into ~/.local/share/themes, not into the
+    # read-only system profile, so keep themesDir pointing at the former.
+    substituteInPlace Configs/.local/lib/hyde/theme.switch.sh \
+      --replace-fail 'if [ -d /run/current-system/sw/share/themes ]; then' 'if false; then'
+  '';
+
+  installPhase = ''
+    runHook preInstall
+    mkdir -p $out/Scripts $out/Source
+    cp -r Configs $out/Configs
+    cp -r Scripts/dots Scripts/dots-groups Scripts/themepatcher.lst $out/Scripts/
+    cp -r Source/arcs $out/Source/arcs
+    # Prebuilt helper that HyDE ships; it is not deployed and not needed.
+    rm -f $out/Configs/.local/bin/hyde-ipc
+    runHook postInstall
+  '';
+
+  meta = {
+    description = "HyDE dotfiles patched for NixOS";
+    homepage = "https://github.com/HyDE-Project/HyDE";
+    license = lib.licenses.gpl3Only;
+    platforms = lib.platforms.linux;
+  };
+}

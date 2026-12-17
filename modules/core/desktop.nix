@@ -1,3 +1,119 @@
-{ ... }:
+# Graphical session: Hyprland started through UWSM, SDDM with HyDE's
+# "Corners" theme and autologin, portals, fonts and the desktop plumbing that
+# HyDE's scripts expect (dconf, gvfs, udisks, thumbnailers). The user-side
+# HyDE setup lives in modules/home/hyde.nix.
 {
+  inputs,
+  pkgs,
+  user,
+  ...
+}:
+
+let
+  # HyDE ships its SDDM themes as archives; Corners is used because it only
+  # needs QtQuick. Its QML still imports the Qt 5 GraphicalEffects module, which
+  # Qt 6 (the only SDDM in nixpkgs) provides as Qt5Compat.GraphicalEffects.
+  sddmCorners = pkgs.stdenvNoCC.mkDerivation {
+    pname = "sddm-theme-hyde-corners";
+    version = inputs.hyde.shortRev or "unknown";
+    src = "${inputs.hyde}/Source/arcs/Sddm_Corners.tar.gz";
+    sourceRoot = "Corners";
+    dontConfigure = true;
+    dontBuild = true;
+    postPatch = ''
+      grep -rlZ 'import QtGraphicalEffects' . \
+        | xargs -0r sed -i -E 's/^import QtGraphicalEffects .*/import Qt5Compat.GraphicalEffects/'
+      rm -f the_hyde_project.conf
+    '';
+    installPhase = ''
+      mkdir -p $out/share/sddm/themes/Corners
+      cp -r . $out/share/sddm/themes/Corners
+    '';
+  };
+in
+{
+  programs.hyprland = {
+    enable = true;
+    withUWSM = true; # HyDE's session environment lives in ~/.config/uwsm
+    xwayland.enable = true;
+  };
+
+  # The hyprland module already adds xdg-desktop-portal-hyprland; gtk covers
+  # the file chooser and settings portals.
+  xdg.portal = {
+    enable = true;
+    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+  };
+
+  services.displayManager = {
+    sddm = {
+      enable = true;
+      wayland.enable = true;
+      theme = "Corners";
+      extraPackages = with pkgs.kdePackages; [
+        qt5compat
+        qtsvg
+      ];
+      settings.Theme = {
+        CursorTheme = "Bibata-Modern-Ice";
+        CursorSize = 24;
+      };
+    };
+    # The machine boots straight into the desktop; SDDM is only seen after
+    # logging out.
+    autoLogin = {
+      enable = true;
+      inherit user;
+    };
+    defaultSession = "hyprland-uwsm";
+  };
+
+  # Keyboard layout for the greeter; the console uses locale.nix and
+  # Hyprland gets it from ~/.config/hypr/forge/desktop.lua.
+  services.xserver.xkb.layout = "es";
+
+  # hyprlock needs a PAM service; idle handling is HyDE's own hypridle setup.
+  programs.hyprlock.enable = true;
+
+  # HyDE starts hyprpolkitagent itself (polkitkdeauth.sh, patched to find it).
+  security.polkit.enable = true;
+
+  # HyDE uses zsh; its dotfiles run compinit and set the prompt themselves.
+  programs.zsh = {
+    enable = true;
+    enableGlobalCompInit = false;
+    promptInit = "";
+  };
+
+  programs.dconf.enable = true;
+  services.gvfs.enable = true; # trash, mounts and network places in Dolphin
+  services.udisks2.enable = true; # removable media for udiskie
+  services.tumbler.enable = true; # thumbnails for GTK file choosers
+
+  environment.sessionVariables.NIXOS_OZONE_WL = "1"; # Electron/Chromium on Wayland
+
+  environment.systemPackages = [
+    sddmCorners
+    pkgs.bibata-cursors # HyDE's default cursor, also used by the greeter
+    pkgs.ffmpegthumbnailer
+  ];
+
+  # Fonts HyDE's themes, waybar and rofi refer to by name.
+  fonts = {
+    packages = with pkgs; [
+      cantarell-fonts
+      nerd-fonts.jetbrains-mono
+      nerd-fonts.caskaydia-cove
+      nerd-fonts.mononoki
+      maple-mono.truetype-autohint
+      noto-fonts
+      noto-fonts-cjk-sans
+      noto-fonts-color-emoji
+    ];
+    fontconfig.defaultFonts = {
+      sansSerif = [ "Cantarell" ];
+      monospace = [ "CaskaydiaCove Nerd Font Mono" ];
+      emoji = [ "Noto Color Emoji" ];
+    };
+  };
 }
