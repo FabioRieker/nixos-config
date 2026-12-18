@@ -44,6 +44,10 @@ in
     openFirewall = false; # ports are opened on the tailnet only, see below
     settings = {
       encoder = "nvenc";
+      # Capture straight from the GPU (needs capSysAdmin). Without this Sunshine
+      # also probes the screencast portal at start-up, which pops up a
+      # "select what to share" dialog on every login.
+      capture = "kms";
       # Low-latency NVENC preset tuned for game streaming.
       nvenc_preset = 1;
       nvenc_twopass = "quarter_res";
