@@ -53,6 +53,22 @@ def ignored(rel, patterns):
     )
 
 
+def clean_dir(path):
+    """Empty a HyDE-owned directory, keeping links that home-manager placed there."""
+    if not os.path.isdir(path) or os.path.islink(path):
+        return
+    for name in os.listdir(path):
+        child = os.path.join(path, name)
+        if is_store_link(child):
+            continue
+        if os.path.isdir(child) and not os.path.islink(child):
+            clean_dir(child)
+            if not os.listdir(child):
+                os.rmdir(child)
+        else:
+            os.unlink(child)
+
+
 def copy_file(src, dst, overwrite):
     if is_store_link(dst):
         log(f"skip {dst}: managed by home-manager")
@@ -95,8 +111,7 @@ def extract(archive, target):
             tar.extractall(tmp, filter="data")
         top = os.listdir(tmp)
         root = os.path.join(tmp, top[0]) if len(top) == 1 and os.path.isdir(os.path.join(tmp, top[0])) else tmp
-        if os.path.isdir(target) and not os.path.islink(target):
-            shutil.rmtree(target)
+        clean_dir(target)
         copy_tree(root, ".", target, True, [])
 
 
@@ -157,8 +172,7 @@ def deploy(args):
                     continue
                 if overwrite and entry.get("clean_target"):
                     dst = os.path.join(target_root, p)
-                    if os.path.isdir(dst) and not os.path.islink(dst):
-                        shutil.rmtree(dst)
+                    clean_dir(dst)
                 copy_tree(source_root, p, target_root, overwrite, patterns)
 
 

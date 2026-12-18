@@ -5,7 +5,8 @@ set -u
 fails=0
 check() { local name=$1; shift; if "$@" >/dev/null 2>&1; then echo "ok   $name"; else echo "FAIL $name"; fails=$((fails + 1)); fi; }
 U=${FORGE_USER:-elseto}
-asuser() { sudo -u "$U" XDG_RUNTIME_DIR="/run/user/$(id -u "$U")" "$@"; }
+asuser() { (cd / && sudo -u "$U" env XDG_RUNTIME_DIR="/run/user/$(id -u "$U")" HOME="/home/$U" \
+  PATH="/etc/profiles/per-user/$U/bin:/run/wrappers/bin:/run/current-system/sw/bin" "$@"); }
 
 # --- base ---
 check "nixos" test -e /etc/NIXOS

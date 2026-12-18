@@ -6,7 +6,7 @@ hypr_user_conf=$H/.config/hypr/hyprland.lua # HyDE's user file (Lua config since
 # Display manager up and the autologin session running
 check "display-manager" systemctl is-active display-manager
 check "sddm-theme-corners" test -f /run/current-system/sw/share/sddm/themes/Corners/Main.qml
-check "hyprland-running" pgrep -u "$U" -f "bin/.Hyprland-wrapped|bin/Hyprland"
+check "hyprland-running" pgrep -u "$U" -f "(^|/)\.?Hyprland(-wrapped)?( |$)"
 check "waybar-running" pgrep -u "$U" -f waybar
 
 # HyDE files are real, user-owned, writable copies (wallbash rewrites them)

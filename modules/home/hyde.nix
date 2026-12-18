@@ -276,6 +276,8 @@ let
       bash
       coreutils
       findutils
+      procps # pgrep/pkill, used to find running programs
+      systemd # systemctl --user, used to restart waybar
       gnugrep
       gnused
       gnutar
