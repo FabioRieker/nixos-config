@@ -4,6 +4,7 @@
 
 {
   home.packages = [
+    pkgs.git
     # JetBrains merged Community and Ultimate into one IntelliJ IDEA in 2025.3:
     # the core is free, Ultimate features unlock with a licence or trial.
     # `idea-oss` is the source build of the old Community edition and lags behind.

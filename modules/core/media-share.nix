@@ -9,13 +9,16 @@
 # shared folder on the host side must therefore be writable by that uid (or by a
 # group it belongs to) - that is configured on the hypervisor, not here.
 {
-  fileSystems."/mnt/movies" = {
-    device = "movies"; # virtiofs tag offered by the hypervisor
-    fsType = "virtiofs";
-    options = [
-      "nofail" # boot normally while the hypervisor does not offer the share yet
-      "noatime"
-    ];
-    noCheck = true; # nothing to fsck on a shared folder
-  };
+  # A plain mount unit instead of fileSystems: it can be skipped, rather than
+  # fail, when the hypervisor does not offer a share.
+  systemd.mounts = [
+    {
+      what = "movies"; # virtiofs tag offered by the hypervisor
+      where = "/mnt/movies";
+      type = "virtiofs";
+      options = "noatime";
+      wantedBy = [ "multi-user.target" ];
+      unitConfig.ConditionPathExistsGlob = "/sys/fs/virtiofs/*/tag";
+    }
+  ];
 }

@@ -2,7 +2,7 @@
 
 # Movies share: always configured; mounted only when the hypervisor offers it.
 check "movies-mount-unit" systemctl cat mnt-movies.mount
-check "movies-fstab" grep -qE '^movies[[:space:]]+/mnt/movies[[:space:]]+virtiofs' /etc/fstab
+check "movies-mount-not-failed" bash -c '! systemctl is-failed --quiet mnt-movies.mount'
 if grep -qs movies /sys/fs/virtiofs/*/tag 2>/dev/null; then
   check "movies-mounted" findmnt -n -t virtiofs /mnt/movies
 fi
