@@ -333,6 +333,8 @@ in
   xdg.configFile."hypr/forge/desktop.lua".text = ''
     -- Spanish keyboard layout (managed by the NixOS configuration).
     hl.config({ input = { kb_layout = "es" } })
+    -- Highest refresh rate: some monitors advertise a 50 Hz mode as preferred.
+    hl.monitor({ output = "", mode = "highrr", position = "auto", scale = 1 })
   '';
 
   home.activation.hyde = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
