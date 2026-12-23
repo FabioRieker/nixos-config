@@ -251,7 +251,7 @@ hl.window_rule({
 -- SHIFT+TAB to move, let go to switch). SUPER+TAB is its overview (every
 -- workspace and window), also on the top-left hot corner; it replaces
 -- HyDE's rofi window list there. SUPER+` stays as hyprshell's own key.
-hl.layer_rule({ name = "forge_hyprshell", match = { namespace = "^hyprshell" }, animation = "popin 94%", blur = true, ignore_alpha = 0.4 })
+hl.layer_rule({ name = "forge_hyprshell", match = { namespace = "^hyprshell" }, animation = "popin 94%", blur = true, ignore_alpha = 0.4, dim_around = true })
 
 -- Text from the screen: pick an area, its text goes to the clipboard.
 -- SUPER+SHIFT+O ("OCR"): SUPER+SHIFT+T stays HyDE's theme picker.

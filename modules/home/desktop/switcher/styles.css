@@ -71,16 +71,47 @@
   -gtk-icon-shadow: 0 6px 12px alpha(black, 0.45);
 }
 
-/* the overview's search field (it doubles as a launcher) */
-entry, text {
-  background: alpha(@forge-bg, 0.92);
-  border: 1px solid alpha(@forge-fg, 0.16);
-  border-radius: 14px;
+/* the overview's launcher: one search pill on top, results only when typing */
+.window {
+  background: transparent;
+}
+
+.launcher-input {
+  background: alpha(@forge-bg, 0.94);
+  border: 1px solid alpha(@forge-fg, 0.18);
+  border-radius: 18px;
+  box-shadow: 0 14px 30px -12px alpha(black, 0.6);
   color: @forge-fg;
-  caret-color: @forge-accent;
-  font-family: "Cantarell";
-  font-size: 1.1rem;
-  min-height: 40px;
-  padding: 0 14px;
-  box-shadow: none;
+  font-size: 1.15rem;
+  min-height: 46px;
+  padding: 0 18px;
+}
+
+.launcher-results {
+  background: transparent;
+  border: none;
+}
+
+.launcher-item {
+  border-radius: 12px;
+  padding: 6px 10px;
+  color: @forge-fg;
+}
+
+.launcher-item:selected, .launcher-item.active {
+  background: alpha(@forge-accent, 0.20);
+}
+
+.launcher-item-name { font-size: 1rem; }
+.launcher-key, .launcher-plugin-key { color: alpha(@forge-fg, 0.5); }
+
+.launcher-plugins, .launcher-plugin {
+  background: transparent;
+  border: none;
+}
+
+/* workspace numbers in the overview: small labels, not big bold digits */
+.workspace > label, .workspace label {
+  color: alpha(@forge-fg, 0.6);
+  font-size: 0.85rem;
 }
