@@ -127,7 +127,13 @@
   "tray": {
     "icon-size": 16,
     "spacing": 10,
-    "show-passive-items": false
+    "show-passive-items": false,
+    // apps that send only a coloured picture get a symbolic icon, drawn in
+    // the bar colour (-gtk-icon-style in forge.css); the recording state is
+    // shown by the bar's own pill
+    "icons": {
+      "obs": "obs-tray-symbolic"
+    }
   },
   "clock": {
     "locale": "es_ES.UTF-8",

@@ -26,7 +26,7 @@ WORK=25 BREAK=5
 # state file: PHASE END LEFT ROUND
 #   PHASE work|break, END epoch seconds when it ends (0 while paused),
 #   LEFT seconds left when paused, ROUND the work round number
-read_state() { read -r phase end left round <"$state" 2>/dev/null || phase=""; }
+read_state() { phase="" end=0 left=0 round=0; [ -r "$state" ] && read -r phase end left round <"$state"; }
 write_state() { echo "$1 $2 $3 $4" >"$state.tmp" && mv -f "$state.tmp" "$state"; }
 
 refresh() {

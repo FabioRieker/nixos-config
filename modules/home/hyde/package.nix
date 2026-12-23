@@ -95,7 +95,10 @@ stdenvNoCC.mkDerivation {
             for _ in $(seq 100); do [ -s "$early_backend_status" ] && break; sleep 0.05; done
             sleep "$(awk "BEGIN { print ''${wallTransDuration:-0.9} + 0.15 }")"
         fi
-        if ! nice -n 15 "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'
+        # the new colours arrive behind a still of the screen that then fades
+        # out (forge-crossfade), so everything changes in one smooth step
+        xfade=""; command -v forge-crossfade >/dev/null && xfade="forge-crossfade run"
+        if ! $xfade nice -n 5 "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'
     substituteInPlace Configs/.local/lib/hyde/wallpaper.sh \
       --replace-fail '        "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?' \
                      '        if [ -n "''${early_backend_pid:-}" ]; then
@@ -133,8 +136,11 @@ stdenvNoCC.mkDerivation {
     # Readable bar and menus on any wallpaper: after wallbash writes the
     # waybar and rofi palettes, forge-contrast clamps the panel lightness and
     # lifts the text to WCAG contrast (modules/home/desktop/forge-contrast.py).
+    # Upstream then restarted the whole bar; the bar reloads its style by
+    # itself when theme.css changes, so it now stays on screen.
     substituteInPlace Configs/.local/share/wallbash/theme/waybar.dcol \
-      --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.config/waybar/theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" "$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; forge-dock restart >/dev/null 2>&1; systemctl --user -q is-active forge-osd.service && forge-osd restart >/dev/null 2>&1; '
+      --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.config/waybar/theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" "$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; forge-dock restart >/dev/null 2>&1; systemctl --user -q is-active forge-osd.service && forge-osd restart >/dev/null 2>&1; ' \
+      --replace-fail 'pgrep -x .waybar-wrapped > /dev/null 2>&1 && hyde-shell waybar --update' ':'
     substituteInPlace Configs/.local/share/wallbash/theme/rofi.dcol \
       --replace-fail '$HOME/.config/rofi/theme.rasi' '$HOME/.config/rofi/theme.rasi|forge-contrast "$HOME/.config/rofi/theme.rasi"'
 

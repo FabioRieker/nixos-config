@@ -298,7 +298,7 @@
       (tile :icon "󰖔" :label "Night light" :on {cc.night ?: false} :cmd "forge-pop night")
       (tile :icon "󰂞" :label {(cc.notifications ?: 0) > 0 ? "${cc.notifications} new" : "Alerts"} :on false :cmd "forge-pop notifications")
       (tile :icon "󰕾" :label "Sounds" :on {cc.sounds ?: true} :cmd "forge-pop sounds")
-      (tile :icon "󰭞" :label "Corners" :on {cc.corners ?: true} :cmd "forge-pop corners"))
+      (tile :icon "󰆞" :label "Corners" :on {cc.corners ?: true} :cmd "forge-pop corners"))
     (box :class "tiles" :spacing 8 :space-evenly true
       (tile :icon "󰑐" :label "Reopen" :on {cc.session ?: false} :cmd "forge-pop session")
       (tile :icon "󰄜" :label {(cc.phone ?: 0) > 0 ? "Phone on" : "Phone"} :on {(cc.phone ?: 0) > 0} :cmd "forge-pop launch kdeconnect-app")

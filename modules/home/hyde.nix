@@ -398,6 +398,16 @@ let
       export PATH="${lib.makeBinPath [ fd gnused coreutils libqalculate wl-clipboard xdg-utils libnotify ]}:$PATH"
       exec ${py}/bin/python3 ${./desktop/forge-spotlight.py} "$@"
     '')
+    (forgeTool "forge-crossfade" [ grim jq procps util-linux coreutils ])
+    (let
+      py = python3.withPackages (p: [ p.pygobject3 p.pycairo ]);
+      gi = [ gtk4 gtk4-layer-shell glib.out gobject-introspection pango.out gdk-pixbuf graphene harfbuzz ];
+    in
+    pkgs.writeShellScriptBin "forge-crossfade-view" ''
+      export GI_TYPELIB_PATH="${lib.makeSearchPath "lib/girepository-1.0" gi}''${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+      export LD_PRELOAD="${gtk4-layer-shell}/lib/libgtk4-layer-shell.so"
+      exec ${py}/bin/python3 ${./desktop/forge-crossfade.py} "$@"
+    '')
     (forgeTool "forge-games" [ gnugrep findutils jq curl imagemagick libnotify procps xdg-utils ])
     (forgeTool "forge-eq" [ pulseaudio pipewire systemd coreutils gnugrep ])
     forgeUpdates
@@ -406,6 +416,7 @@ let
     (forgeTool "forge-wallsettings" [ gawk gnused gnugrep coreutils ])
     (forgeTool "forge-slideshow" [ findutils jq procps coreutils gnugrep ])
     (forgeTool "forge-wallscale" [ findutils jq coreutils gnugrep imagemagick ])
+    (forgeTool "forge-wallpaths" [ findutils coreutils gnugrep gawk ])
     (forgeTool "forge-session" [ jq coreutils gnused gnugrep gtk3 ])
     (forgeTool "forge-switcher" [ hyprshell coreutils gnused ])
     (forgeTool "forge-alerts" [ ntfy-sh libnotify ])
@@ -471,6 +482,17 @@ in
   # applets would only add coloured tray icons. Both still run on demand.
   xdg.configFile."autostart/nm-applet.desktop".text = "[Desktop Entry]\nType=Application\nName=nm-applet\nHidden=true\n";
   xdg.configFile."autostart/blueman.desktop".text = "[Desktop Entry]\nType=Application\nName=blueman\nHidden=true\n";
+  # blueman-applet stays (it answers pairing requests) but without a tray icon.
+  dconf.settings."org/blueman/general".plugin-list = [
+    "!StatusIcon"
+    "!StatusNotifierItem"
+    "!ShowConnected"
+  ];
+
+  # Tray icons follow the bar colour: the bar asks for symbolic icons, and
+  # OBS, which sends only a coloured picture, is mapped to this one
+  # (forge.jsonc, tray icons).
+  xdg.dataFile."icons/hicolor/scalable/status/obs-tray-symbolic.svg".source = ./desktop/icons/obs-tray-symbolic.svg;
 
   # Notifications look (copied into swaync's folder by hyde/package.nix) and
   # the dock's.
@@ -614,12 +636,15 @@ in
   xdg.configFile."forge/focus-block.example.txt".source = ./desktop/focus-block.example.txt;
 
   # Screen-sized copies of every wallpaper (forge-wallscale), made at idle
-  # priority after login and once a day, so a new wallpaper is ready the
-  # first time it is picked.
+  # priority after login, once a day and whenever a folder is added to
+  # ~/Pictures/Wallpapers, so a new wallpaper is ready the first time it is
+  # picked. HyDE's list of wallpaper folders is brought up to date first
+  # (forge-wallpaths), so a new folder joins next/previous and the slideshow.
   systemd.user.services.forge-wallscale = {
     Unit.Description = "Screen-sized copies of the wallpapers";
     Service = {
       Type = "oneshot";
+      ExecStartPre = "-/etc/profiles/per-user/%u/bin/forge-wallpaths";
       ExecStart = "/etc/profiles/per-user/%u/bin/forge-wallscale all";
       Nice = 19;
       IOSchedulingClass = "idle";
@@ -633,6 +658,11 @@ in
       OnUnitActiveSec = "1d";
     };
     Install.WantedBy = [ "timers.target" ];
+  };
+  systemd.user.paths.forge-wallscale = {
+    Unit.Description = "New wallpaper folders";
+    Path.PathChanged = "%h/Pictures/Wallpapers";
+    Install.WantedBy = [ "paths.target" ];
   };
   systemd.user.services.forge-session = {
     Unit.Description = "Remember the open apps";

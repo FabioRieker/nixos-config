@@ -96,6 +96,8 @@ hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("forge-wallpicker"), {
 -- ignore_alpha keeps the blur off the transparent shadow margin around it.
 -- Escape closes them; the full-screen click catcher behind is not animated.
 hl.layer_rule({ name = "forge_pop_blur", match = { namespace = "^forge-pop$" }, blur = true, ignore_alpha = 0.5 })
+-- the colour cross-fade's still of the screen appears at once (forge-crossfade)
+hl.layer_rule({ name = "forge_crossfade", match = { namespace = "^forge-crossfade$" }, no_anim = true })
 hl.layer_rule({ name = "forge_pop_closer", match = { namespace = "^forge-pop-closer$" }, no_anim = true })
 hl.define_submap("forgepop", function()
 	hl.bind("Escape", hl.dsp.exec_cmd("forge-pop close"))
@@ -109,6 +111,11 @@ pcall(dofile, (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/sta
 -- Notifications: swaync (a panel with history, click or swipe to dismiss)
 -- instead of dunst, started the same way under HyDE's unit name.
 hyde.config.start.notifications = (hyde.config.start.notifications or ""):gsub("%-%- dunst$", "-- swaync")
+-- Network and Bluetooth have their own pills and popovers in the bar, so
+-- the applets' tray icons would only repeat them. nm-applet is not started
+-- (wired, and nm-connection-editor opens from the popover); blueman-applet
+-- still runs for pairing prompts, with its tray icon turned off (hyde.nix).
+hyde.config.start.applet_network_manager = ""
 hl.layer_rule({ name = "forge_swaync_blur", match = { namespace = "^swaync-control-center$" }, blur = true, ignore_alpha = 0.5 })
 hl.bind("SUPER + N", hl.dsp.exec_cmd("swaync-client -t -sw"), {
 	description = "[Utilities] notification centre",

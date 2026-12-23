@@ -22,7 +22,8 @@ size() {
 
 target() {
   local key
-  key=$(stat -Lc '%n|%s|%Y' "$1" | md5sum | cut -c1-16)
+  # keyed by the real file, so a link to it (Favorites) shares its copy
+  key=$(stat -Lc '%n|%s|%Y' "$(readlink -f "$1")" | md5sum | cut -c1-16)
   echo "$cache/$key-$2.jpg"
 }
 
