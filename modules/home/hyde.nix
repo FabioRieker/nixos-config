@@ -389,7 +389,7 @@ let
     (forgeTool "forge-gamemode" [ jq socat util-linux procps swaynotificationcenter eww ])
     (let
       py = python3.withPackages (p: [ p.pygobject3 ]);
-      gi = [ gtk4 gtk4-layer-shell glib gobject-introspection pango gdk-pixbuf graphene harfbuzz ];
+      gi = [ gtk4 gtk4-layer-shell glib.out gobject-introspection pango.out gdk-pixbuf graphene harfbuzz ];
     in
     pkgs.writeShellScriptBin "forge-spotlight" ''
       export GI_TYPELIB_PATH="${lib.makeSearchPath "lib/girepository-1.0" gi}''${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
