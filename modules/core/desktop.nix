@@ -4,6 +4,7 @@
 # HyDE setup lives in modules/home/hyde.nix.
 {
   inputs,
+  lib,
   pkgs,
   user,
   ...
@@ -74,6 +75,9 @@ in
 
   # hyprlock needs a PAM service; idle handling is HyDE's own hypridle setup.
   programs.hyprlock.enable = true;
+  # programs.hyprlock also enables a hypridle user service; HyDE already starts
+  # its own (hyde-Hyprland-idle), and two daemons double every idle action.
+  services.hypridle.enable = lib.mkForce false;
 
   # HyDE starts hyprpolkitagent itself (polkitkdeauth.sh, patched to find it).
   security.polkit.enable = true;
@@ -83,6 +87,31 @@ in
     enable = true;
     enableGlobalCompInit = false;
     promptInit = "";
+  };
+
+  # Never sleep. The machine is a virtual machine that owns a passed-through
+  # GPU: a suspended guest only wakes from the hypervisor, and the card may not
+  # come back at all. Idle ends at a locked screen with the display off
+  # (hypridle, see modules/home/hyde.nix), never at a suspend.
+  systemd.sleep.settings.Sleep = {
+    AllowSuspend = "no";
+    AllowHibernation = "no";
+    AllowHybridSleep = "no";
+    AllowSuspendThenHibernate = "no";
+  };
+  systemd.targets = {
+    sleep.enable = false;
+    suspend.enable = false;
+    hibernate.enable = false;
+    hybrid-sleep.enable = false;
+  };
+  services.logind.settings.Login = {
+    IdleAction = "ignore";
+    HandleSuspendKey = "ignore";
+    HandleHibernateKey = "ignore";
+    HandleLidSwitch = "ignore";
+    HandleLidSwitchExternalPower = "ignore";
+    HandleLidSwitchDocked = "ignore";
   };
 
   programs.dconf.enable = true;
@@ -105,6 +134,7 @@ in
       nerd-fonts.jetbrains-mono
       nerd-fonts.caskaydia-cove
       nerd-fonts.mononoki
+      nerd-fonts.symbols-only # one icon font for the bar, menus and notifications
       maple-mono.truetype-autohint
       noto-fonts
       noto-fonts-cjk-sans

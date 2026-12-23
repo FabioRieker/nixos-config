@@ -1,0 +1,122 @@
+// forge: floating pills over the wallpaper. Launcher and workspace dots on
+// the left, the focused window's title as a centred notch, status, clock
+// and power on the right. Styled by ../styles/forge.css.
+// Every icon is a Material Design glyph from Symbols Nerd Font Mono, so all
+// of them share one size and sit on the same centre line.
+{
+  "layer": "top",
+  "output": [
+    "*"
+  ],
+  "position": "top",
+  "height": 34,
+  "margin-top": 8,
+  "margin-left": 12,
+  "margin-right": 12,
+  "spacing": 8,
+  "exclusive": true,
+  "passthrough": false,
+  "reload_style_on_change": true,
+  "include": [
+    "$XDG_CONFIG_HOME/waybar/includes/includes.json"
+  ],
+  "modules-left": [
+    "custom/forge-launcher",
+    "hyprland/workspaces"
+  ],
+  "modules-center": [
+    "hyprland/window"
+  ],
+  "modules-right": [
+    "tray",
+    "group/forge-status",
+    "clock",
+    "custom/forge-power"
+  ],
+  "custom/forge-launcher": {
+    "format": "<span font_family='Symbols Nerd Font Mono'>󱄅</span>",
+    "tooltip": false,
+    "on-click": "hyde-shell rofilaunch d",
+    "on-click-right": "hyde-shell keybinds_hint"
+  },
+  "hyprland/workspaces": {
+    "format": "",
+    "all-outputs": true,
+    "active-only": false,
+    "show-special": false,
+    "tooltip": false,
+    "persistent-workspaces": {
+      "*": 5
+    },
+    "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({workspace=\"e-1\"})'",
+    "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({workspace=\"e+1\"})'"
+  },
+  "hyprland/window": {
+    "format": "{title}",
+    "max-length": 64,
+    "tooltip": false,
+    "separate-outputs": true,
+    "rewrite": {
+      "(.*)@forge:(.*)": "$1 · $2"
+    }
+  },
+  "group/forge-status": {
+    "orientation": "horizontal",
+    "modules": [
+      "network",
+      "pulseaudio",
+      "pulseaudio#microphone"
+    ]
+  },
+  "network": {
+    "format-ethernet": "<span font_family='Symbols Nerd Font Mono'>󰈀</span>",
+    "format-wifi": "<span font_family='Symbols Nerd Font Mono'>󰖩</span>",
+    "format-linked": "<span font_family='Symbols Nerd Font Mono'>󰈀</span>",
+    "format-disconnected": "<span font_family='Symbols Nerd Font Mono'>󰌘</span>",
+    "tooltip-format": "{ifname}  {ipaddr}/{cidr}",
+    "tooltip-format-disconnected": "Disconnected",
+    "interval": 5
+  },
+  "pulseaudio": {
+    "format": "{icon}  {volume}",
+    "format-muted": "<span font_family='Symbols Nerd Font Mono'>󰝟</span>",
+    "format-icons": {
+      "default": [
+        "<span font_family='Symbols Nerd Font Mono'>󰕿</span>",
+        "<span font_family='Symbols Nerd Font Mono'>󰖀</span>",
+        "<span font_family='Symbols Nerd Font Mono'>󰕾</span>"
+      ]
+    },
+    "on-click": "pavucontrol -t 3",
+    "on-click-middle": "hyde-shell volumecontrol -o m",
+    "on-scroll-up": "hyde-shell volumecontrol -o i",
+    "on-scroll-down": "hyde-shell volumecontrol -o d",
+    "scroll-step": 5,
+    "tooltip-format": "{desc}  {volume}%"
+  },
+  "pulseaudio#microphone": {
+    "format": "{format_source}",
+    "format-source": "<span font_family='Symbols Nerd Font Mono'>󰍬</span>",
+    "format-source-muted": "<span font_family='Symbols Nerd Font Mono'>󰍭</span>",
+    "on-click": "hyde-shell volumecontrol -i m",
+    "tooltip-format": "{source_desc}"
+  },
+  "tray": {
+    "icon-size": 16,
+    "spacing": 10,
+    "show-passive-items": false
+  },
+  "clock": {
+    "format": "{:%a %d %b  %H:%M}",
+    "tooltip-format": "<tt>{calendar}</tt>",
+    "calendar": {
+      "mode": "month",
+      "on-scroll": 1
+    }
+  },
+  "custom/forge-power": {
+    "format": "<span font_family='Symbols Nerd Font Mono'>󰐥</span>",
+    "tooltip": false,
+    "on-click": "hyde-shell logoutlaunch 1"
+  }
+}

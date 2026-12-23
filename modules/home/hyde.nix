@@ -23,6 +23,9 @@
 
 let
   rev = inputs.hyde.rev or "unknown";
+  # What was deployed: HyDE's revision plus the patched build, so a change to
+  # the patches (hyde/package.nix) is deployed too, not only a new revision.
+  deployId = "${rev} ${hyde}";
 
   # GObject typelibs for the scripts that use GLib/Gio, libnotify or
   # playerctl through introspection (Python gi and Lua lgi).
@@ -32,6 +35,12 @@ let
     pkgs.libnotify
     pkgs.playerctl
   ];
+
+  # GSettings schemas (org.gnome.desktop.interface...) for the scripts that set
+  # GTK preferences through Gio. NixOS keeps schemas per package; without this
+  # path Gio aborts ("No GSettings schemas are installed") and the script dumps
+  # core on every theme change.
+  schemas = "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}";
 
   # HyDE runs its Python helpers from ~/.local/state/hyde/python_env, a uv
   # venv. This store path stands in for it: same layout, same `activate`.
@@ -51,7 +60,8 @@ let
     pkgs.runCommand "hyde-python-env" { nativeBuildInputs = [ pkgs.makeBinaryWrapper ]; } ''
       mkdir -p $out/bin
       makeBinaryWrapper ${env}/bin/python3 $out/bin/python \
-        --prefix GI_TYPELIB_PATH : ${typelibs}
+        --prefix GI_TYPELIB_PATH : ${typelibs} \
+        --suffix XDG_DATA_DIRS : ${schemas}
       ln -s python $out/bin/python3
       cat > $out/bin/activate <<EOF
       # Sourced by hyde-shell like a venv activate script.
@@ -80,7 +90,8 @@ let
       mkdir -p $out/bin
       ln -s ${env}/lib ${env}/share $out/
       makeBinaryWrapper ${env}/bin/lua $out/bin/lua \
-        --prefix GI_TYPELIB_PATH : ${typelibs}
+        --prefix GI_TYPELIB_PATH : ${typelibs} \
+        --suffix XDG_DATA_DIRS : ${schemas}
       ln -s ${env}/bin/luac $out/bin/luac
     '';
 
@@ -171,6 +182,32 @@ let
     ];
   };
 
+  # Seed for ~/.config/hyde/config.toml (HyDE's documented settings file);
+  # see step 3c of the activation script.
+  hydeConfig = (pkgs.formats.toml { }).generate "hyde-config.toml" {
+    "$schema" =
+      "https://raw.githubusercontent.com/HyDE-Project/HyDE/refs/heads/master/Configs/.local/share/hyde/schema/config.toml.json";
+    # Launcher with a visible search field (hyde/forge-launcher.rasi).
+    rofi = {
+      font = "Cantarell";
+      scale = 11;
+      launch = {
+        style = "forge-launcher";
+        scale = 11;
+      };
+    };
+    # Bar text and icons sized for the 1.25 monitor scale.
+    waybar = {
+      scale = 13;
+      icon_size = 16;
+    };
+    notification = {
+      font = "Cantarell";
+      font_size = 10;
+      position = "top-right";
+    };
+  };
+
   manifests = map (d: "${hyde}/Scripts/dots/${d}.toml") dots ++ [ extraManifest ];
 
   # Everything HyDE's scripts call, from Scripts/pkg_core.lst and
@@ -212,11 +249,13 @@ let
     xdg-user-dirs
     xdg-utils
     hyq
+    xrdb # Xft.dpi for X11 apps (hyde/forge-desktop.lua)
     # HyDE's session setup refuses to start without luarocks on PATH; the Lua
     # modules themselves come from nix (hydeLua above).
     lua5_5.pkgs.luarocks
     # script dependencies
     bc
+    gettext # envsubst: the session menu and dunst templates are rendered with it
     fd
     ffmpeg
     file
@@ -328,14 +367,32 @@ in
   # Loader for ~/.config/hypr/forge/*.{lua,conf}; see hyde/forge-hook.lua.
   xdg.configFile."hypr/forge.lua".source = ./hyde/forge-hook.lua;
 
-  # Hyprland settings owned by this module. Other modules add their own files
-  # next to it.
-  xdg.configFile."hypr/forge/desktop.lua".text = ''
-    -- Spanish keyboard layout (managed by the NixOS configuration).
-    hl.config({ input = { kb_layout = "es" } })
-    -- Highest refresh rate: some monitors advertise a 50 Hz mode as preferred.
-    hl.monitor({ output = "", mode = "highrr", position = "auto", scale = 1 })
-  '';
+  # Hyprland settings owned by this module (monitor, scaling, geometry, binds).
+  # Other modules add their own files next to it.
+  xdg.configFile."hypr/forge/desktop.lua".source = ./hyde/forge-desktop.lua;
+
+  # Animation preset, listed in HyDE's animation menu and selected on the
+  # first activation (see below).
+  xdg.configFile."hypr/lua/animations/forge-motion.lua".source = ./hyde/forge-motion.lua;
+
+  # Application launcher (SUPER+A) with a visible search field; most of
+  # HyDE's own launcher styles hide what is being typed.
+  xdg.configFile."rofi/themes/forge-launcher.rasi".source = ./hyde/forge-launcher.rasi;
+
+  # Default bar: floating pills, workspace dots, the window title as a
+  # centred notch (listed with HyDE's own layouts, so it stays switchable).
+  xdg.configFile."waybar/layouts/forge.jsonc".source = ./hyde/waybar/forge.jsonc;
+  xdg.configFile."waybar/styles/forge.css".source = ./hyde/waybar/forge.css;
+
+  # SUPER+E and "open folder" go to Dolphin, never to whichever app last
+  # claimed inode/directory (an IDE did).
+  xdg.mimeApps = {
+    enable = true;
+    defaultApplications = {
+      "inode/directory" = "org.kde.dolphin.desktop";
+      "application/x-directory" = "org.kde.dolphin.desktop";
+    };
+  };
 
   home.activation.hyde = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     if [[ -v DRY_RUN ]]; then
@@ -348,6 +405,9 @@ in
         export XDG_STATE_HOME="''${XDG_STATE_HOME:-$HOME/.local/state}"
         export XDG_CACHE_HOME="''${XDG_CACHE_HOME:-$HOME/.cache}"
         export HYPRLAND_CONFIG="$XDG_DATA_HOME/hypr/hyde.lua"
+        # HyDE names its session units after this (hyde-Hyprland-bar.service);
+        # unset, a theme refresh started a second bar as hyde-unknown-bar.
+        export XDG_SESSION_DESKTOP="''${XDG_SESSION_DESKTOP:-Hyprland}"
         # At boot this runs before the user's session exists, so there is no
         # /run/user/<uid> yet; HyDE's scripts only keep locks and caches there.
         if [ ! -w "''${XDG_RUNTIME_DIR:-/nonexistent}" ]; then
@@ -360,9 +420,9 @@ in
         failed=0
         regenerate=0
 
-        # 1. Files. HyDE-owned files only when the pinned revision changed.
+        # 1. Files. HyDE-owned files only when the pinned build changed.
         sync=""
-        if [ "$(cat "$marker" 2>/dev/null)" != "${rev}" ]; then
+        if [ "$(cat "$marker" 2>/dev/null)" != "${deployId}" ]; then
           sync="--sync"
           regenerate=1
         fi
@@ -390,6 +450,59 @@ in
     EOF
         fi
 
+        # 3b. Idle: dim, lock, display off, never suspend (the machine cannot
+        #     sleep, see modules/core/desktop.nix). The dim step drives a
+        #     laptop backlight, which a desktop monitor does not have.
+        idle_conf="$XDG_CONFIG_HOME/hypr/hypridle.conf"
+        if [ -f "$idle_conf" ] && [ ! -L "$idle_conf" ]; then
+          sed -i -E \
+            -e 's|^([[:space:]]*on-timeout[[:space:]]*=[[:space:]]*)systemctl suspend.*$|\1true # suspend is disabled on this machine|' \
+            -e 's|^([[:space:]]*on-timeout[[:space:]]*=[[:space:]]*)brightnessctl -s && brightnessctl s 1%.*$|\1true # no backlight to dim|' \
+            -e 's|^([[:space:]]*on-resume[[:space:]]*=[[:space:]]*)brightnessctl -r.*$|\1true|' \
+            "$idle_conf"
+        fi
+
+        # 3c. HyDE's own settings file starts as an empty template. Fill it
+        #     once with this machine's defaults; after that it is the user's.
+        hyde_toml="$XDG_CONFIG_HOME/hyde/config.toml"
+        if [ ! -s "$hyde_toml" ] || ! grep -qvE '^[[:space:]]*(#.*)?$|^"\$schema"' "$hyde_toml"; then
+          install -m 644 ${hydeConfig} "$hyde_toml"
+          "$HOME/.local/lib/hyde/config.lua" --no-daemon >>"$log_dir/config.log" 2>&1 || true
+        fi
+
+        # 3d. This machine's defaults, applied once per version of this list
+        #     (bump defaults_version to apply a changed list again); anything
+        #     the user picks afterwards in HyDE's menus is kept.
+        defaults_version=1
+        defaults_marker="$XDG_STATE_HOME/hyde/.forge-defaults"
+        if [ "$(cat "$defaults_marker" 2>/dev/null)" != "$defaults_version" ]; then
+          staterc="$HOME/.local/lib/hyde/staterc.sh"
+          # Colours follow the wallpaper, always as a dark palette.
+          "$staterc" set enableWallDcol 2
+          # Animation preset (hyde/forge-motion.lua).
+          anim_state="$XDG_STATE_HOME/hyde/lua_state/animations.lua"
+          mkdir -p "$(dirname "$anim_state")"
+          cat > "$anim_state" <<EOF
+    local _dir = "$XDG_CONFIG_HOME/hypr/lua/animations"
+    if not package.path:find(_dir .. "/?.lua", 1, true) then
+        package.path = _dir .. "/?.lua;" .. package.path
+    end
+    local _ok, _t = pcall(require, "forge-motion")
+    if not (_ok and type(_t) == "table") then _t = {} end
+    _t.path = _dir .. "/forge-motion.lua"
+    _t.key = "forge-motion"
+    return _t
+    EOF
+          "$staterc" set HYPR_ANIMATION forge-motion
+          # Bar layout (hyde/waybar/forge.jsonc); applied by waybar.py below.
+          "$staterc" set WAYBAR_LAYOUT_PATH "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc"
+          "$staterc" set WAYBAR_LAYOUT_NAME forge
+          "$staterc" set WAYBAR_STYLE_PATH "$XDG_CONFIG_HOME/waybar/styles/forge.css"
+          install -m 644 "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"
+          regenerate=1
+          echo "$defaults_version" > "$defaults_marker"
+        fi
+
         # 4. Themes, then the colour state HyDE builds from the wallpaper.
         ${importThemes}
         if [ ! -s "$XDG_STATE_HOME/hyde/lua_state/hypr_theme.lua" ]; then
@@ -412,7 +525,7 @@ in
         # Record the revision only when everything worked, so a failed step
         # is retried on the next activation.
         if [ "$failed" = 0 ]; then
-          echo "${rev}" > "$marker"
+          echo "${deployId}" > "$marker"
         else
           echo "hyde: deployment incomplete; it will be retried on the next activation" >&2
         fi

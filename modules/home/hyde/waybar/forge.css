@@ -1,0 +1,141 @@
+/*
+ * forge: separate dark pills floating over the wallpaper, one accent colour.
+ * Colours come from the theme / wallpaper (theme.css, imported after this
+ * file by HyDE): @main-bg, @main-fg, @wb-act-bg, @wb-act-fg, @wb-hvr-bg.
+ * Font family and size come from includes/global.css (HyDE's bar scale).
+ */
+
+* {
+    border: none;
+    border-radius: 0;
+    min-height: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+window#waybar {
+    background: transparent;
+    color: @main-fg;
+}
+
+tooltip {
+    background: alpha(@main-bg, 0.96);
+    border: 1px solid alpha(@main-fg, 0.12);
+    border-radius: 12px;
+}
+
+tooltip label {
+    color: @main-fg;
+    padding: 4px 6px;
+}
+
+/* every top-level module is its own pill */
+#custom-forge-launcher,
+#workspaces,
+#window,
+#tray,
+#forge-status,
+#clock,
+#custom-forge-power {
+    background: alpha(@main-bg, 0.86);
+    border: 1px solid alpha(@main-fg, 0.08);
+    border-radius: 17px;
+    color: @main-fg;
+    padding: 0 14px;
+}
+
+#custom-forge-launcher,
+#custom-forge-power {
+    min-width: 34px;
+    padding: 0;
+    font-size: 1.15em;
+}
+
+#custom-forge-launcher {
+    color: @wb-act-bg;
+}
+
+#custom-forge-launcher:hover,
+#custom-forge-power:hover {
+    background: @wb-hvr-bg;
+    color: @wb-hvr-fg;
+}
+
+/* workspaces: dots, the active one stretched into an accent pill */
+#workspaces {
+    padding: 0 10px;
+}
+
+#workspaces button {
+    min-width: 8px;
+    min-height: 8px;
+    margin: 12px 4px; /* (bar height - dot) / 2: a dot, not a bar */
+    padding: 0;
+    font-size: 1px;
+    border-radius: 8px;
+    background: alpha(@main-fg, 0.28);
+    transition: min-width 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 180ms ease-out;
+}
+
+#workspaces button label {
+    padding: 0;
+    font-size: 1px; /* the label is empty; keep it from setting the height */
+}
+
+#workspaces button.empty {
+    background: alpha(@main-fg, 0.14);
+}
+
+#workspaces button.active {
+    min-width: 30px;
+    background: @wb-act-bg;
+}
+
+#workspaces button.urgent {
+    background: @wb-hvr-bg;
+}
+
+#workspaces button:hover {
+    background: alpha(@main-fg, 0.55);
+}
+
+/* the focused window's title, as a centred notch */
+#window {
+    padding: 0 22px;
+    font-weight: 600;
+}
+
+window#waybar.empty #window {
+    background: transparent;
+    border-color: transparent;
+}
+
+#tray {
+    padding: 0 12px;
+}
+
+#tray > .needs-attention {
+    background: alpha(@wb-hvr-bg, 0.4);
+    border-radius: 8px;
+}
+
+#forge-status {
+    padding: 0 6px;
+}
+
+#network,
+#pulseaudio {
+    padding: 0 8px;
+}
+
+#pulseaudio.muted,
+#pulseaudio.microphone.source-muted,
+#network.disconnected {
+    color: alpha(@main-fg, 0.45);
+}
+
+#clock {
+    font-weight: 600;
+    padding: 0 16px;
+}

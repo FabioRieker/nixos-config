@@ -7,6 +7,7 @@
   lib,
   stdenvNoCC,
   autoPatchelfHook,
+  perl,
   src,
   python,
   lua,
@@ -37,7 +38,10 @@ stdenvNoCC.mkDerivation {
   version = src.shortRev or "unknown";
   inherit src;
 
-  nativeBuildInputs = [ autoPatchelfHook ];
+  nativeBuildInputs = [
+    autoPatchelfHook
+    perl
+  ];
 
   dontConfigure = true;
   dontBuild = true;
@@ -64,6 +68,58 @@ stdenvNoCC.mkDerivation {
       --replace-fail '"/usr/libexec/hyprpolkitagent"' '"${hyprpolkitagent}/libexec/hyprpolkitagent"'
     substituteInPlace Configs/.config/uwsm/env.d/01-gpu.sh \
       --replace-fail '"/usr/lib/dri/nvidia_drv_video.so"' '"/run/opengl-driver/lib/dri/nvidia_drv_video.so"'
+
+    # The wallpaper cache treats a colour file as stale unless it has exactly
+    # 89 lines, but wallbash now writes 91 (two ANSI colours were added). Every
+    # theme or wallpaper change re-ran the colour extraction (~2 s) because of
+    # it. Only a truncated file is stale.
+    substituteInPlace Configs/.local/lib/hyde/wallpaper/cache.sh \
+      --replace-fail '"$dcolDir/$x_hash.dcol")" -ne 89 ]' '"$dcolDir/$x_hash.dcol")" -lt 89 ]'
+
+    # Show a new wallpaper first and build its colour scheme while it fades
+    # in, instead of leaving the old one on screen until every themed app
+    # has been regenerated (about a second).
+    substituteInPlace Configs/.local/lib/hyde/wallpaper/core.sh \
+      --replace-fail '        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then' \
+                     '        if [ -n "$wallpaper_backend" ] && [ -x "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" ]; then
+            "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "''${wallList[setIndex]}" &
+            early_backend_pid=$!
+        fi
+        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'
+    substituteInPlace Configs/.local/lib/hyde/wallpaper.sh \
+      --replace-fail '        "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?' \
+                     '        if [ -n "''${early_backend_pid:-}" ]; then
+            wait "$early_backend_pid" || backend_status=$?
+        else
+            "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?
+        fi'
+
+    # Session menu (CTRL+ALT+DEL, the bar's power button): a centred row of
+    # four cards over the blurred wallpaper. Suspend and hibernate are gone:
+    # this machine never sleeps. The card size follows the logical monitor.
+    cp ${./wlogout/layout} Configs/.config/wlogout/layout_1
+    cp ${./wlogout/style.css} Configs/.config/wlogout/style_1.css
+    substituteInPlace Configs/.local/lib/hyde/logoutlaunch.sh \
+      --replace-fail 'wlColms=6' 'wlColms=4
+        lw=$((x_mon * 100 / hypr_scale)) lh=$((y_mon * 100 / hypr_scale))
+        card=$((lh / 4)) && export gap=$((card / 12))
+        side=$(((lw - 4 * card - 8 * gap) / 2)) top=$(((lh - card * 6 / 5) / 2))
+        wlMargins="-L $side -R $side -T $top -B $top"' \
+      --replace-fail 'export fntSize=$((y_mon * 2 / 100))' 'export fntSize=$((y_mon * 100 / hypr_scale / 64))' \
+      --replace-fail '-c 0 -r 0 -m 0 --layout' '-c 0 -r 0 -m 0 ''${wlMargins:-} --layout'
+
+    # Kitty and rofi at the sizes this desktop is designed for: a readable
+    # terminal at the 1.25 monitor scale, and launcher corners that match the
+    # window rounding instead of tripling it.
+    substituteInPlace Configs/.config/kitty/hyde.conf \
+      --replace-fail 'font_size 9.0' 'font_size 11.0' \
+      --replace-fail 'window_padding_width 25' 'window_padding_width 18'
+    substituteInPlace Configs/.local/lib/hyde/rofilaunch.sh \
+      --replace-fail 'wind_border=$((hypr_border * 3))' 'wind_border=$((hypr_border * 3 / 2))' \
+      --replace-fail 'elem_border=$((hypr_border * 2))' 'elem_border=$((hypr_border * 5 / 6))'
+
+    # Colour emoji in menus, prompts and notifications -> Nerd Font glyphs.
+    perl ${./no-emoji.pl} Configs
 
     # GTK themes are extracted into ~/.local/share/themes, not into the
     # read-only system profile, so keep themesDir pointing at the former.

@@ -1,0 +1,27 @@
+{
+    "label": "lock",
+    "action": "hyde-shell lockscreen.sh",
+    "text": "Lock   L",
+    "keybind": "l"
+}
+
+{
+    "label": "logout",
+    "action": "hyde-shell logout",
+    "text": "Log out   E",
+    "keybind": "e"
+}
+
+{
+    "label": "reboot",
+    "action": "systemctl reboot",
+    "text": "Restart   R",
+    "keybind": "r"
+}
+
+{
+    "label": "shutdown",
+    "action": "systemctl poweroff",
+    "text": "Shut down   S",
+    "keybind": "s"
+}
