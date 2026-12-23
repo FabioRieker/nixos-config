@@ -104,7 +104,7 @@ check "styles-show-entry" bash -c "! grep -Pzo 'entry\s*\{[^}]*enabled:\s*false'
 
 # Notifications, control centre, game mode, dock, search, shots,
 # games, EQ, updates, batteries, app keys, drop-down terminal, motion
-check "swaync-running" asuser bash -c "pgrep -x swaync >/dev/null && ! pgrep -x dunst >/dev/null"
+check "swaync-running" asuser bash -c "busctl --user status org.freedesktop.Notifications | grep -q '^Comm=.*swaync'"
 check "swaync-forge-style" bash -c "grep -q forge-colors.css '$H/.config/swaync/user-style.css' && test -s '$H/.config/swaync/forge-colors.css'"
 check "notify-module" grep -q 'swaync-client -swb' "$H/.config/waybar/config.jsonc"
 check "cc-module" grep -q 'forge-pop toggle cc' "$H/.config/waybar/config.jsonc"
@@ -114,7 +114,7 @@ check "one-bar" asuser bash -c "test \$(pgrep -cx .waybar-wrapped || pgrep -cx w
 check "gamemode-tool" asuser bash -lc "forge-gamemode status | grep -qx off"
 check "gamemode-hooks" grep -q 'forge-gamemode auto-on' /etc/gamemode.ini
 check "gamemode-watch" asuser bash -c "pgrep -f 'forge-gamemode watch' >/dev/null"
-check "dock-running" asuser bash -c "pgrep -x nwg-dock-hyprla >/dev/null"
+check "dock-running" asuser bash -c "kill -0 \$(cat \$XDG_RUNTIME_DIR/forge-dock.pid)"
 check "spotlight-bound" grep -rq 'forge-spotlight' "$H/.config/hypr/"
 check "shots-tools" asuser bash -lc "command -v forge-shot satty wf-recorder"
 check "games-tool" asuser bash -lc "command -v forge-games"

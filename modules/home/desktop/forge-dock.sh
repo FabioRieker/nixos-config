@@ -7,22 +7,25 @@
 
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/nwg-dock-hyprland"
 pinned="${XDG_CACHE_HOME:-$HOME/.cache}/nwg-dock-pinned"
+pidf="${XDG_RUNTIME_DIR:-/tmp}/forge-dock.pid"
+running() { [ -s "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; }
 
 start() {
-  pgrep -u "$USER" -x nwg-dock-hyprla >/dev/null && return
+  running && return
   # pinned apps, in order; managed here so the list stays the same
   printf '%s\n' zen-beta kitty org.kde.dolphin intellij-idea \
     steam vesktop com.obsproject.Studio >"$pinned"
-  setsid -f nwg-dock-hyprland -d -hd 300 -p bottom -l top -i 44 -mb 10 -nolauncher \
-    -s "$cfg/style.css" >/dev/null 2>&1
+  setsid nwg-dock-hyprland -d -hd 300 -p bottom -l top -i 44 -mb 10 -nolauncher \
+    -s "$cfg/style.css" >/dev/null 2>&1 &
+  echo $! >"$pidf"
 }
 
 case "${1:-}" in
   start) start ;;
   restart)
-    pgrep -u "$USER" -x nwg-dock-hyprla >/dev/null || exit 0
-    pkill -u "$USER" -x nwg-dock-hyprla
-    for _ in $(seq 20); do pgrep -u "$USER" -x nwg-dock-hyprla >/dev/null || break; sleep 0.05; done
+    running || exit 0
+    kill "$(cat "$pidf")"
+    for _ in $(seq 20); do running || break; sleep 0.05; done
     start
     ;;
   *) echo "usage: forge-dock start|restart" >&2; exit 2 ;;

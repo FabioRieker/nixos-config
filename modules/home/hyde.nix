@@ -215,7 +215,7 @@ let
     playerctl
     udiskie
     # window manager companions
-    dunst # kept for HyDE scripts that call dunstctl; the daemon is swaync
+    # no dunst: its D-Bus service would race swaync for the notifications name
     swaynotificationcenter
     rofi
     waybar
