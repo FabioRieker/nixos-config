@@ -13,6 +13,9 @@ check "fastfetch-config-managed" bash -c "[[ \$(realpath '$H/.config/fastfetch/c
 
 # An interactive shell starts cleanly, with every piece loaded and no oh-my-zsh.
 zsh_i() { asuser env TERM=xterm-kitty zsh -i -c "$1" </dev/null; }
+# The first shell moves ~/.zsh_history to its new place (HyDE warns about it
+# once) and builds the completion cache; measure the ones after it.
+zsh_i exit >/dev/null 2>&1 || true
 check "zsh-starts-silently" bash -c "[ -z \"\$( (cd / && sudo -u '$U' env HOME='$H' TERM=xterm-kitty \
   PATH=/etc/profiles/per-user/$U/bin:/run/current-system/sw/bin zsh -i -c exit) 2>&1 </dev/null)\" ]"
 check "zsh-plugins-loaded" zsh_i '(( $+functions[fzf-tab-complete] && $+functions[_zsh_autosuggest_start] &&
@@ -36,5 +39,5 @@ check "fastfetch-no-quotes" bash -c "! grep -q splash '$H/.config/fastfetch/conf
 
 # Developer tools: nh for rebuilds, nix-direnv wired into direnv, atuin offline.
 check "nh" asuser bash -lc "command -v nh"
-check "nix-direnv" grep -q nix-direnv "$H/.config/direnv/direnvrc"
+check "nix-direnv" test -s "$H/.config/direnv/lib/hm-nix-direnv.sh"
 check "atuin-no-sync" grep -q "auto_sync = false" "$H/.config/atuin/config.toml"
