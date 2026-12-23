@@ -89,7 +89,7 @@ stdenvNoCC.mkDerivation {
                      '        if [ -n "$wallpaper_backend" ] && [ -x "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" ]; then
             "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "''${wallList[setIndex]}" &
             early_backend_pid=$!
-            sleep "$(awk -v d="''${wallTransDuration:-0.6}" 'BEGIN { print d * 0.75 }')"
+            sleep "$(awk "BEGIN { print ''${wallTransDuration:-0.6} * 0.75 }")"
         fi
         if ! nice -n 15 "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'
     substituteInPlace Configs/.local/lib/hyde/wallpaper.sh \
