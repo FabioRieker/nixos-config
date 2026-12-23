@@ -120,7 +120,7 @@ hl.bind("SUPER + CONTROL + SHIFT + S", hl.dsp.window.move({ workspace = "special
 hl.bind("SUPER + CONTROL + SHIFT + R", hl.dsp.exec_cmd(hyde.sh.menu.wallbash()), {
 	description = "[Theming and Wallpaper] wallbash mode selector",
 })
-hl.bind("SUPER + F12", hl.dsp.exec_cmd(hyde.sh.volumecontrol("-o", "i")), {
+hl.bind("SUPER + F12", hl.dsp.exec_cmd("forge-osd up"), {
 	description = "[Hardware Controls|Audio] increase volume",
 	locked = true,
 	repeating = true,
@@ -174,10 +174,34 @@ hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd("forge-shot record"), {
 hl.bind("SUPER + F1", hl.dsp.exec_cmd("forge-gamemode toggle"), { description = "[Utilities] game mode" })
 hl.bind("SUPER + ALT + G", hl.dsp.exec_cmd("forge-gamemode toggle"), { description = "[Utilities] game mode" })
 
--- Dock and the game-mode watcher start with the session.
+-- Volume, microphone and lock keys show an on-screen indicator (forge-osd).
+local function osd(key, action, what, extra)
+	local opts = { description = "[Hardware Controls|Audio] " .. what, locked = true }
+	for k, v in pairs(extra or {}) do
+		opts[k] = v
+	end
+	hl.bind(key, hl.dsp.exec_cmd("forge-osd " .. action), opts)
+end
+osd("XF86AudioRaiseVolume", "up", "increase volume", { repeating = true })
+osd("XF86AudioLowerVolume", "down", "decrease volume", { repeating = true })
+osd("XF86AudioMute", "mute", "un/mute output")
+osd("XF86AudioMicMute", "mic", "un/mute microphone")
+osd("F11", "down", "decrease volume", { repeating = true })
+osd("F10", "mute", "un/mute output")
+hl.bind("Caps_Lock", hl.dsp.exec_cmd("forge-osd caps"), { release = true, non_consuming = true, locked = true })
+hl.bind("Num_Lock", hl.dsp.exec_cmd("forge-osd num"), { release = true, non_consuming = true, locked = true })
+
+-- With the session: the dock, the indicators, the game-mode watcher, and
+-- the apps from last time if that is turned on (forge-session). The open
+-- apps are written down when Hyprland exits (and every 2 minutes).
 hl.on("hyprland.start", function()
 	hl.exec_cmd("forge-dock start")
+	hl.exec_cmd("forge-osd start")
 	hl.exec_cmd("forge-gamemode watch")
+	hl.exec_cmd("forge-session restore")
+end)
+hl.on("hyprland.shutdown", function()
+	os.execute("forge-session save")
 end)
 
 -- Inactive windows dim slightly, so the focused one stands out.

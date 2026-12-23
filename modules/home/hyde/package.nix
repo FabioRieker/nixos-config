@@ -124,7 +124,7 @@ stdenvNoCC.mkDerivation {
     # waybar and rofi palettes, forge-contrast clamps the panel lightness and
     # lifts the text to WCAG contrast (modules/home/desktop/forge-contrast.py).
     substituteInPlace Configs/.local/share/wallbash/theme/waybar.dcol \
-      --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.config/waybar/theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" "$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; forge-dock restart >/dev/null 2>&1; '
+      --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.config/waybar/theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" "$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; forge-dock restart >/dev/null 2>&1; systemctl --user -q is-active forge-osd.service && forge-osd restart >/dev/null 2>&1; '
     substituteInPlace Configs/.local/share/wallbash/theme/rofi.dcol \
       --replace-fail '$HOME/.config/rofi/theme.rasi' '$HOME/.config/rofi/theme.rasi|forge-contrast "$HOME/.config/rofi/theme.rasi"'
 
@@ -133,17 +133,21 @@ stdenvNoCC.mkDerivation {
     cp ${../desktop/swaync/config.json} Configs/.config/swaync/config.json
     cp ${../desktop/swaync/user-style.css} Configs/.config/swaync/user-style.css
 
-    # Wallpaper transitions: the picker grows the new wallpaper from the
+    # Wallpaper transitions (a fixed choice and the length can be set in the
+    # wallpaper settings, ~/.config/forge/wallpaper.env): the picker grows the new wallpaper from the
     # centre, next/previous (SUPER+ALT+Right/Left) wipe in from that side. Upstream
     # overwrote the next/previous choice with the default; the curve is our
     # decelerating one instead of an overshoot.
     substituteInPlace Configs/.local/lib/hyde/wallpaper.awww.sh \
       --replace-fail 'xtrans=$WALLPAPER_AWWW_TRANSITION_DEFAULT
-[ -z "$xtrans" ] && xtrans="grow"' 'case "$WALLPAPER_SET_FLAG" in
+[ -z "$xtrans" ] && xtrans="grow"' 'wenv="''${XDG_CONFIG_HOME:-$HOME/.config}/forge/wallpaper.env"
+[ -f "$wenv" ] && . "$wenv"
+case "$WALLPAPER_SET_FLAG" in
     n) xtrans=wipe xangle=0 ;;
     p) xtrans=wipe xangle=180 ;;
     *) xtrans="''${WALLPAPER_AWWW_TRANSITION_DEFAULT:-grow}" xangle=0 xpos=center ;;
-esac' \
+esac
+[ -n "$FORGE_WALL_TRANSITION" ] && xtrans="$FORGE_WALL_TRANSITION"' \
       --replace-fail '--transition-bezier .43,1.19,1,.4' '--transition-bezier .22,1,.36,1 --transition-angle "''${xangle:-0}"' \
       --replace-fail '--transition-pos "$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")"' '--transition-pos "''${xpos:-$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")}"'
 

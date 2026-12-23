@@ -31,6 +31,7 @@ on() {
   swaync-client -dn >/dev/null 2>&1
   pkill -STOP -x mpvpaper 2>/dev/null
   notify
+  forge-osd message input-gaming "Game mode on"
 }
 
 off() {
@@ -42,6 +43,7 @@ off() {
   rm -f "$lock.dnd"
   pkill -CONT -x mpvpaper 2>/dev/null
   notify
+  forge-osd message input-gaming "Game mode off"
 }
 
 notify() {

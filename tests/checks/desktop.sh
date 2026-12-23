@@ -127,3 +127,10 @@ check "awww-transitions" grep -q 'xtrans=wipe xangle=0' "$H/.local/lib/hyde/wall
 check "hyprlock-anim" grep -q 'animation = fadeIn, 1, 4, forgeOut' "$H/.local/share/hypr/hyprlock.conf"
 check "services-paused-field" grep -q 'paused_when_pc' "$H/.config/forge/services.example.toml"
 check "clock-one-format" bash -c "jq -e '.clock[\"format-alt\"] == .clock.format' <(grep -v '^//' '$H/.config/waybar/config.jsonc') >/dev/null"
+check "osd-running" asuser systemctl --user -q is-active forge-osd.service
+check "osd-keys" grep -rq 'forge-osd up' "$H/.config/hypr/"
+check "wall-settings" asuser bash -lc "forge-wallsettings get transition | grep -Eqx 'auto|grow|wipe|fade|random'"
+check "wall-picker-settings" bash -c "grep -q forge-wallsettings \$(readlink -f \$(command -v forge-wallpicker 2>/dev/null || echo /etc/profiles/per-user/$U/bin/forge-wallpicker))"
+check "slideshow-timer" asuser systemctl --user is-enabled forge-slideshow.timer
+check "session-timer" asuser systemctl --user is-enabled forge-session.timer
+check "session-saved" asuser bash -lc "forge-session save && jq -e 'type == \"array\"' \${XDG_STATE_HOME:-\$HOME/.local/state}/forge/session.json"

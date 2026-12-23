@@ -1,0 +1,43 @@
+/* forge OSD (swayosd): a small pill near the bottom, in the bar's colours */
+@import url("../swaync/forge-colors.css");
+
+window#osd {
+  background: transparent;
+}
+
+#container {
+  margin: 16px;
+  padding: 12px 20px;
+  border-radius: 22px;
+  background-color: alpha(@forge-bg, 0.92);
+  border: 1px solid alpha(@forge-fg, 0.14);
+  box-shadow: 0 8px 18px -6px alpha(black, 0.45);
+}
+
+image, label {
+  color: @forge-fg;
+}
+
+label {
+  font-family: "Cantarell", sans-serif;
+  font-weight: 700;
+}
+
+progressbar, trough {
+  min-height: 6px;
+  border-radius: 3px;
+}
+
+trough {
+  background-color: alpha(@forge-fg, 0.16);
+}
+
+progress {
+  min-height: 6px;
+  border-radius: 3px;
+  background-color: @forge-accent;
+}
+
+progressbar:disabled, image:disabled {
+  opacity: 0.5;
+}

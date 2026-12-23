@@ -120,12 +120,13 @@ cc() {
   dnd=$(swaync-client -D 2>/dev/null || echo false)
   game=$(forge-gamemode status 2>/dev/null)
   night=$(hyprctl hyprsunset temperature 2>/dev/null | tr -dc 0-9)
-  jq -cn --arg wh "$wifihw" --arg w "$wifi" --arg d "$dnd" --arg g "$game" --arg n "${night:-6500}" \
+  session=$(forge-session status 2>/dev/null)
+  jq -cn --arg wh "$wifihw" --arg w "$wifi" --arg d "$dnd" --arg g "$game" --arg n "${night:-6500}" --arg s "$session" \
     --argjson bt "$(bt)" --argjson ncount "$(swaync-client -c 2>/dev/null || echo 0)" '{
       wifihw: ($wh != "missing" and $wh != ""), wifi: ($w == "enabled"),
       bt: ($bt.powered // false), btavail: ($bt.available // false),
       dnd: ($d == "true"), game: ($g == "on"), night: (($n | tonumber) < 5500),
-      notifications: $ncount
+      notifications: $ncount, session: ($s == "on")
     }'
 }
 
@@ -151,6 +152,7 @@ case "${1:-}" in
     fi
     e update cc="$(cc)"
     ;;
+  session) forge-session toggle; e update cc="$(cc)" ;;
   eq) forge-eq set "$2"; e update audio="$(audio)" ;;
   notifications) close_all; swaync-client -op -sw >/dev/null ;;
   set-volume) pactl set-sink-volume @DEFAULT_SINK@ "$(printf '%.0f' "$2")%"; e update audio="$(audio)" ;;

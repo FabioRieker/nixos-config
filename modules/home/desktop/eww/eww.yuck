@@ -283,6 +283,9 @@
       (tile :icon "󰊗" :label "Game mode" :on {cc.game ?: false} :cmd "forge-pop game")
       (tile :icon "󰖔" :label "Night light" :on {cc.night ?: false} :cmd "forge-pop night")
       (tile :icon "󰂞" :label {(cc.notifications ?: 0) > 0 ? "${cc.notifications} new" : "Notifications"} :on false :cmd "forge-pop notifications"))
+    (box :class "tiles" :spacing 8 :space-evenly true
+      (tile :icon "󰑐" :label "Reopen apps" :on {cc.session ?: false} :cmd "forge-pop session")
+      (tile :icon "󰸉" :label "Wallpaper" :on false :cmd "forge-pop launch forge-wallsettings"))
     (box :class "card" :orientation "v" :space-evenly false :spacing 8
       (box :class "row" :space-evenly false :spacing 12
         (button :class "round ${audio.muted ? 'off' : 'on'}" :onclick "forge-pop mute" (label :text "󰕾"))

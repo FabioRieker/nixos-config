@@ -392,6 +392,10 @@ let
     (forgeTool "forge-eq" [ pulseaudio pipewire systemd coreutils gnugrep ])
     forgeUpdates
     (forgeTool "forge-dock" [ nwg-dock-hyprland systemd coreutils ])
+    (forgeTool "forge-osd" [ swayosd systemd coreutils ])
+    (forgeTool "forge-wallsettings" [ gawk gnused gnugrep coreutils ])
+    (forgeTool "forge-slideshow" [ findutils jq procps coreutils gnugrep ])
+    (forgeTool "forge-session" [ jq coreutils gnused gnugrep gtk3 ])
   ];
 in
 {
@@ -449,6 +453,40 @@ in
   # Notifications look (copied into swaync's folder by hyde/package.nix) and
   # the dock's.
   xdg.configFile."nwg-dock-hyprland/style.css".source = ./desktop/dock/style.css;
+  xdg.configFile."swayosd/style.css".source = ./desktop/osd/style.css;
+
+  # Wallpaper slideshow (forge-slideshow decides whether it is time, using
+  # the wallpaper settings) and the list of open apps for "Reopen apps".
+  systemd.user.services.forge-slideshow = {
+    Unit.Description = "Wallpaper slideshow";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-slideshow";
+    };
+  };
+  systemd.user.timers.forge-slideshow = {
+    Unit.Description = "Wallpaper slideshow";
+    Timer = {
+      OnActiveSec = "2min";
+      OnUnitActiveSec = "5min";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
+  systemd.user.services.forge-session = {
+    Unit.Description = "Remember the open apps";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-session save";
+    };
+  };
+  systemd.user.timers.forge-session = {
+    Unit.Description = "Remember the open apps";
+    Timer = {
+      OnActiveSec = "3min";
+      OnUnitActiveSec = "2min";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
 
   # Nightly look for newer flake inputs (forge-updates); the bar shows an
   # icon only when there are some.
