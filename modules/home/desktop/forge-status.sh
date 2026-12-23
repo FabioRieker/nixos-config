@@ -4,7 +4,9 @@
 #   forge-status sunshine   game streaming: idle, or a Moonlight client is on
 #   forge-status system     CPU / RAM / GPU load and GPU temperature (3 s)
 #   forge-status servers    reachability of your own services (60 s)
-#   forge-status dnd        notifications paused or not, and how many wait
+#   forge-status updates    newer flake inputs (forge-updates), when any
+#   forge-status batteries  a headset or Bluetooth device below 20 %
+#   forge-status game       game mode is on
 #   forge-status rec        OBS recording or streaming, with elapsed time
 #
 # The popovers read the same state through `eww update`, pushed from here,
@@ -72,22 +74,32 @@ system() {
 
 services_file="$cfg/forge/services.toml"
 probe_all() {
-  # name = "url" lines under [services]; 2xx, 3xx and 401 count as up
-  local rows=() name url code t ms worst=ok
-  while IFS='=' read -r name url; do
-    name="$(echo "$name" | xargs)"
-    url="$(echo "$url" | xargs)"
+  # Each [services] entry is  Name = "url"  or
+  #   Name = { url = "https://...", paused_when_pc = true }
+  # 2xx, 3xx and 401 count as up. A service marked paused_when_pc is parked
+  # by the host while this PC runs, so when it does not answer it is shown
+  # as paused (grey) and left out of the summary.
+  local rows=() name url paused code t ms st worst=ok
+  while IFS=$'\t' read -r name url paused; do
     [ -n "$name" ] && [ -n "$url" ] || continue
     read -r code t < <(curl -s -o /dev/null -m 4 -w '%{http_code} %{time_total}' "$url" 2>/dev/null)
     ms=$(awk -v t="${t:-0}" 'BEGIN{printf "%d", t*1000}')
     case "$code" in
       2* | 3* | 401) st=up; [ "$ms" -gt 1500 ] && st=slow ;;
-      *) st=down ;;
+      *) st=down; [ "$paused" = 1 ] && st=paused ;;
     esac
     [ "$st" = slow ] && [ "$worst" = ok ] && worst=warn
     [ "$st" = down ] && worst=down
     rows+=("$(jq -cn --arg n "$name" --arg u "$url" --arg s "$st" --argjson ms "$ms" --arg c "${code:-000}" '{name: $n, url: $u, state: $s, ms: $ms, code: $c}')")
-  done < <(awk '/^\[services\]/{f=1; next} /^\[/{f=0} f && /=/' "$services_file" 2>/dev/null)
+  done < <(python3 -c '
+import sys, tomllib
+with open(sys.argv[1], "rb") as f:
+    services = tomllib.load(f).get("services", {})
+for name, v in services.items():
+    if isinstance(v, str):
+        v = {"url": v}
+    print(name, v.get("url", ""), 1 if v.get("paused_when_pc") else 0, sep="\t")
+' "$services_file" 2>/dev/null)
   printf '%s\n' "${rows[@]}" | jq -cs --arg w "$worst" '{worst: $w, list: .}' >"$state/services.json"
 }
 
@@ -107,19 +119,56 @@ servers() {
   done
 }
 
-dnd() {
-  # the bar's click toggles dunst and sends USR1, so the icon flips at once
+updates() {
+  # the nightly check's result; the icon shows only when something is newer
   trap ':' USR1
   while :; do
-    local p n
-    p=$(dunstctl is-paused 2>/dev/null)
-    n=$(dunstctl count waiting 2>/dev/null)
-    if [ "$p" = true ]; then
-      out "$(g "󰂛")$([ "${n:-0}" -gt 0 ] && echo " $n")" paused "Do not disturb: on"
+    local n
+    n=$(forge-updates show | jq -r '.count // 0')
+    if [ "${n:-0}" -gt 0 ]; then
+      out "$(g "󰚰")" available "$n updates"
     else
-      out "$(g "󰂚")" active "Do not disturb: off"
+      out "" none
     fi
-    sleep 5 &
+    sleep 1800 &
+    wait $!
+  done
+}
+
+batteries() {
+  # Bluetooth devices (upower) and a USB headset (headsetcontrol): the bar
+  # shows a small icon only when one is below 20 %; the control centre shows
+  # them all.
+  while :; do
+    local list low
+    list=$({
+      upower -e 2>/dev/null | grep -v -e DisplayDevice -e line_power -e '/battery_BAT' | while read -r d; do
+        upower -i "$d" | awk -F': *' '
+          /model:/ { m = $2 } /percentage:/ { p = $2 + 0 } /native-path:/ { n = $2 }
+          END { if (p > 0) printf "{\"name\": \"%s\", \"level\": %d}\n", (m != "" ? m : n), p }'
+      done
+      headsetcontrol -b -o json 2>/dev/null | jq -c '.devices[]? | select(.battery.level >= 0) | {name: .product, level: .battery.level}'
+    } | jq -cs '.')
+    low=$(jq -r '[.[] | select(.level < 20)] | map("\(.name) \(.level)%") | join(", ")' <<<"${list:-[]}")
+    if [ -n "$low" ]; then
+      out "$(g "󱊢")" low "Low battery: $low"
+    else
+      out "" none
+    fi
+    live && e update batteries="${list:-[]}"
+    sleep 60
+  done
+}
+
+game() {
+  trap ':' USR1
+  while :; do
+    if [ "$(forge-gamemode status)" = on ]; then
+      out "$(g "󰊗")" on "Game mode is on"
+    else
+      out "" none
+    fi
+    sleep 600 &
     wait $!
   done
 }
@@ -127,10 +176,16 @@ dnd() {
 rec() {
   # OBS is recording when it holds an output file open for writing, and
   # streaming when it has an RTMP connection (port 1935). No OBS, no module.
+  trap ':' USR1
+  local rs="${XDG_RUNTIME_DIR:-/tmp}/forge-record"
   while :; do
     local pid f start secs kind=""
+    if [ -s "$rs" ] && kill -0 "$(head -1 "$rs")" 2>/dev/null; then
+      kind=rec
+      start=$(sed -n 3p "$rs")
+    fi
     pid=$(pgrep -x obs | head -1)
-    if [ -n "$pid" ]; then
+    if [ -z "$kind" ] && [ -n "$pid" ]; then
       f=$(find "/proc/$pid/fd" -lname '*.mkv' -o -lname '*.mp4' -o -lname '*.mov' -o -lname '*.flv' 2>/dev/null | head -1)
       if [ -n "$f" ]; then
         kind=rec
@@ -151,13 +206,14 @@ rec() {
       sleep 1
     else
       out "" none
-      sleep 3
+      sleep 3 &
+      wait $!
     fi
   done
 }
 
 case "${1:-}" in
-  sunshine | system | servers | dnd | rec) "$1" ;;
+  sunshine | system | servers | rec | updates | batteries | game) "$1" ;;
   probe) probe_all; cat "$state/services.json" ;;
-  *) echo "usage: forge-status sunshine|system|servers|dnd|rec|probe" >&2; exit 2 ;;
+  *) echo "usage: forge-status sunshine|system|servers|rec|updates|batteries|game|probe" >&2; exit 2 ;;
 esac

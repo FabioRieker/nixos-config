@@ -1,0 +1,229 @@
+/* forge: notifications drawn like the bar's popovers. Colours come from
+ * forge-colors.css, written by forge-contrast on every wallpaper change. */
+@import "forge-colors.css";
+
+* {
+  font-family: "Cantarell", sans-serif;
+}
+
+notificationwindow, blankwindow, .floating-notifications, .control-center-window {
+  background: transparent;
+}
+
+/* GTK paints rows and groups grey by default; only the cards have a fill */
+.notification-group, .notification-row, .notification-background,
+.control-center-list row, .control-center-list > * {
+  background: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* one card per notification */
+.notification-row {
+  outline: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notification-row .notification-background {
+  padding: 6px 10px;
+}
+
+.notification-row .notification-background .notification,
+.control-center .notification {
+  background: alpha(@forge-bg, 0.90);
+  color: @forge-fg;
+  border: 1px solid alpha(@forge-fg, 0.12);
+  border-radius: 18px;
+  padding: 4px;
+  opacity: 1;
+  box-shadow: 0 6px 16px -6px alpha(black, 0.45);
+  transition: background 160ms ease-out, border-color 160ms ease-out;
+}
+
+.notification-row:hover .notification-background .notification,
+.notification-row:focus .notification-background .notification {
+  background: alpha(@forge-bg, 0.97);
+  border-color: alpha(@forge-fg, 0.24);
+}
+
+.notification.critical {
+  border-color: alpha(#ef7a7a, 0.75);
+}
+
+.notification-default-action,
+.notification-action {
+  background: transparent;
+  border: none;
+  border-radius: 14px;
+  color: @forge-fg;
+}
+
+.notification-default-action {
+  padding: 8px;
+}
+
+.notification-default-action:hover {
+  background: alpha(@forge-fg, 0.06);
+}
+
+.notification-action {
+  margin: 4px;
+  padding: 6px 10px;
+  background: alpha(@forge-fg, 0.08);
+}
+
+.notification-action:hover {
+  background: @forge-accent;
+  color: @forge-accent-fg;
+}
+
+.summary {
+  font-size: 14px;
+  font-weight: 700;
+  color: @forge-fg;
+  text-shadow: none;
+}
+
+.time {
+  font-size: 11px;
+  color: alpha(@forge-fg, 0.6);
+  margin-right: 30px;
+}
+
+.body {
+  font-size: 13px;
+  color: alpha(@forge-fg, 0.82);
+}
+
+.notification-icon, .image {
+  border-radius: 12px;
+  margin-right: 8px;
+}
+
+/* the close button, top right of each card */
+.close-button {
+  background: alpha(@forge-fg, 0.10);
+  color: @forge-fg;
+  border: none;
+  border-radius: 50%;
+  min-width: 22px;
+  min-height: 22px;
+  margin: 8px;
+  padding: 0;
+  box-shadow: none;
+}
+
+.close-button:hover {
+  background: @forge-accent;
+  color: @forge-accent-fg;
+}
+
+/* the panel */
+.control-center {
+  background: alpha(@forge-bg, 0.88);
+  color: @forge-fg;
+  border: 1px solid alpha(@forge-fg, 0.14);
+  border-radius: 20px;
+  padding: 10px 4px;
+  box-shadow: 0 10px 24px -8px alpha(black, 0.5);
+}
+
+.control-center-list, .control-center-list-placeholder {
+  background: transparent;
+  color: alpha(@forge-fg, 0.6);
+}
+
+.widget-title {
+  margin: 8px 14px 4px 14px;
+  font-size: 16px;
+  font-weight: 700;
+  color: @forge-fg;
+}
+
+.widget-title > button {
+  font-size: 12px;
+  font-weight: 600;
+  color: @forge-fg;
+  background: alpha(@forge-fg, 0.08);
+  border: none;
+  border-radius: 12px;
+  padding: 4px 12px;
+  box-shadow: none;
+}
+
+.widget-title > button:hover {
+  background: @forge-accent;
+  color: @forge-accent-fg;
+}
+
+.widget-dnd {
+  margin: 4px 14px 8px 14px;
+  font-size: 13px;
+  color: alpha(@forge-fg, 0.8);
+}
+
+.widget-dnd > switch {
+  border-radius: 14px;
+  background: alpha(@forge-fg, 0.14);
+  border: none;
+}
+
+.widget-dnd > switch:checked {
+  background: @forge-accent;
+}
+
+.widget-dnd > switch slider {
+  border-radius: 12px;
+  background: @forge-fg;
+}
+
+/* notifications from one app, stacked */
+.notification-group {
+  margin: 2px 0;
+}
+
+.notification-group-headers {
+  margin: 4px 16px;
+  color: alpha(@forge-fg, 0.75);
+}
+
+.notification-group-icon {
+  color: @forge-fg;
+}
+
+.notification-group-header {
+  font-weight: 600;
+}
+
+.notification-group-buttons > button,
+.notification-group-collapse-button,
+.notification-group-close-all-button {
+  background: alpha(@forge-fg, 0.08);
+  color: @forge-fg;
+  border: none;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.notification-group-buttons > button:hover,
+.notification-group-collapse-button:hover,
+.notification-group-close-all-button:hover {
+  background: @forge-accent;
+  color: @forge-accent-fg;
+}
+
+/* HyDE's theme.css fills single ("collapsed") groups with its own colour */
+.notification-group.collapsed .notification-row .notification,
+.notification-group .notification-row .notification {
+  background-color: alpha(@forge-bg, 0.90);
+}
+
+.notification-group.collapsed:hover .notification-row:not(:only-child) .notification,
+.notification-group:hover .notification-row .notification {
+  background-color: alpha(@forge-bg, 0.97);
+}
+
+.notification-content, .notification-default-action, .text-box {
+  background: transparent;
+}

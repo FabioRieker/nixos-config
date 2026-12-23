@@ -98,7 +98,57 @@ check "status-installed" asuser bash -lc "command -v forge-status && command -v 
 check "status-modules" bash -c "grep -q 'forge-status system' '$H/.config/waybar/config.jsonc' && grep -q 'forge-status sunshine' '$H/.config/waybar/config.jsonc'"
 check "system-json" asuser bash -lc "eww -c ~/.config/eww get system | jq -e 'has(\"cpu\") and has(\"gpu\")'"
 check "services-example-only" bash -c "f=\$(readlink -f '$H/.config/forge/services.example.toml'); grep -E '^[A-Za-z].*= *\"https://' \"\$f\" | grep -vq '\\.example\"' && exit 1; exit 0"
-check "dnd-module" grep -q 'forge-status dnd' "$H/.config/waybar/config.jsonc"
 check "launcher-not-pinned" bash -c "! grep -qx 'style = \"forge-launcher\"' '$H/.config/hyde/config.toml'"
 check "launcher-in-picker" test -s "$H/.local/share/hyde/rofi/themes/forge-launcher.rasi"
 check "styles-show-entry" bash -c "! grep -Pzo 'entry\s*\{[^}]*enabled:\s*false' '$H'/.local/share/hyde/rofi/themes/style_*.rasi | grep -q ."
+
+# Notifications, control centre, game mode, dock, search, shots,
+# games, EQ, updates, batteries, app keys, drop-down terminal, motion
+check "swaync-running" asuser bash -c "busctl --user status org.freedesktop.Notifications | grep -q '^Comm=.*swaync'"
+check "swaync-forge-style" bash -c "grep -q forge-colors.css '$H/.config/swaync/user-style.css' && test -s '$H/.config/swaync/forge-colors.css'"
+check "notify-module" grep -q 'swaync-client -swb' "$H/.config/waybar/config.jsonc"
+check "cc-module" grep -q 'forge-pop toggle cc' "$H/.config/waybar/config.jsonc"
+check "cc-state" asuser bash -lc "forge-pop cc | jq -e 'has(\"dnd\") and has(\"game\") and has(\"night\")'"
+check "network-icon-only" bash -c "! jq -r '.network.format // empty' <(grep -v '^//' '$H/.config/waybar/config.jsonc') | grep -q bandwidth"
+check "one-bar" asuser bash -c "test \$(pgrep -cx .waybar-wrapped || pgrep -cx waybar) -le 1"
+check "gamemode-tool" asuser bash -lc "forge-gamemode status | grep -qx off"
+check "gamemode-hooks" grep -q 'forge-gamemode auto-on' /etc/gamemode.ini
+check "gamemode-watch" asuser bash -c "pgrep -f 'forge-gamemode watch' >/dev/null"
+check "dock-running" asuser systemctl --user -q is-active forge-dock.service
+check "spotlight-bound" grep -rRq 'forge-spotlight' "$H/.config/hypr/"
+check "shots-tools" asuser bash -lc "command -v forge-shot satty wf-recorder"
+check "games-tool" asuser bash -lc "command -v forge-games"
+check "eq-tool" asuser bash -lc "forge-eq get | grep -Eqx 'flat|music|movies|games'"
+check "updates-timer" asuser systemctl --user is-enabled forge-updates.timer
+check "upower" systemctl is-active upower.service
+check "raise-keys" grep -rRq "open or focus" "$H/.config/hypr/"
+check "dropterm-rule" grep -rRq 'forge-dropterm' "$H/.config/hypr/"
+check "awww-transitions" grep -q 'xtrans=wipe xangle=0' "$H/.local/lib/hyde/wallpaper.awww.sh"
+check "hyprlock-anim" grep -q 'animation = fadeIn, 1, 4, forgeOut' "$H/.local/share/hypr/hyprlock.conf"
+check "services-paused-field" grep -q 'paused_when_pc' "$H/.config/forge/services.example.toml"
+check "clock-one-format" bash -c "PATH=/run/current-system/sw/bin:/etc/profiles/per-user/$U/bin:$PATH; jq -e '.clock[\"format-alt\"] == .clock.format' <(grep -v '^//' '$H/.config/waybar/config.jsonc') >/dev/null"
+check "osd-running" asuser systemctl --user -q is-active forge-osd.service
+check "osd-keys" grep -rRq 'forge-osd up' "$H/.config/hypr/"
+check "wall-settings" asuser bash -lc "forge-wallsettings get transition | grep -Eqx 'auto|grow|wipe|fade|random'"
+check "wall-picker-settings" bash -c "grep -q forge-wallsettings \$(readlink -f \$(command -v forge-wallpicker 2>/dev/null || echo /etc/profiles/per-user/$U/bin/forge-wallpicker))"
+check "slideshow-timer" asuser systemctl --user is-enabled forge-slideshow.timer
+check "session-timer" asuser systemctl --user is-enabled forge-session.timer
+check "session-saved" asuser bash -lc "forge-session save && jq -e 'type == \"array\"' \${XDG_STATE_HOME:-\$HOME/.local/state}/forge/session.json"
+check "rec-key-alt" grep -rRq 'SUPER + ALT + R' "$H/.config/hypr/"
+check "rec-bar-click-stops" grep -q 'forge-shot click' "$H/.config/waybar/config.jsonc"
+check "switcher-running" asuser systemctl --user -q is-active forge-switcher.service
+check "switcher-alt-tab" asuser bash -lc "for i in $(seq 15); do hyprctl binds | grep -q 'Open Switch' && exit 0; sleep 1; done; exit 1"
+check "corners-running" asuser systemctl --user -q is-active forge-corners.service
+check "app-workspaces" grep -rRq 'forge_home_' "$H/.config/hypr/"
+check "pip-rule" grep -rRq 'forge_pip' "$H/.config/hypr/"
+check "kdeconnect" bash -c "command -v kdeconnect-cli >/dev/null"
+check "kdeconnect-not-global" bash -c "! iptables -S nixos-fw 2>/dev/null | grep -- '--dport 1714' | grep -qv -- '-i '"
+check "switcher-service" asuser systemctl --user is-enabled forge-switcher.service
+check "hyprshell-notices-hidden" grep -q '"hyprshell"' "$H/.config/swaync/config.json"
+check "alerts-service" asuser systemctl --user is-enabled forge-alerts.service
+check "alerts-private-file-not-in-repo" bash -c "! git ls-files 2>/dev/null | grep -qx 'ntfy.env'"
+check "calendar-timer" asuser systemctl --user is-enabled forge-calendar.timer
+check "calendar-json" asuser bash -lc "forge-calendar --no-fetch && jq -e 'type == \"array\"' ~/.cache/forge/calendar.json"
+check "ocr-tool" asuser bash -lc "command -v forge-ocr && grep -q spa \$(readlink -f \$(command -v forge-ocr))"
+check "sound-theme" test -e "/etc/profiles/per-user/$U/share/sounds/freedesktop/stereo/message.oga"
+check "sound-watch" asuser systemctl --user -q is-active forge-sound-watch.service

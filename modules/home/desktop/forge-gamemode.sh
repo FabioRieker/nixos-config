@@ -1,0 +1,85 @@
+# forge-gamemode: a lean desktop for games.
+#
+#   forge-gamemode on|off|toggle   by hand (SUPER+F1, the control centre)
+#   forge-gamemode auto-on|auto-off  from gamemoded's start/end hooks and from
+#                                  `watch`; auto-off never undoes a manual on
+#   forge-gamemode watch           follows Hyprland: a Steam, Heroic or
+#                                  Lutris game going fullscreen turns it on,
+#                                  closing that game turns it off
+#   forge-gamemode status          prints on or off
+#
+# On: no animations, blur, shadows, rounding or gaps, the animated wallpaper
+# paused, notifications held back (do not disturb). Off: Hyprland reloads its
+# config, which restores every one of those exactly, and do not disturb goes
+# back to what it was. The CPU governor is not touched: in this VM there is
+# no cpufreq driver, and gamemoded already renices the game.
+
+dir="${XDG_RUNTIME_DIR:-/tmp}/forge"
+lock="$dir/gamemode"
+mkdir -p "$dir"
+
+lean() {
+  hyprctl eval 'hl.config({ animations = { enabled = false }, general = { gaps_in = 0, gaps_out = 0, border_size = 1 }, decoration = { rounding = 0, blur = { enabled = false }, shadow = { enabled = false } } })' >/dev/null
+}
+
+on() {
+  [ -e "$lock" ] && { [ "$1" = manual ] && echo manual >"$lock"; return; }
+  dnd=$(swaync-client -D 2>/dev/null)
+  echo "$1" >"$lock"
+  echo "${dnd:-false}" >"$lock.dnd"
+  lean
+  swaync-client -dn >/dev/null 2>&1
+  pkill -STOP -x mpvpaper 2>/dev/null
+  notify
+  forge-osd message input-gaming "Game mode on"
+}
+
+off() {
+  [ -e "$lock" ] || return
+  [ "$1" = auto ] && [ "$(cat "$lock")" = manual ] && return
+  rm -f "$lock"
+  hyprctl reload >/dev/null
+  [ "$(cat "$lock.dnd" 2>/dev/null)" = true ] || swaync-client -df >/dev/null 2>&1
+  rm -f "$lock.dnd"
+  pkill -CONT -x mpvpaper 2>/dev/null
+  notify
+  forge-osd message input-gaming "Game mode off"
+}
+
+notify() {
+  pkill -USR1 -f 'forge-status game' 2>/dev/null
+  eww -c "${XDG_CONFIG_HOME:-$HOME/.config}/eww" update game="$([ -e "$lock" ] && echo true || echo false)" >/dev/null 2>&1
+}
+
+is_game() { [[ "$1" =~ ^steam_app_[0-9]+$|^gamescope$|\.exe$ ]]; }
+
+watch() {
+  # One watcher per session.
+  exec 9>"$dir/gamemode.watch"
+  flock -n 9 || exit 0
+  local sock="${XDG_RUNTIME_DIR}/hypr/${HYPRLAND_INSTANCE_SIGNATURE}/.socket2.sock" game=""
+  socat -U - "UNIX-CONNECT:$sock" | while IFS= read -r ev; do
+    case "$ev" in
+      fullscreen\>\>1)
+        cls=$(hyprctl -j activewindow | jq -r '.class // ""')
+        addr=$(hyprctl -j activewindow | jq -r '.address // ""')
+        if is_game "$cls"; then game="${addr#0x}"; on auto; fi
+        ;;
+      closewindow\>\>*)
+        if [ -n "$game" ] && [ "${ev#closewindow>>}" = "$game" ]; then game=""; off auto; fi
+        ;;
+    esac
+  done
+}
+
+case "${1:-}" in
+  on) on manual ;;
+  off) off manual ;;
+  toggle) if [ -e "$lock" ]; then off manual; else on manual; fi ;;
+  auto-on) on auto ;;
+  auto-off) off auto ;;
+  reapply) [ -e "$lock" ] && lean ;;
+  watch) watch ;;
+  status) [ -e "$lock" ] && echo on || echo off ;;
+  *) echo "usage: forge-gamemode on|off|toggle|status|watch" >&2; exit 2 ;;
+esac

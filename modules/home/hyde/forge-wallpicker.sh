@@ -128,15 +128,24 @@ done
 ensure_thumbs "${reps[@]}"
 nice -n 15 "$0" --warm >/dev/null 2>&1 &
 
-cols=${#labels[@]}
+# The last tile opens the wallpaper settings (slideshow, transitions,
+# colours): forge-wallsettings.
+cols=$((${#labels[@]} + 1))
 [ "$cols" -gt 6 ] && cols=6
-rows=$(((${#labels[@]} + cols - 1) / cols))
+rows=$(((${#labels[@]} + 1 + cols - 1) / cols))
+settings_icon="$cache/settings.png"
+[ -s "$settings_icon" ] || magick -size 512x320 xc:'#2a2a33' -gravity center -fill '#d6d6de' \
+  -font DejaVu-Sans -pointsize 150 -annotate +0+0 '⚙' "$settings_icon" 2>/dev/null
 pick=$(
+  {
   for i in "${!labels[@]}"; do
     c="${labels[i]%|*}"
     printf '%s  ·  %s\0icon\x1f%s\n' "$(pretty "$c")" "${labels[i]#*|}" "$(thumb_of "${reps[i]}")"
-  done | rofi_grid "Wallpapers" "$cols" "$rows" 13
+  done
+  printf 'Settings\0icon\x1f%s\n' "$settings_icon"
+  } | rofi_grid "Wallpapers" "$cols" "$rows" 13
 ) || exit 0
+[ "$pick" = "${#labels[@]}" ] && exec forge-wallsettings
 category="${labels[pick]%|*}"
 
 # Step 2: the grid of that category. Names stay searchable but are not

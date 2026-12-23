@@ -215,7 +215,8 @@ let
     playerctl
     udiskie
     # window manager companions
-    dunst
+    # no dunst: its D-Bus service would race swaync for the notifications name
+    swaynotificationcenter
     rofi
     waybar
     awww
@@ -352,7 +353,7 @@ let
   '';
   # The bar's popovers (sound, network, Bluetooth, calendar); see desktop/eww.
   forgePop = pkgs.writeShellScriptBin "forge-pop" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils gnugrep gawk jq pulseaudio bluez networkmanager util-linux eww ])}:$PATH"
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils gnugrep gawk jq pulseaudio bluez networkmanager util-linux iproute2 eww swaynotificationcenter ])}:$PATH"
     ${builtins.readFile ./desktop/forge-pop.sh}
   '';
   # The bar's mini-player (MPRIS); see desktop/forge-media.sh.
@@ -362,7 +363,7 @@ let
   '';
   # The bar's status modules and their popovers; see desktop/forge-status.sh.
   forgeStatus = pkgs.writeShellScriptBin "forge-status" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils gawk gnugrep jq curl procps findutils iproute2 eww ])}:$PATH"
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils gawk gnugrep jq curl procps findutils iproute2 eww python3 upower headsetcontrol ])}:$PATH"
     ${builtins.readFile ./desktop/forge-status.sh}
   '';
 
@@ -371,6 +372,42 @@ let
     PATH="${lib.makeBinPath (with pkgs; [ coreutils procps cliphist wl-clipboard imagemagick libnotify ])}:$PATH"
     ${builtins.readFile ./desktop/forge-clip.sh}
   '';
+
+  # The rest of the desktop's small tools (desktop/*.sh); each one says what
+  # it does at the top.
+  forgeTool =
+    name: deps:
+    pkgs.writeShellScriptBin name ''
+      PATH="${lib.makeBinPath deps}:$PATH"
+      ${builtins.readFile (./desktop + "/${name}.sh")}
+    '';
+  forgeUpdates = forgeTool "forge-updates" (with pkgs; [ git jq coreutils gawk procps ]);
+  forgeTools = with pkgs; [
+    (forgeTool "forge-raise" [ jq ])
+    (forgeTool "forge-dropterm" [ jq coreutils ])
+    (forgeTool "forge-shot" [ grim slurp satty wl-clipboard wf-recorder ffmpeg libnotify xdg-user-dirs procps coreutils glib xdg-utils ])
+    (forgeTool "forge-gamemode" [ jq socat util-linux procps swaynotificationcenter eww ])
+    (forgeTool "forge-spotlight" [ fd gawk gnused findutils coreutils jq libqalculate wl-clipboard gtk3 xdg-utils ])
+    (forgeTool "forge-games" [ gnugrep findutils jq curl imagemagick libnotify procps xdg-utils ])
+    (forgeTool "forge-eq" [ pulseaudio pipewire systemd coreutils gnugrep ])
+    forgeUpdates
+    (forgeTool "forge-dock" [ nwg-dock-hyprland systemd coreutils ])
+    (forgeTool "forge-osd" [ swayosd systemd coreutils ])
+    (forgeTool "forge-wallsettings" [ gawk gnused gnugrep coreutils ])
+    (forgeTool "forge-slideshow" [ findutils jq procps coreutils gnugrep ])
+    (forgeTool "forge-session" [ jq coreutils gnused gnugrep gtk3 ])
+    (forgeTool "forge-switcher" [ hyprshell coreutils gnused ])
+    (forgeTool "forge-alerts" [ ntfy-sh libnotify ])
+    (forgeTool "forge-ocr" [ slurp grim (tesseract.override { enableLanguages = [ "eng" "spa" ]; }) wl-clipboard libnotify gnused coreutils ])
+    (forgeTool "forge-sound" [ pipewire swaynotificationcenter systemd coreutils ])
+    (pkgs.writers.writePython3Bin "forge-calendar" {
+      flakeIgnore = [ "E501" "E741" ];
+    } (builtins.readFile ./desktop/forge-calendar.py))
+    sound-theme-freedesktop
+    (pkgs.writers.writePython3Bin "forge-corners" {
+      flakeIgnore = [ "E501" ];
+    } (builtins.readFile ./desktop/forge-corners.py))
+  ];
 in
 {
   home.packages = runtimePackages ++ [
@@ -387,6 +424,9 @@ in
     forgeMedia
     forgeStatus
     forgeClip
+  ]
+  ++ forgeTools
+  ++ [
     pkgs.eww
   ];
 
@@ -420,6 +460,154 @@ in
   # applets would only add coloured tray icons. Both still run on demand.
   xdg.configFile."autostart/nm-applet.desktop".text = "[Desktop Entry]\nType=Application\nName=nm-applet\nHidden=true\n";
   xdg.configFile."autostart/blueman.desktop".text = "[Desktop Entry]\nType=Application\nName=blueman\nHidden=true\n";
+
+  # Notifications look (copied into swaync's folder by hyde/package.nix) and
+  # the dock's.
+  xdg.configFile."nwg-dock-hyprland/style.css".source = ./desktop/dock/style.css;
+  xdg.configFile."swayosd/style.css".source = ./desktop/osd/style.css;
+  xdg.configFile."forge/hyprshell/config.toml".source = ./desktop/switcher/config.toml;
+  xdg.configFile."forge/hyprshell/styles.css".source = ./desktop/switcher/styles.css;
+
+  # ALT+TAB switcher and overview (hyprshell). One service; a failure waits
+  # and gives up after a few tries instead of looping.
+  systemd.user.services.forge-switcher = {
+    Unit = {
+      Description = "Window switcher";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+      StartLimitIntervalSec = 300;
+      StartLimitBurst = 3;
+    };
+    Service = {
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-switcher run";
+      Restart = "on-failure";
+      RestartSec = 15;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  # Server alerts from ntfy; nothing to do (and no error) until the private
+  # ~/.config/forge/ntfy.env exists (forge/ntfy.example.env shows the keys).
+  xdg.configFile."forge/ntfy.example.env".source = ./desktop/ntfy.example.env;
+  xdg.configFile."forge/calendar.example.env".source = ./desktop/calendar.example.env;
+  systemd.user.services.forge-alerts = {
+    Unit = {
+      Description = "Server alerts";
+      After = [ "graphical-session.target" "network-online.target" ];
+      PartOf = [ "graphical-session.target" ];
+      StartLimitIntervalSec = 600;
+      StartLimitBurst = 5;
+    };
+    Service = {
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-alerts run";
+      Restart = "on-failure";
+      RestartSec = 60;
+      Environment = [ "PATH=/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin" ];
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  # Calendar events for the clock popover, every 15 minutes (private iCal
+  # address in ~/.config/forge/calendar.env).
+  systemd.user.services.forge-calendar = {
+    Unit.Description = "Calendar events";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-calendar";
+    };
+  };
+  systemd.user.timers.forge-calendar = {
+    Unit.Description = "Calendar events";
+    Timer = {
+      OnActiveSec = "1min";
+      OnUnitActiveSec = "15min";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
+
+  # A soft sound when a USB device is plugged in or out (forge-sound).
+  systemd.user.services.forge-sound-watch = {
+    Unit = {
+      Description = "Plug and unplug sounds";
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-sound watch";
+      Restart = "on-failure";
+      RestartSec = 10;
+      Environment = [ "PATH=/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin" ];
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  # Hot corners (forge-corners): top-left shows every window, bottom-right
+  # locks; off with the control centre switch.
+  systemd.user.services.forge-corners = {
+    Unit = {
+      Description = "Hot corners";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-corners";
+      Restart = "on-failure";
+      RestartSec = 3;
+      Environment = [ "PATH=/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin" ];
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  # Wallpaper slideshow (forge-slideshow decides whether it is time, using
+  # the wallpaper settings) and the list of open apps for "Reopen apps".
+  systemd.user.services.forge-slideshow = {
+    Unit.Description = "Wallpaper slideshow";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-slideshow";
+    };
+  };
+  systemd.user.timers.forge-slideshow = {
+    Unit.Description = "Wallpaper slideshow";
+    Timer = {
+      OnActiveSec = "2min";
+      OnUnitActiveSec = "5min";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
+  systemd.user.services.forge-session = {
+    Unit.Description = "Remember the open apps";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-session save";
+    };
+  };
+  systemd.user.timers.forge-session = {
+    Unit.Description = "Remember the open apps";
+    Timer = {
+      OnActiveSec = "3min";
+      OnUnitActiveSec = "2min";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
+
+  # Nightly look for newer flake inputs (forge-updates); the bar shows an
+  # icon only when there are some.
+  systemd.user.services.forge-updates = {
+    Unit.Description = "Look for newer flake inputs";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${forgeUpdates}/bin/forge-updates check";
+    };
+  };
+  systemd.user.timers.forge-updates = {
+    Unit.Description = "Look for newer flake inputs every night";
+    Timer = {
+      OnCalendar = "*-*-* 03:30:00";
+      Persistent = true;
+      RandomizedDelaySec = "20m";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
 
   # Default bar: floating pills, workspace dots, the window title as a
   # centred notch (listed with HyDE's own layouts, so it stays switchable).
@@ -571,8 +759,8 @@ in
           ! cmp -s "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"; then
           install -m 644 "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"
         fi
-        if [ ! -s "$XDG_CONFIG_HOME/eww/colors.scss" ] && [ -f "$XDG_CONFIG_HOME/waybar/theme.css" ]; then
-          ${forgeContrast}/bin/forge-contrast --eww "$XDG_CONFIG_HOME/eww/colors.scss" "$XDG_CONFIG_HOME/waybar/theme.css" || true
+        if { [ ! -s "$XDG_CONFIG_HOME/eww/colors.scss" ] || [ ! -s "$XDG_CONFIG_HOME/swaync/forge-colors.css" ]; } && [ -f "$XDG_CONFIG_HOME/waybar/theme.css" ]; then
+          ${forgeContrast}/bin/forge-contrast --eww "$XDG_CONFIG_HOME/eww/colors.scss" --gtk "$XDG_CONFIG_HOME/swaync/forge-colors.css" "$XDG_CONFIG_HOME/waybar/theme.css" || true
         fi
 
         # 4. Themes, then the colour state HyDE builds from the wallpaper.
@@ -582,8 +770,10 @@ in
         fi
         if [ "$regenerate" = 1 ]; then
           echo "hyde: generating wallpaper cache and theme colours"
+          # XDG_SESSION_DESKTOP names waybar.py's unit: without it the bar is
+          # started a second time as hyde-unknown-bar next to the session's.
           if ! timeout 240 bash -c '
-            export HYDE_SHELL_INIT=1 LIB_DIR="$HOME/.local/lib" SHARE_DIR="$XDG_DATA_HOME"
+            export XDG_SESSION_DESKTOP=Hyprland HYDE_SHELL_INIT=1 LIB_DIR="$HOME/.local/lib" SHARE_DIR="$XDG_DATA_HOME"
             source "$HOME/.local/lib/hyde/globalcontrol.sh" &&
               "$HOME/.local/lib/hyde/wallpaper/cache.sh" commence -t "" &&
               "$HOME/.local/lib/hyde/theme.switch.sh" -q &&

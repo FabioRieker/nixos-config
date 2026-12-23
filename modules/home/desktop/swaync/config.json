@@ -1,0 +1,63 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ErikReider/SwayNotificationCenter/refs/heads/main/src/configSchema.json",
+  "positionX": "right",
+  "positionY": "top",
+  "layer": "overlay",
+  "control-center-layer": "overlay",
+  "layer-shell": true,
+  "cssPriority": "user",
+  "ignore-gtk-theme": true,
+  "control-center-width": 420,
+  "control-center-margin-top": 50,
+  "control-center-margin-bottom": 12,
+  "control-center-margin-right": 12,
+  "control-center-margin-left": 0,
+  "fit-to-screen": true,
+  "notification-window-width": 400,
+  "notification-2fa-action": true,
+  "notification-inline-replies": false,
+  "notification-icon-size": 44,
+  "notification-body-image-height": 160,
+  "notification-body-image-width": 360,
+  "timeout": 8,
+  "timeout-low": 4,
+  "timeout-critical": 0,
+  "keyboard-shortcuts": true,
+  "image-visibility": "when-available",
+  "transition-time": 220,
+  "hide-on-clear": true,
+  "hide-on-action": true,
+  "script-fail-notify": false,
+  "relative-timestamps": true,
+  "widgets": [
+    "title",
+    "dnd",
+    "notifications"
+  ],
+  "widget-config": {
+    "title": {
+      "text": "Notifications",
+      "clear-all-button": true,
+      "button-text": "Clear all"
+    },
+    "dnd": {
+      "text": "Do not disturb"
+    },
+    "notifications": {
+      "vexpand": true
+    }
+  },
+  "notification-visibility": {
+    "hyprshell": {
+      "app-name": "^[Hh]yprshell$",
+      "state": "ignored"
+    }
+  },
+  "scripts": {
+    "sound": {
+      "exec": "forge-sound message",
+      "app-name": "^(?!Hyprshell$).*",
+      "run-on": "receive"
+    }
+  }
+}
