@@ -338,6 +338,17 @@ let
       rm -rf "$work"
     fi
   '') themes;
+  # Clamps the wallbash panel colours to a readable range; run by the waybar
+  # and rofi wallbash templates (see hyde/package.nix).
+  forgeContrast = pkgs.writers.writePython3Bin "forge-contrast" {
+    flakeIgnore = [ "E501" "E203" "E741" ];
+  } (builtins.readFile ./desktop/forge-contrast.py);
+
+  # SUPER+SHIFT+W: categories first, then a grid of thumbnails.
+  forgeWallpicker = pkgs.writeShellScriptBin "forge-wallpicker" ''
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils findutils gnused gnugrep procps imagemagick ffmpegthumbnailer libnotify ])}:$PATH"
+    ${builtins.readFile ./hyde/forge-wallpicker.sh}
+  '';
 in
 {
   home.packages = runtimePackages ++ [
@@ -348,6 +359,8 @@ in
     (pkgs.writeShellScriptBin "hyde-shell" ''
       exec "$HOME/.local/bin/hyde-shell" "$@"
     '')
+    forgeContrast
+    forgeWallpicker
   ];
 
   home.sessionPath = [ "$HOME/.local/bin" ];
@@ -366,6 +379,7 @@ in
   # Application launcher (SUPER+A) with a visible search field; most of
   # HyDE's own launcher styles hide what is being typed.
   xdg.configFile."rofi/themes/forge-launcher.rasi".source = ./hyde/forge-launcher.rasi;
+  xdg.configFile."rofi/themes/forge-wallgrid.rasi".source = ./hyde/forge-wallgrid.rasi;
 
   # Default bar: floating pills, workspace dots, the window title as a
   # centred notch (listed with HyDE's own layouts, so it stays switchable).

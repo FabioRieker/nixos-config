@@ -54,3 +54,21 @@ check "launcher-selected" grep -q 'forge-launcher' "$H/.config/hyde/config.toml"
 check "animation-preset" grep -q forge-motion "$H/.local/state/hyde/lua_state/animations.lua"
 check "dcol-cache-fixed" grep -qF -- '-lt 89 ]' "$H/.local/lib/hyde/wallpaper/cache.sh"
 check "no-colour-emoji-ui" bash -c "! grep -rlP '[\x{1F300}-\x{1FAFF}]' '$H/.local/lib/hyde' '$H/.config/hypr' '$H/.config/waybar' --exclude=emoji-picker.sh --exclude=glyph-picker.sh 2>/dev/null | grep -q ."
+
+# Readable bar and menus on any wallpaper: text reaches WCAG AA on the panel
+check "contrast-hook" asuser bash -c 'grep -q forge-contrast ~/.local/share/wallbash/theme/waybar.dcol && grep -q forge-contrast ~/.local/share/wallbash/theme/rofi.dcol'
+check "bar-text-contrast" asuser bash -c '
+  rgb() { sed -nE "s/.*@define-color $1 rgba\(([0-9]+),([0-9]+),([0-9]+),.*/\1 \2 \3/p" ~/.config/waybar/theme.css; }
+  read -r br bgc bb <<<"$(rgb main-bg)"; read -r fr fg fb <<<"$(rgb main-fg)"
+  awk -v a="$br $bgc $bb" -v b="$fr $fg $fb" "function ch(c){c/=255; return c<=0.03928 ? c/12.92 : ((c+0.055)/1.055)^2.4}
+    function L(s, p){split(s,p,\" \"); return 0.2126*ch(p[1])+0.7152*ch(p[2])+0.0722*ch(p[3])}
+    BEGIN{x=L(a); y=L(b); r=(x>y)?(x+0.05)/(y+0.05):(y+0.05)/(x+0.05); exit !(r>=4.5)}"'
+
+# Wallpaper picker: categories from folders, cached thumbnails, bound key
+check "wallpicker-installed" asuser bash -lc "command -v forge-wallpicker"
+check "wallpicker-theme" test -s "$H/.config/rofi/themes/forge-wallgrid.rasi"
+check "wallpicker-bound" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j binds | jq -e "any(.[]; .key == \"W\" and .modmask == 65 and (.arg | test(\"forge-wallpicker\")))"'
+
+# Motion: the forge preset is loaded and nothing animates in a loop
+check "motion-workspaces" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j animations | jq -e "[.. | objects | select(.name? == \"workspaces\")][0].style | test(\"slidefade\")"'
+check "motion-no-loop" bash -c "! grep -q '\"loop\"' '$H/.config/hypr/lua/animations/forge-motion.lua'"

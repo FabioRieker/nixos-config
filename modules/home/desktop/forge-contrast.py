@@ -1,0 +1,147 @@
+"""Keep the wallpaper colours of the bar and the menus readable.
+
+Wallbash takes its colours from the wallpaper, and some wallpapers give a
+near-black background with dark text, or a see-through panel over a bright
+image. After wallbash writes ~/.config/waybar/theme.css or
+~/.config/rofi/theme.rasi, this rewrites the colours in place:
+
+  * backgrounds keep their hue but their lightness is held in a band, and
+    they are made nearly opaque so a bright wallpaper does not show through;
+  * every text colour is lightened until it reaches WCAG 4.5:1 against the
+    background it is drawn on (3:1 for accents and borders).
+
+Usage: forge-contrast FILE...
+"""
+
+import colorsys
+import re
+import sys
+
+BG_L = (0.13, 0.22)  # HSL lightness band for panel backgrounds
+BG_S = 0.45  # cap saturation so the panels stay calm
+BG_ALPHA = 0.88
+TEXT = 4.5  # WCAG AA for body text
+ACCENT = 3.0
+
+
+def lum(rgb):
+    def ch(c):
+        c /= 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (ch(c) for c in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b):
+    la, lb = sorted((lum(a), lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def hls(rgb):
+    return colorsys.rgb_to_hls(*(c / 255 for c in rgb))
+
+
+def rgb(h, l, s):
+    return tuple(round(c * 255) for c in colorsys.hls_to_rgb(h, l, s))
+
+
+def clamp_bg(c):
+    h, l, s = hls(c)
+    return rgb(h, min(max(l, BG_L[0]), BG_L[1]), min(s, BG_S))
+
+
+def readable(fg, bg, ratio):
+    """Lighten fg (keeping its hue) until it reaches ratio against bg."""
+    h, l, s = hls(fg)
+    out = fg
+    while contrast(out, bg) < ratio and l < 1:
+        l = min(1.0, l + 0.02)
+        out = rgb(h, l, s)
+    return out
+
+
+def on(fg, bg, ratio):
+    """Text drawn on a light or dark fill: go dark or light, whichever works."""
+    if contrast(fg, bg) >= ratio:
+        return fg
+    h, _, s = hls(fg)
+    dark = rgb(h, 0.12, min(s, 0.4))
+    light = rgb(h, 0.94, min(s, 0.3))
+    return dark if contrast(dark, bg) >= contrast(light, bg) else light
+
+
+def over(c, a, under):
+    """The colour c at alpha a, drawn over under."""
+    return tuple(round(x * a + y * (1 - a)) for x, y in zip(c, under))
+
+
+# --- the two file formats ----------------------------------------------------
+
+CSS = re.compile(r"@define-color\s+([\w-]+)\s+rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\);")
+RASI = re.compile(r"^(\s*)([\w-]+):(\s*)#([0-9A-Fa-f]{6})([0-9A-Fa-f]{2})?;", re.M)
+
+
+def read(text):
+    cols = {}
+    for m in CSS.finditer(text):
+        cols[m[1]] = ((int(m[2]), int(m[3]), int(m[4])), float(m[5]))
+    for m in RASI.finditer(text):
+        a = int(m[5], 16) / 255 if m[5] else 1.0
+        cols[m[2]] = (tuple(int(m[4][i : i + 2], 16) for i in (0, 2, 4)), a)
+    return cols
+
+
+def write(text, cols):
+    def css(m):
+        if m[1] not in cols:
+            return m[0]
+        (r, g, b), a = cols[m[1]]
+        return f"@define-color {m[1]} rgba({r},{g},{b},{a:g});"
+
+    def rasi(m):
+        if m[2] not in cols:
+            return m[0]
+        (r, g, b), a = cols[m[2]]
+        return f"{m[1]}{m[2]}:{m[3]}#{r:02X}{g:02X}{b:02X}{round(a * 255):02X};"
+
+    return RASI.sub(rasi, CSS.sub(css, text))
+
+
+def fix(cols):
+    if "main-bg" not in cols:
+        return cols
+    bg = clamp_bg(cols["main-bg"][0])
+    cols["main-bg"] = (bg, max(cols["main-bg"][1], BG_ALPHA))
+    for name, ratio in (("main-fg", TEXT), ("main-br", ACCENT), ("main-ex", ACCENT)):
+        if name in cols:
+            cols[name] = (readable(cols[name][0], bg, ratio), max(cols[name][1], 0.9))
+    for fill, text in (("wb-act-bg", "wb-act-fg"), ("wb-hvr-bg", "wb-hvr-fg"), ("select-bg", "select-fg")):
+        if fill not in cols:
+            continue
+        c, a = cols[fill]
+        # an accent fill has to stand out from the panel...
+        c = readable(c, bg, 1.6) if contrast(over(c, a, bg), bg) < 1.6 else c
+        cols[fill] = (c, a)
+        # ...and its text has to be readable on it.
+        if text in cols:
+            cols[text] = (on(cols[text][0], over(c, a, bg), TEXT), max(cols[text][1], 0.95))
+    return cols
+
+
+def main(paths):
+    for p in paths:
+        try:
+            with open(p) as f:
+                text = f.read()
+        except OSError as e:
+            print(f"forge-contrast: {e}", file=sys.stderr)
+            continue
+        new = write(text, fix(read(text)))
+        if new != text:
+            with open(p, "w") as f:
+                f.write(new)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

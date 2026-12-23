@@ -1,0 +1,124 @@
+/**
+ * forge wallpaper picker: a search field over a grid of rounded thumbnails.
+ * The same theme draws both steps (categories, then the wallpapers of one
+ * category); forge-wallpicker only changes the number of columns and rows.
+ * Colours come from wallbash (~/.config/rofi/theme.rasi).
+ */
+
+configuration {
+    show-icons:             true;
+    font:                   "Cantarell 11";
+}
+
+@theme "~/.config/rofi/theme.rasi"
+
+* {
+    spacing:                0;
+    background-color:       transparent;
+    text-color:             @main-fg;
+}
+
+window {
+    width:                  82%;
+    transparency:           "real";
+    location:               center;
+    anchor:                 center;
+    border:                 2px;
+    border-radius:          20px;
+    border-color:           @main-br;
+    background-color:       @main-bg;
+}
+
+mainbox {
+    padding:                1.6em;
+    spacing:                1.2em;
+    children:               [ "inputbar", "listview" ];
+}
+
+inputbar {
+    padding:                0.75em 1em;
+    spacing:                0.8em;
+    border:                 1px;
+    border-radius:          12px;
+    border-color:           @main-br;
+    background-color:       @main-bg;
+    children:               [ "prompt", "entry" ];
+}
+
+prompt {
+    text-color:             @main-br;
+    vertical-align:         0.5;
+}
+
+entry {
+    enabled:                true;
+    cursor:                 text;
+    placeholder:            "Search";
+    placeholder-color:      @main-ex;
+    text-color:             @main-fg;
+    vertical-align:         0.5;
+}
+
+listview {
+    columns:                6;
+    lines:                  3;
+    flow:                   horizontal;
+    cycle:                  false;
+    dynamic:                false;
+    fixed-columns:          true;
+    scrollbar:              false;
+    spacing:                1em;
+}
+
+element {
+    orientation:            vertical;
+    padding:                0.7em;
+    spacing:                0.6em;
+    border:                 2px;
+    border-radius:          16px;
+    border-color:           transparent;
+    cursor:                 pointer;
+}
+
+element normal.normal,
+element alternate.normal {
+    background-color:       transparent;
+    text-color:             @main-fg;
+}
+
+element selected.normal {
+    background-color:       @select-bg;
+    border-color:           @main-br;
+    text-color:             @select-fg;
+}
+
+element-icon {
+    size:                   13em;
+    cursor:                 inherit;
+}
+
+element-text {
+    horizontal-align:       0.5;
+    cursor:                 inherit;
+    text-color:             inherit;
+}
+
+mode-switcher {
+    enabled:                false;
+}
+
+message {
+    padding:                0.6em 1em;
+    border-radius:          10px;
+    background-color:       @main-bg;
+}
+
+textbox {
+    text-color:             @main-fg;
+}
+
+error-message {
+    padding:                1em;
+    background-color:       @main-bg;
+    text-color:             @main-fg;
+}

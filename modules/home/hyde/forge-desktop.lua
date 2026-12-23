@@ -73,3 +73,9 @@ hl.env("WALLPAPER_AWWW_TRANSITION_DEFAULT", "fade")
 hl.bind("SUPER + H", hl.dsp.exec_cmd(hyde.sh.menu.binds()), {
 	description = "[Launcher|Rofi menus] keybindings hint",
 })
+
+-- SUPER+SHIFT+W: wallpapers by category, then a grid (forge-wallpicker).
+-- SUPER+ALT+Left/Right still step through all of them.
+hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("forge-wallpicker"), {
+	description = "[Theming and Wallpaper] select a global wallpaper",
+})
