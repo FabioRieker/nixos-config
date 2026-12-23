@@ -14,6 +14,13 @@ $accent-fg: rgb(30, 30, 46);
   color: $fg;
 }
 
+// no theme background on the toplevel: only the bubble is drawn
+window,
+.background {
+  background-color: transparent;
+  background-image: none;
+}
+
 .closer {
   background-color: transparent;
 }
@@ -21,10 +28,14 @@ $accent-fg: rgb(30, 30, 46);
 .pop {
   padding: 16px;
   border-radius: 18px;
-  background-color: rgba($bg, 0.94);
-  // GTK draws a window-wide pale box around a layer surface that casts a
-  // CSS shadow, so the edge is a hairline border instead.
+  background-color: rgba($bg, 0.80); // Hyprland blurs what is behind it
   border: 1px solid rgba($fg, 0.14);
+  // The soft shadow is drawn inside the window's transparent margin. The
+  // margin has to be wider than the shadow reaches: a shadow cut off at the
+  // window edge shows up as a pale rectangle around the bubble. Negative
+  // spread keeps the reach short at the top, next to the bar.
+  margin: 10px 34px 40px 34px;
+  box-shadow: 0 8px 18px -4px rgba(0, 0, 0, 0.30);
 }
 
 .head {

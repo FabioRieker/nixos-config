@@ -80,8 +80,10 @@ hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("forge-wallpicker"), {
 	description = "[Theming and Wallpaper] select a global wallpaper",
 })
 
--- Bar popovers (forge-pop, eww): Escape closes them. The full-screen click
--- catcher behind them is not animated.
+-- Bar popovers (forge-pop, eww): the bubble is blurred like the bar, and
+-- ignore_alpha keeps the blur off the transparent shadow margin around it.
+-- Escape closes them; the full-screen click catcher behind is not animated.
+hl.layer_rule({ name = "forge_pop_blur", match = { namespace = "^forge-pop$" }, blur = true, ignore_alpha = 0.5 })
 hl.layer_rule({ name = "forge_pop_closer", match = { namespace = "^forge-pop-closer$" }, no_anim = true })
 hl.define_submap("forgepop", function()
 	hl.bind("Escape", hl.dsp.exec_cmd("forge-pop close"))

@@ -84,3 +84,5 @@ check "popover-installed" asuser bash -lc "command -v forge-pop && command -v ew
 check "popover-palette" test -s "$H/.config/eww/colors.scss"
 check "popover-sound-bound" grep -q 'forge-pop toggle sound' "$H/.config/waybar/config.jsonc"
 check "popover-audio-state" asuser bash -lc "XDG_RUNTIME_DIR=/run/user/\$(id -u) forge-pop audio | jq -e 'has(\"vol\") and has(\"sinks\")'"
+check "popover-transparent-window" grep -q 'background-color: transparent' "$H/.config/eww/eww.scss"
+check "popover-blur-ignore-alpha" grep -q 'forge_pop_blur.*ignore_alpha' "$H/.config/hypr/forge/desktop.lua"
