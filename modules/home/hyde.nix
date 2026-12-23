@@ -497,20 +497,9 @@ in
           staterc="$HOME/.local/lib/hyde/staterc.sh"
           # Colours follow the wallpaper, always as a dark palette.
           "$staterc" set enableWallDcol 2
-          # Animation preset (hyde/forge-motion.lua).
-          anim_state="$XDG_STATE_HOME/hyde/lua_state/animations.lua"
-          mkdir -p "$(dirname "$anim_state")"
-          cat > "$anim_state" <<EOF
-    local _dir = "$XDG_CONFIG_HOME/hypr/lua/animations"
-    if not package.path:find(_dir .. "/?.lua", 1, true) then
-        package.path = _dir .. "/?.lua;" .. package.path
-    end
-    local _ok, _t = pcall(require, "forge-motion")
-    if not (_ok and type(_t) == "table") then _t = {} end
-    _t.path = _dir .. "/forge-motion.lua"
-    _t.key = "forge-motion"
-    return _t
-    EOF
+          # Animation preset (hyde/forge-motion.lua); the state file is
+          # written in step 3e.
+          write_anim_state=1
           "$staterc" set HYPR_ANIMATION forge-motion
           # Bar layout (hyde/waybar/forge.jsonc); applied by waybar.py below.
           "$staterc" set WAYBAR_LAYOUT_PATH "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc"
@@ -521,7 +510,23 @@ in
           echo "$defaults_version" > "$defaults_marker"
         fi
 
-        # 3e. While the forge bar is the chosen one, keep its live copy current
+        # 3e. The animation state runs forge-motion with dofile, not require:
+        #     require caches the module, so a config reload would skip the
+        #     hl.animation calls and fall back to Hyprland's defaults.
+        anim_state="$XDG_STATE_HOME/hyde/lua_state/animations.lua"
+        if [ "''${write_anim_state:-0}" = 1 ] || grep -q 'require, "forge-motion"' "$anim_state" 2>/dev/null; then
+          mkdir -p "$(dirname "$anim_state")"
+          cat > "$anim_state" <<EOF
+    local _path = "$XDG_CONFIG_HOME/hypr/lua/animations/forge-motion.lua"
+    local _ok, _t = pcall(dofile, _path)
+    if not (_ok and type(_t) == "table") then _t = {} end
+    _t.path = _path
+    _t.key = "forge-motion"
+    return _t
+    EOF
+        fi
+
+        # 3f. While the forge bar is the chosen one, keep its live copy current
         #     with the repo, and give the popovers a palette before the first
         #     colour change writes one.
         if grep -qx 'WAYBAR_LAYOUT_NAME="\?forge"\?' "$XDG_STATE_HOME/hyde/staterc" 2>/dev/null &&

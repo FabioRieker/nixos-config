@@ -9,7 +9,7 @@
 # behind them closes them on any click outside, and a Hyprland submap closes
 # them on Escape. The x position follows the pointer, in logical pixels.
 
-BAR_BOTTOM=50 # bar margin (8) + height (34) + gap (8), logical px
+GAP=6 # below the bar; layer-shell already offsets past its exclusive zone
 EDGE=12
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/eww"
 e() { eww -c "$cfg" "$@"; }
@@ -32,7 +32,7 @@ toggle() {
     close_all
     return
   fi
-  e ping >/dev/null 2>&1 || { e daemon && for _ in $(seq 50); do e ping >/dev/null 2>&1 && break; sleep 0.05; done; }
+  e ping >/dev/null 2>&1 || { e daemon >/dev/null 2>&1 && for _ in $(seq 50); do e ping >/dev/null 2>&1 && break; sleep 0.05; done; }
   e close-all >/dev/null 2>&1
   w=$(width_of "$name")
   cx=$(hyprctl -j cursorpos | jq '.x | floor')
@@ -42,7 +42,7 @@ toggle() {
   [ $((x + w)) -gt $((mw - EDGE)) ] && x=$((mw - EDGE - w))
   e update pop="$name" audio="$(audio)" bt="$(bt)" net="$(net)"
   e open closer
-  e open "$name" --pos "${x}x${BAR_BOTTOM}"
+  e open "$name" --pos "${x}x${GAP}"
   hyprctl dispatch 'hl.dsp.submap("forgepop")' >/dev/null 2>&1
 }
 

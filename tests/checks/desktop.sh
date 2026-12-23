@@ -70,7 +70,7 @@ check "wallpicker-theme" test -s "$H/.config/rofi/themes/forge-wallgrid.rasi"
 check "wallpicker-bound" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j binds | jq -e "any(.[]; .key == \"W\" and .modmask == 65 and (.arg | test(\"forge-wallpicker\")))"'
 
 # Motion: the forge preset is loaded and nothing animates in a loop
-check "motion-workspaces" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j animations | jq -e "[.. | objects | select(.name? == \"workspaces\")][0].style | test(\"slidefade\")"'
+check "motion-workspaces" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j animations | jq -e "[.[0][] | select(.name == \"workspaces\" or .name == \"windowsIn\")] | length == 2 and all(.overridden and (.bezier | startswith(\"forge\")))"'
 check "motion-no-loop" bash -c "! grep -q '\"loop\"' '$H/.config/hypr/lua/animations/forge-motion.lua'"
 
 # Bar icons follow the palette: no coloured applet icons in the tray

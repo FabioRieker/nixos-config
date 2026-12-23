@@ -92,7 +92,7 @@
 
 ; ---------------------------------------------------------------- windows
 (defwindow closer
-  :monitor 0 :stacking "top" :exclusive false :focusable false :namespace "forge-pop-closer"
+  :monitor 0 :stacking "fg" :exclusive false :focusable false :namespace "forge-pop-closer"
   :geometry (geometry :x 0 :y 0 :width "100%" :height "100%" :anchor "top left")
   (eventbox :onclick "forge-pop close" :onrightclick "forge-pop close" (box :class "closer")))
 

@@ -1,7 +1,7 @@
 -- forge motion: short, decelerating animations that never bounce.
---   windows   open 280 ms (scale from 88 % + fade), close 180 ms, move 250 ms
+--   windows    open 280 ms (scale from 88 % + fade), close 180 ms, move 250 ms
 --   workspaces slide with a fade, 300 ms; the special workspace slides down
---   menus, notifications, the power menu: fade + a slight scale, 200 ms
+--   menus, notifications, popovers, the power menu: fade + a slight scale
 --   borders: colour cross-fade and one sweep of the gradient on focus
 -- Nothing loops, so a fullscreen game draws no animation frames.
 local animation = {
@@ -11,7 +11,25 @@ local animation = {
 }
 
 if not hl then
-	local function anim(leaf, speed, bezier, style)
+	return animation
+end
+
+-- HyDE scales every duration by this factor (1 unless changed in its config).
+local function d(ds)
+	local scale = (hyde and hyde.config and hyde.config.anim and tonumber(hyde.config.anim.duration_scale)) or 1
+	if scale <= 0 then
+		scale = 1
+	end
+	return ds * scale
+end
+
+hl.curve("forge_out", { type = "bezier", points = { { 0.22, 1 }, { 0.36, 1 } } }) -- easeOutQuint
+hl.curve("forge_soft", { type = "bezier", points = { { 0.25, 1 }, { 0.5, 1 } } }) -- easeOutQuart, for fades
+hl.curve("forge_inout", { type = "bezier", points = { { 0.65, 0 }, { 0.35, 1 } } }) -- easeInOutCubic
+hl.curve("forge_in", { type = "bezier", points = { { 0.55, 0 }, { 1, 0.45 } } }) -- easeInCirc, for exits
+hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
+
+local function anim(leaf, speed, bezier, style)
 	hl.animation({ leaf = leaf, enabled = true, speed = d(speed), bezier = bezier, style = style })
 end
 
@@ -37,20 +55,5 @@ anim("workspaces", 3.0, "forge_out", "slidefade 15%")
 anim("specialWorkspace", 2.8, "forge_out", "slidefadevert 20%")
 anim("zoomFactor", 3.0, "forge_out")
 anim("monitorAdded", 3.0, "forge_out")
-
-return animation
-end
-
--- HyDE scales every duration by this factor (1 unless changed in its config).
-local function d(ds)
-	local scale = (hyde and hyde.config and hyde.config.anim and hyde.config.anim.duration_scale) or 1
-	return ds * scale
-end
-
-hl.curve("forge_out", { type = "bezier", points = { { 0.22, 1 }, { 0.36, 1 } } }) -- easeOutQuint
-hl.curve("forge_soft", { type = "bezier", points = { { 0.25, 1 }, { 0.5, 1 } } }) -- easeOutQuart, for fades
-hl.curve("forge_inout", { type = "bezier", points = { { 0.65, 0 }, { 0.35, 1 } } }) -- easeInOutCubic
-hl.curve("forge_in", { type = "bezier", points = { { 0.55, 0 }, { 1, 0.45 } } }) -- easeInCirc, for exits
-hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
 
 return animation
