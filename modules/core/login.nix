@@ -87,7 +87,7 @@ in
     # Rendered by wallbash on every wallpaper/theme change; the command after
     # the `|` runs once the file is written.
     xdg.dataFile."wallbash/always/forge-login.dcol".text = ''
-      ${stateDir}/theme.conf.user|${lib.getExe sync}
+      ${stateDir}/theme.conf.user|${pkgs.coreutils}/bin/nice -n 19 ${lib.getExe sync}
       [General]
       Accent="#<wallbash_1xa7>"
       Surface="#<wallbash_pry1>"
@@ -99,7 +99,8 @@ in
       Service = {
         Type = "oneshot";
         ExecStart = lib.getExe sync;
-        Nice = 10;
+        Nice = 19;
+        IOSchedulingClass = "idle";
       };
       Install.WantedBy = [ "default.target" ];
     };

@@ -78,24 +78,30 @@ stdenvNoCC.mkDerivation {
     substituteInPlace Configs/.local/lib/hyde/wallpaper/cache.sh \
       --replace-fail '"$dcolDir/$x_hash.dcol")" -ne 89 ]' '"$dcolDir/$x_hash.dcol")" -lt 89 ]'
 
-    # Show a new wallpaper first and build its colour scheme while it fades
-    # in, instead of leaving the old one on screen until every themed app
-    # has been regenerated (about a second). The colours start when about
-    # three quarters of the transition has played, at low priority, so the
-    # recolouring (image analysis, bar, menus, icons) does not take the CPU
-    # the transition needs; they land as the new picture settles.
+    # Show a new wallpaper first and build its colour scheme only once the
+    # transition has finished, at low priority. Recolouring renders dozens of
+    # templates, restarts the bar and reloads the compositor: run during the
+    # fade it took the CPU awww needs to draw and the fade stuttered.
+    # (The backend is waited for through a status file, so wallpaper.sh can
+    # still read its result later without waiting on the process twice.)
     substituteInPlace Configs/.local/lib/hyde/wallpaper/core.sh \
       --replace-fail '        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then' \
                      '        if [ -n "$wallpaper_backend" ] && [ -x "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" ]; then
-            "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "''${wallList[setIndex]}" &
+            early_backend_status="$(mktemp)"
+            { "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "''${wallList[setIndex]}"; echo $? >"$early_backend_status"; } &
             early_backend_pid=$!
-            sleep "$(awk "BEGIN { print ''${wallTransDuration:-0.6} * 0.75 }")"
+            wenv="''${XDG_CONFIG_HOME:-$HOME/.config}/forge/wallpaper.env"
+            [ -f "$wenv" ] && . "$wenv"
+            for _ in $(seq 100); do [ -s "$early_backend_status" ] && break; sleep 0.05; done
+            sleep "$(awk "BEGIN { print ''${wallTransDuration:-0.9} + 0.15 }")"
         fi
         if ! nice -n 15 "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'
     substituteInPlace Configs/.local/lib/hyde/wallpaper.sh \
       --replace-fail '        "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?' \
                      '        if [ -n "''${early_backend_pid:-}" ]; then
-            wait "$early_backend_pid" || backend_status=$?
+            wait "$early_backend_pid" 2>/dev/null
+            backend_status="$(cat "$early_backend_status" 2>/dev/null || echo 0)"
+            rm -f "$early_backend_status"
         else
             "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?
         fi'
@@ -138,10 +144,12 @@ stdenvNoCC.mkDerivation {
     cp ${../desktop/swaync/user-style.css} Configs/.config/swaync/user-style.css
 
     # Wallpaper transitions (a fixed choice and the length can be set in the
-    # wallpaper settings, ~/.config/forge/wallpaper.env): the picker grows the new wallpaper from the
-    # centre, next/previous (SUPER+ALT+Right/Left) wipe in from that side. Upstream
-    # overwrote the next/previous choice with the default; the curve is our
-    # decelerating one instead of an overshoot.
+    # wallpaper settings, ~/.config/forge/wallpaper.env): the picker uses the
+    # default (a cross-fade, forge-desktop.lua), next/previous (SUPER+ALT+
+    # Right/Left) wipe in from that side. Upstream overwrote the next/previous
+    # choice with the default; the curve is a standard ease-in-out instead of
+    # an overshoot. awww gets a copy already cut to the screen size
+    # (forge-wallscale), so it does not resize a 4K-8K picture every time.
     substituteInPlace Configs/.local/lib/hyde/wallpaper.awww.sh \
       --replace-fail 'xtrans=$WALLPAPER_AWWW_TRANSITION_DEFAULT
 [ -z "$xtrans" ] && xtrans="grow"' 'wenv="''${XDG_CONFIG_HOME:-$HOME/.config}/forge/wallpaper.env"
@@ -152,7 +160,8 @@ case "$WALLPAPER_SET_FLAG" in
     *) xtrans="''${WALLPAPER_AWWW_TRANSITION_DEFAULT:-grow}" xangle=0 xpos=center ;;
 esac
 [ -n "$FORGE_WALL_TRANSITION" ] && xtrans="$FORGE_WALL_TRANSITION"' \
-      --replace-fail '--transition-bezier .43,1.19,1,.4' '--transition-bezier .22,1,.36,1 --transition-angle "''${xangle:-0}"' \
+      --replace-fail '--transition-bezier .43,1.19,1,.4' '--transition-bezier .4,0,.2,1 --transition-angle "''${xangle:-0}"' \
+      --replace-fail 'awww img "$(readlink -f "$selected_wall")"' 'awww img "$(forge-wallscale get "$(readlink -f "$selected_wall")")"' \
       --replace-fail '--transition-pos "$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")"' '--transition-pos "''${xpos:-$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")}"'
 
     # Lock screen: fades in and out, the password field animates.
@@ -219,7 +228,15 @@ RASI
     # GTK themes are extracted into ~/.local/share/themes, not into the
     # read-only system profile, so keep themesDir pointing at the former.
     substituteInPlace Configs/.local/lib/hyde/theme.switch.sh \
-      --replace-fail 'if [ -d /run/current-system/sw/share/themes ]; then' 'if false; then'
+      --replace-fail 'if [ -d /run/current-system/sw/share/themes ]; then' 'if false; then' \
+      --replace-fail 'GTK_THEME=''${__GTK_THEME:-$GTK_THEME}' 'GTK_THEME=''${__GTK_THEME:-$GTK_THEME}
+    # forge: while colours follow the wallpaper, GTK apps follow them too
+    # (the theme files name a fixed GTK theme), in dark mode.
+    [ "$(sed -n "s/^enableWallDcol=\"\{0,1\}\([0-9]\).*/\1/p" "''${XDG_STATE_HOME:-$HOME/.local/state}/hyde/staterc" 2>/dev/null)" != 0 ] && GTK_THEME=Wallbash-Gtk' \
+      --replace-fail 'toml_write "$confDir/gtk-3.0/settings.ini" "Settings" "gtk-theme-name" "$GTK_THEME"' 'toml_write "$confDir/gtk-3.0/settings.ini" "Settings" "gtk-theme-name" "$GTK_THEME"
+toml_write "$confDir/gtk-3.0/settings.ini" "Settings" "gtk-application-prefer-dark-theme" "1"
+dconf write /org/gnome/desktop/interface/gtk-theme "'"'"'$GTK_THEME'"'"'" 2>/dev/null
+dconf write /org/gnome/desktop/interface/color-scheme "'"'"'prefer-dark'"'"'" 2>/dev/null'
   '';
 
   installPhase = ''

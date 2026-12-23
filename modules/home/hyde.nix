@@ -404,6 +404,7 @@ let
     (forgeTool "forge-osd" [ swayosd systemd coreutils ])
     (forgeTool "forge-wallsettings" [ gawk gnused gnugrep coreutils ])
     (forgeTool "forge-slideshow" [ findutils jq procps coreutils gnugrep ])
+    (forgeTool "forge-wallscale" [ findutils jq coreutils gnugrep imagemagick ])
     (forgeTool "forge-session" [ jq coreutils gnused gnugrep gtk3 ])
     (forgeTool "forge-switcher" [ hyprshell coreutils gnused ])
     (forgeTool "forge-alerts" [ ntfy-sh libnotify ])
@@ -580,6 +581,27 @@ in
     Timer = {
       OnActiveSec = "2min";
       OnUnitActiveSec = "5min";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
+  # Screen-sized copies of every wallpaper (forge-wallscale), made at idle
+  # priority after login and once a day, so a new wallpaper is ready the
+  # first time it is picked.
+  systemd.user.services.forge-wallscale = {
+    Unit.Description = "Screen-sized copies of the wallpapers";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-wallscale all";
+      Nice = 19;
+      IOSchedulingClass = "idle";
+      CPUWeight = 10;
+    };
+  };
+  systemd.user.timers.forge-wallscale = {
+    Unit.Description = "Screen-sized copies of the wallpapers";
+    Timer = {
+      OnActiveSec = "3min";
+      OnUnitActiveSec = "1d";
     };
     Install.WantedBy = [ "timers.target" ];
   };
