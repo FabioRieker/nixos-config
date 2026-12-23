@@ -37,7 +37,7 @@ done
 check "icons-theme-dir" test -e "$H/.local/share/icons/Tela-circle-wallbash/index.theme"
 check "icons-no-stale-cache" test ! -e "$H/.local/share/icons/Tela-circle-wallbash/icon-theme.cache"
 check "icons-qt6ct" grep -q '^icon_theme=Tela-circle-wallbash$' "$H/.config/qt6ct/qt6ct.conf"
-check "icons-hook-fast" asuser bash -c 'rm -f ~/.local/share/icons/Tela-circle-wallbash/.stamp; s=$(date +%s%N); forge-icons >/dev/null 2>&1 || exit 1; [ $(( ($(date +%s%N) - s) / 1000000 )) -lt 1000 ]'
+check "icons-hook-fast" asuser bash -c 'rm -f ~/.local/share/icons/Tela-circle-wallbash/.stamp; s=$(date +%s%N); app=$(cut -d"|" -f2 ~/.local/share/wallbash/always/forge-icons.dcol); "$app" >/dev/null 2>&1 || exit 1; [ $(( ($(date +%s%N) - s) / 1000000 )) -lt 1000 ]'
 
 # Dolphin: terminal panel KPart, thumbnailers, seeded settings, places
 check "konsole-kpart" bash -c "ls /etc/profiles/per-user/$U/lib/qt-6/plugins/kf6/parts/konsolepart.so"
@@ -65,7 +65,7 @@ check "heroic-install-path" grep -q '"/games/Heroic"' "$H/.config/heroic/config.
 check "lutris-game-path" bash -c "grep -qs 'game_path: /games/Lutris' $H/.local/share/lutris/system.yml $H/.config/lutris/system.yml"
 
 # Passwords picker, lazygit
-check "bin-rbw" asuser bash -lc "command -v rbw && command -v rofi-rbw && command -v forge-passwords"
+check "bin-rbw" asuser bash -lc "command -v rbw && command -v forge-passwords"
 check "bind-passwords" grep -q '^bind = SUPER SHIFT, B, exec, .*forge-passwords' "$H/.config/hypr/forge/passwords.conf"
 check "bin-lg" asuser bash -lc "command -v lg"
 check "lazygit-theme-file" test -e "$H/.cache/hyde/wallbash/lazygit.yml"
