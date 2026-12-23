@@ -48,16 +48,22 @@ tooltip label {
     padding: 0 14px;
     transition: background-color 200ms cubic-bezier(0.25, 1, 0.5, 1),
         border-color 200ms cubic-bezier(0.25, 1, 0.5, 1),
-        color 200ms cubic-bezier(0.25, 1, 0.5, 1);
+        color 200ms cubic-bezier(0.25, 1, 0.5, 1),
+        box-shadow 220ms cubic-bezier(0.25, 1, 0.5, 1);
+    box-shadow: 0 0 0 0 transparent;
 }
 
-/* pills answer the pointer: a lighter fill and a visible edge */
+/* pills answer the pointer: a lighter fill, a visible edge and a soft
+   shadow underneath, so they seem to lift (GTK3 cannot move them) */
 #tray:hover,
+#forge-tools:hover,
 #forge-status:hover,
 #clock:hover,
-#window:hover {
+#window:hover,
+#custom-forge-power:hover {
     background: alpha(@main-bg, 0.96);
     border-color: alpha(@main-fg, 0.22);
+    box-shadow: 0 3px 8px -2px alpha(black, 0.45);
 }
 
 #custom-forge-launcher,

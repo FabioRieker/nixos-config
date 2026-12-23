@@ -37,7 +37,7 @@ done
 check "icons-theme-dir" test -e "$H/.local/share/icons/Tela-circle-wallbash/index.theme"
 check "icons-no-stale-cache" test ! -e "$H/.local/share/icons/Tela-circle-wallbash/icon-theme.cache"
 check "icons-qt6ct" grep -q '^icon_theme=Tela-circle-wallbash$' "$H/.config/qt6ct/qt6ct.conf"
-check "icons-hook-fast" asuser bash -c 'rm -f ~/.local/share/icons/Tela-circle-wallbash/.stamp; s=$(date +%s%N); app=$(cut -d"|" -f2 ~/.local/share/wallbash/always/forge-icons.dcol); "$app" >/dev/null 2>&1 || exit 1; [ $(( ($(date +%s%N) - s) / 1000000 )) -lt 1000 ]'
+check "icons-hook-fast" asuser bash -c 'rm -f ~/.local/share/icons/Tela-circle-wallbash/.stamp; s=$(date +%s%N); app=$(head -1 ~/.local/share/wallbash/always/forge-icons.dcol | cut -d"|" -f2); "$app" >/dev/null 2>&1 || exit 1; [ $(( ($(date +%s%N) - s) / 1000000 )) -lt 1000 ]'
 
 # Dolphin: terminal panel KPart, thumbnailers, seeded settings, places
 check "konsole-kpart" bash -c "ls /etc/profiles/per-user/$U/lib/qt-6/plugins/kf6/parts/konsolepart.so"

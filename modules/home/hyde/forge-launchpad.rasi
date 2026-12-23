@@ -1,0 +1,141 @@
+/**
+ * forge launchpad: every app as a large icon in a grid, names below, a small
+ * search field on top (typing filters). Colours come from wallbash, so it
+ * follows the wallpaper. For files, sums and the web: SUPER+Space.
+ *
+ * Attribute: rofilaunch,launcher
+ */
+
+configuration {
+    modi:                   "drun,filebrowser,window,run";
+    show-icons:             true;
+    display-drun:           "";
+    display-run:            "";
+    display-filebrowser:    "";
+    display-window:         "";
+    drun-display-format:    "{name}";
+    window-format:          "{w}  {c}  {t}";
+    font:                   "Cantarell 11";
+}
+
+@theme "~/.config/rofi/theme.rasi"
+
+* {
+    spacing:                0;
+    background-color:       transparent;
+    text-color:             @main-fg;
+}
+
+window {
+    width:                  64%;
+    transparency:           "real";
+    location:               center;
+    anchor:                 center;
+    cursor:                 "default";
+    border:                 1px;
+    border-radius:          26px;
+    border-color:           @main-br;
+    background-color:       @main-bg;
+}
+
+mainbox {
+    orientation:            vertical;
+    padding:                2em 2.4em 2.2em 2.4em;
+    spacing:                1.6em;
+    children:               [ "topbar", "listview" ];
+}
+
+/* the search field sits small and centred above the grid */
+topbar {
+    orientation:            horizontal;
+    expand:                 false;
+    children:               [ "padleft", "inputbar", "padright" ];
+}
+
+padleft, padright {
+    expand:                 true;
+}
+
+inputbar {
+    width:                  22em;
+    expand:                 false;
+    padding:                0.6em 1.1em;
+    spacing:                0.6em;
+    border:                 1px;
+    border-radius:          14px;
+    border-color:           @main-br;
+    background-color:       @main-bg;
+    children:               [ "prompt", "entry" ];
+}
+
+prompt {
+    text-color:             @main-br;
+    vertical-align:         0.5;
+}
+
+entry {
+    enabled:                true;
+    cursor:                 text;
+    placeholder:            "Search apps";
+    placeholder-color:      @main-fg;
+    text-color:             @main-fg;
+    vertical-align:         0.5;
+}
+
+listview {
+    columns:                7;
+    lines:                  4;
+    cycle:                  true;
+    dynamic:                false;
+    fixed-height:           true;
+    fixed-columns:          true;
+    scrollbar:              false;
+    flow:                   horizontal;
+    spacing:                1.2em;
+}
+
+element {
+    orientation:            vertical;
+    padding:                1.1em 0.6em 0.9em 0.6em;
+    spacing:                0.7em;
+    border-radius:          18px;
+    cursor:                 pointer;
+}
+
+element normal.normal,
+element alternate.normal {
+    background-color:       transparent;
+    text-color:             @main-fg;
+}
+
+element selected.normal {
+    background-color:       @main-br;
+    text-color:             @main-fg;
+    border:                 1px;
+    border-color:           @select-bg;
+}
+
+element-icon {
+    size:                   4.6em;
+    horizontal-align:       0.5;
+    cursor:                 inherit;
+    text-color:             inherit;
+}
+
+element-text {
+    horizontal-align:       0.5;
+    vertical-align:         0.5;
+    cursor:                 inherit;
+    text-color:             inherit;
+}
+
+mode-switcher {
+    enabled:                false;
+}
+
+message, error-message {
+    padding:                0.8em 1em;
+    border-radius:          12px;
+    background-color:       @main-bg;
+    text-color:             @main-fg;
+}

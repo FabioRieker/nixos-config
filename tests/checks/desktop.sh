@@ -50,7 +50,7 @@ check "monitor-scale" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_
 check "xwayland-zero-scaling" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j getoption xwayland:force_zero_scaling | jq -e ".bool == true or .int == 1"'
 check "explorer-is-dolphin" test "$(asuser xdg-mime query default inode/directory)" = org.kde.dolphin.desktop
 check "launcher-entry-visible" grep -q 'enabled:[[:space:]]*true' "$H/.config/rofi/themes/forge-launcher.rasi"
-check "launcher-selected" grep -qx 'rofiStyle="forge-launcher"' "$H/.local/state/hyde/staterc"
+check "launcher-selected" grep -qxE 'rofiStyle="forge-launch(er|pad)"' "$H/.local/state/hyde/staterc"
 check "animation-preset" grep -q forge-motion "$H/.local/state/hyde/lua_state/animations.lua"
 check "dcol-cache-fixed" grep -qF -- '-lt 89 ]' "$H/.local/lib/hyde/wallpaper/cache.sh"
 check "no-colour-emoji-ui" bash -c "! grep -rlP '[\x{1F300}-\x{1FAFF}]' '$H/.local/lib/hyde' '$H/.config/hypr' '$H/.config/waybar' --exclude=emoji-picker.sh --exclude=glyph-picker.sh 2>/dev/null | grep -q ."
@@ -137,7 +137,7 @@ check "session-saved" asuser bash -lc "forge-session save && jq -e 'type == \"ar
 check "rec-key-alt" grep -rRq 'SUPER + ALT + R' "$H/.config/hypr/"
 check "rec-bar-click-stops" grep -q 'forge-shot click' "$H/.config/waybar/config.jsonc"
 check "switcher-running" asuser systemctl --user -q is-active forge-switcher.service
-check "switcher-alt-tab" asuser bash -lc "for i in $(seq 15); do hyprctl binds | grep -q 'Open Switch' && exit 0; sleep 1; done; exit 1"
+check "switcher-alt-tab" asuser bash -c 'export HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1); for i in $(seq 15); do hyprctl binds | grep -q "Open Switch" && exit 0; sleep 1; done; exit 1'
 check "corners-running" asuser systemctl --user -q is-active forge-corners.service
 check "app-workspaces" grep -rRq 'forge_home_' "$H/.config/hypr/"
 check "pip-rule" grep -rRq 'forge_pip' "$H/.config/hypr/"
@@ -152,3 +152,5 @@ check "calendar-json" asuser bash -lc "forge-calendar --no-fetch && jq -e 'type 
 check "ocr-tool" asuser bash -lc "command -v forge-ocr && grep -q spa \$(readlink -f \$(command -v forge-ocr))"
 check "sound-theme" test -e "/etc/profiles/per-user/$U/share/sounds/freedesktop/stereo/message.oga"
 check "sound-watch" asuser systemctl --user -q is-active forge-sound-watch.service
+check "spotlight-gtk" bash -c "grep -q 'forge-spotlight.py' \$(readlink -f /etc/profiles/per-user/$U/bin/forge-spotlight)"
+check "launchpad-style" test -s "$H/.local/share/hyde/rofi/themes/forge-launchpad.rasi"

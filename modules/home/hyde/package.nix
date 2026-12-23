@@ -192,6 +192,14 @@ entry {
 RASI
     done
     cp ${./forge-launcher.rasi} Configs/.local/share/hyde/rofi/themes/forge-launcher.rasi
+    cp ${./forge-launchpad.rasi} Configs/.local/share/hyde/rofi/themes/forge-launchpad.rasi
+    magick -size 600x400 xc:'#1e1e2e' -fill '#181825' -stroke '#585b70' \
+      -draw 'roundrectangle 200,30 400,64 10,10' -stroke none -fill '#45475a' \
+      -draw 'roundrectangle 60,96 150,186 18,18' -draw 'roundrectangle 190,96 280,186 18,18' \
+      -draw 'roundrectangle 320,96 410,186 18,18' -draw 'roundrectangle 450,96 540,186 18,18' \
+      -draw 'roundrectangle 60,226 150,316 18,18' -draw 'roundrectangle 190,226 280,316 18,18' \
+      -draw 'roundrectangle 320,226 410,316 18,18' -draw 'roundrectangle 450,226 540,316 18,18' \
+      Configs/.local/share/hyde/rofi/assets/forge-launchpad.png
     magick -size 600x400 xc:'#1e1e2e' \
       -fill '#313244' -draw 'roundrectangle 24,24 150,376 14,14' \
       -fill '#181825' -stroke '#585b70' -draw 'roundrectangle 176,36 576,84 12,12' -stroke none \
