@@ -32,8 +32,8 @@ let
       if [ -z "$email" ]; then
         notify-send -a Passwords -i dialog-password "Passwords: not set up yet" \
           "In a terminal run:
-      rbw config set base_url <server-url>
-      rbw config set email <your-account-email>
+      rbw config set base_url SERVER_URL
+      rbw config set email ACCOUNT_EMAIL
       rbw login"
         exit 0
       fi
