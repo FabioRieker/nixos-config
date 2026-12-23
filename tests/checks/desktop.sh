@@ -152,3 +152,5 @@ check "calendar-json" asuser bash -lc "forge-calendar --no-fetch && jq -e 'type 
 check "ocr-tool" asuser bash -lc "command -v forge-ocr && grep -q spa \$(readlink -f \$(command -v forge-ocr))"
 check "sound-theme" test -e "/etc/profiles/per-user/$U/share/sounds/freedesktop/stereo/message.oga"
 check "sound-watch" asuser systemctl --user -q is-active forge-sound-watch.service
+check "spotlight-gtk" bash -c "grep -q 'forge-spotlight.py' \$(readlink -f /etc/profiles/per-user/$U/bin/forge-spotlight)"
+check "launchpad-style" test -s "$H/.local/share/hyde/rofi/themes/forge-launchpad.rasi"

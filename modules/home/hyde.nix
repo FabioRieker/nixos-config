@@ -387,7 +387,16 @@ let
     (forgeTool "forge-dropterm" [ jq coreutils ])
     (forgeTool "forge-shot" [ grim slurp satty wl-clipboard wf-recorder ffmpeg libnotify xdg-user-dirs procps coreutils glib xdg-utils ])
     (forgeTool "forge-gamemode" [ jq socat util-linux procps swaynotificationcenter eww ])
-    (forgeTool "forge-spotlight" [ fd gawk gnused findutils coreutils jq libqalculate wl-clipboard gtk3 xdg-utils ])
+    (let
+      py = python3.withPackages (p: [ p.pygobject3 ]);
+      gi = [ gtk4 gtk4-layer-shell glib gobject-introspection pango gdk-pixbuf graphene harfbuzz ];
+    in
+    pkgs.writeShellScriptBin "forge-spotlight" ''
+      export GI_TYPELIB_PATH="${lib.makeSearchPath "lib/girepository-1.0" gi}''${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+      export LD_PRELOAD="${gtk4-layer-shell}/lib/libgtk4-layer-shell.so"
+      export PATH="${lib.makeBinPath [ fd gnused coreutils libqalculate wl-clipboard xdg-utils libnotify ]}:$PATH"
+      exec ${py}/bin/python3 ${./desktop/forge-spotlight.py} "$@"
+    '')
     (forgeTool "forge-games" [ gnugrep findutils jq curl imagemagick libnotify procps xdg-utils ])
     (forgeTool "forge-eq" [ pulseaudio pipewire systemd coreutils gnugrep ])
     forgeUpdates

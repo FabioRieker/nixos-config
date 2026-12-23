@@ -255,3 +255,6 @@ hl.layer_rule({ name = "forge_hyprshell", match = { namespace = "^hyprshell" }, 
 -- Text from the screen: pick an area, its text goes to the clipboard.
 -- SUPER+SHIFT+O ("OCR"): SUPER+SHIFT+T stays HyDE's theme picker.
 hl.bind("SUPER + SHIFT + O", hl.dsp.exec_cmd("forge-ocr"), { description = "[Utilities] copy the text in an area" })
+
+-- Spotlight (SUPER+Space) drops in from above, over a blurred background.
+hl.layer_rule({ name = "forge_spotlight", match = { namespace = "^forge-spotlight$" }, animation = "popin 94%", blur = true, ignore_alpha = 0.3 })
