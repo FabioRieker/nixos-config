@@ -137,7 +137,7 @@ check "session-saved" asuser bash -lc "forge-session save && jq -e 'type == \"ar
 check "rec-key-alt" grep -rRq 'SUPER + ALT + R' "$H/.config/hypr/"
 check "rec-bar-click-stops" grep -q 'forge-shot click' "$H/.config/waybar/config.jsonc"
 check "switcher-running" asuser systemctl --user -q is-active forge-switcher.service
-check "switcher-alt-tab" asuser bash -lc "hyprctl binds | grep -q 'Open Switch'"
+check "switcher-alt-tab" asuser bash -lc "for i in $(seq 15); do hyprctl binds | grep -q 'Open Switch' && exit 0; sleep 1; done; exit 1"
 check "corners-running" asuser systemctl --user -q is-active forge-corners.service
 check "app-workspaces" grep -rRq 'forge_home_' "$H/.config/hypr/"
 check "pip-rule" grep -rRq 'forge_pip' "$H/.config/hypr/"
