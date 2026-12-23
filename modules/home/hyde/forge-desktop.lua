@@ -64,9 +64,10 @@ hl.config({
 -- may point directories at an IDE.
 hyde.config.app.explorer = "hyde-shell app -- dolphin"
 
--- Wallpaper changes: a short cross-fade at the monitor's refresh rate.
-hl.env("wallFramerate", "144")
-hl.env("wallTransDuration", "0.6")
+-- Wallpaper changes: a short cross-fade at a steady 60 fps (awww draws on
+-- the CPU; 144 at 3440x1440 dropped frames and looked choppy).
+hl.env("wallFramerate", "60")
+hl.env("wallTransDuration", "0.8")
 hl.env("WALLPAPER_AWWW_TRANSITION_DEFAULT", "fade")
 
 -- SUPER+H: an easier key for the keybinding list (SUPER+/ still works).
@@ -147,6 +148,7 @@ hl.window_rule({
 	float = true,
 	workspace = "special:dropterm silent",
 })
+hl.unbind("F12")
 hl.bind("F12", hl.dsp.exec_cmd("forge-dropterm"), { description = "[Launcher|Apps] drop-down terminal" })
 hl.bind("SUPER + ALT + T", hl.dsp.exec_cmd("forge-dropterm --force"), {
 	description = "[Launcher|Apps] drop-down terminal",
@@ -247,10 +249,11 @@ hl.window_rule({
 	move = "(monitor_w-monitor_w*0.22-24) (monitor_h-monitor_w*0.22*0.5625-24)",
 })
 
--- ALT+TAB: hyprshell's switcher, with a picture of each window (hold ALT,
--- TAB / SHIFT+TAB to move, let go to switch). SUPER+` is its overview, also
--- on the top-left hot corner (forge-corners).
-hl.layer_rule({ name = "forge_hyprshell", match = { namespace = "^hyprshell" }, animation = "popin 94%", blur = true, ignore_alpha = 0.4 })
+-- ALT+TAB: hyprshell's switcher, a card for each window (hold ALT, TAB /
+-- SHIFT+TAB to move, let go to switch). SUPER+TAB is its overview (every
+-- workspace and window), also on the top-left hot corner; it replaces
+-- HyDE's rofi window list there. SUPER+` stays as hyprshell's own key.
+hl.layer_rule({ name = "forge_hyprshell", match = { namespace = "^hyprshell" }, animation = "popin 94%", blur = true, ignore_alpha = 0.4, dim_around = true })
 
 -- Text from the screen: pick an area, its text goes to the clipboard.
 -- SUPER+SHIFT+O ("OCR"): SUPER+SHIFT+T stays HyDE's theme picker.
@@ -258,3 +261,6 @@ hl.bind("SUPER + SHIFT + O", hl.dsp.exec_cmd("forge-ocr"), { description = "[Uti
 
 -- Spotlight (SUPER+Space) drops in from above, over a blurred background.
 hl.layer_rule({ name = "forge_spotlight", match = { namespace = "^forge-spotlight$" }, animation = "popin 94%", blur = true, ignore_alpha = 0.3 })
+hl.bind("SUPER + TAB", hl.dsp.exec_cmd("forge-switcher overview"), {
+	description = "[Window Management] overview of every window",
+})
