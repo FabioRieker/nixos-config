@@ -22,6 +22,8 @@ check "zen-userchrome" grep -q "hyde/wallbash/zen.css" "$H/.config/zen/default/c
 # Web app launchers (xdg.desktopEntries land in the per-user profile) and keybinds
 apps=/etc/profiles/per-user/$U/share/applications
 check "desktop-server" test -e "$apps/server.desktop"
+check "desktop-assistant" test -e "$apps/assistant.desktop"
 check "bind-super-d" grep -q "^bind = SUPER, D, exec, .*forge-server" "$H/.config/hypr/forge/apps.conf"
+check "bind-super-c" grep -q "^bind = SUPER, C, exec, .*forge-assistant" "$H/.config/hypr/forge/apps.conf"
 
 check "tailscaled" systemctl is-active tailscaled
