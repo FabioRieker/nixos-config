@@ -79,3 +79,11 @@ hl.bind("SUPER + H", hl.dsp.exec_cmd(hyde.sh.menu.binds()), {
 hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("forge-wallpicker"), {
 	description = "[Theming and Wallpaper] select a global wallpaper",
 })
+
+-- Bar popovers (forge-pop, eww): blurred like the bar, Escape closes them.
+-- The full-screen click catcher behind them is neither blurred nor animated.
+hl.layer_rule({ name = "forge_pop_blur", match = { namespace = "^forge-pop$" }, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ name = "forge_pop_closer", match = { namespace = "^forge-pop-closer$" }, no_anim = true })
+hl.define_submap("forgepop", function()
+	hl.bind("Escape", hl.dsp.exec_cmd("forge-pop close"))
+end)

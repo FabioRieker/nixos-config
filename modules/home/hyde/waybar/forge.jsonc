@@ -3,6 +3,8 @@
 // and power on the right. Styled by ../styles/forge.css.
 // Every icon is a Material Design glyph from Symbols Nerd Font Mono, so all
 // of them share one size and sit on the same centre line.
+// Sound, network, Bluetooth and the clock open popovers under the bar
+// (forge-pop); right-click on the volume still opens pavucontrol.
 {
   "layer": "top",
   "output": [
@@ -64,6 +66,7 @@
     "orientation": "horizontal",
     "modules": [
       "network",
+      "bluetooth",
       "pulseaudio",
       "pulseaudio#microphone"
     ]
@@ -75,7 +78,9 @@
     "format-disconnected": "<span font_family='Symbols Nerd Font Mono'>󰌘</span>",
     "tooltip-format": "{ifname}  {ipaddr}/{cidr}",
     "tooltip-format-disconnected": "Disconnected",
-    "interval": 5
+    "interval": 5,
+    "on-click": "forge-pop toggle network",
+    "tooltip": false
   },
   "pulseaudio": {
     "format": "{icon}  {volume}",
@@ -87,18 +92,20 @@
         "<span font_family='Symbols Nerd Font Mono'>󰕾</span>"
       ]
     },
-    "on-click": "pavucontrol -t 3",
+    "on-click": "forge-pop toggle sound",
     "on-click-middle": "hyde-shell volumecontrol -o m",
     "on-scroll-up": "hyde-shell volumecontrol -o i",
     "on-scroll-down": "hyde-shell volumecontrol -o d",
     "scroll-step": 5,
-    "tooltip-format": "{desc}  {volume}%"
+    "tooltip-format": "{desc}  {volume}%",
+    "on-click-right": "pavucontrol -t 3",
+    "tooltip": false
   },
   "pulseaudio#microphone": {
     "format": "{format_source}",
     "format-source": "<span font_family='Symbols Nerd Font Mono'>󰍬</span>",
     "format-source-muted": "<span font_family='Symbols Nerd Font Mono'>󰍭</span>",
-    "on-click": "hyde-shell volumecontrol -i m",
+    "on-click": "forge-pop toggle sound",
     "tooltip-format": "{source_desc}"
   },
   "tray": {
@@ -112,11 +119,22 @@
     "calendar": {
       "mode": "month",
       "on-scroll": 1
-    }
+    },
+    "on-click": "forge-pop toggle calendar",
+    "tooltip": false
   },
   "custom/forge-power": {
     "format": "<span font_family='Symbols Nerd Font Mono'>󰐥</span>",
     "tooltip": false,
     "on-click": "hyde-shell logoutlaunch 1"
+  },
+  "bluetooth": {
+    "format": "<span font_family='Symbols Nerd Font Mono'>󰂯</span>",
+    "format-disabled": "<span font_family='Symbols Nerd Font Mono'>󰂲</span>",
+    "format-off": "<span font_family='Symbols Nerd Font Mono'>󰂲</span>",
+    "format-connected": "<span font_family='Symbols Nerd Font Mono'>󰂱</span>",
+    "format-no-controller": "",
+    "tooltip": false,
+    "on-click": "forge-pop toggle bluetooth"
   }
 }

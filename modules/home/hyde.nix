@@ -349,6 +349,11 @@ let
     PATH="${lib.makeBinPath (with pkgs; [ coreutils findutils gnused gnugrep procps imagemagick ffmpegthumbnailer libnotify ])}:$PATH"
     ${builtins.readFile ./hyde/forge-wallpicker.sh}
   '';
+  # The bar's popovers (sound, network, Bluetooth, calendar); see desktop/eww.
+  forgePop = pkgs.writeShellScriptBin "forge-pop" ''
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils gnugrep gawk jq pulseaudio bluez networkmanager util-linux eww ])}:$PATH"
+    ${builtins.readFile ./desktop/forge-pop.sh}
+  '';
 in
 {
   home.packages = runtimePackages ++ [
@@ -361,6 +366,8 @@ in
     '')
     forgeContrast
     forgeWallpicker
+    forgePop
+    pkgs.eww
   ];
 
   home.sessionPath = [ "$HOME/.local/bin" ];
@@ -380,6 +387,15 @@ in
   # HyDE's own launcher styles hide what is being typed.
   xdg.configFile."rofi/themes/forge-launcher.rasi".source = ./hyde/forge-launcher.rasi;
   xdg.configFile."rofi/themes/forge-wallgrid.rasi".source = ./hyde/forge-wallgrid.rasi;
+
+  # Bar popovers. colors.scss next to these is written by the wallbash hook.
+  xdg.configFile."eww/eww.yuck".source = ./desktop/eww/eww.yuck;
+  xdg.configFile."eww/eww.scss".source = ./desktop/eww/eww.scss;
+
+  # Network and Bluetooth live in the bar's own modules and popovers; their
+  # applets would only add coloured tray icons. Both still run on demand.
+  xdg.configFile."autostart/nm-applet.desktop".text = "[Desktop Entry]\nType=Application\nName=nm-applet\nHidden=true\n";
+  xdg.configFile."autostart/blueman.desktop".text = "[Desktop Entry]\nType=Application\nName=blueman\nHidden=true\n";
 
   # Default bar: floating pills, workspace dots, the window title as a
   # centred notch (listed with HyDE's own layouts, so it stays switchable).
@@ -503,6 +519,17 @@ in
           install -m 644 "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"
           regenerate=1
           echo "$defaults_version" > "$defaults_marker"
+        fi
+
+        # 3e. While the forge bar is the chosen one, keep its live copy current
+        #     with the repo, and give the popovers a palette before the first
+        #     colour change writes one.
+        if grep -qx 'WAYBAR_LAYOUT_NAME="\?forge"\?' "$XDG_STATE_HOME/hyde/staterc" 2>/dev/null &&
+          ! cmp -s "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"; then
+          install -m 644 "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"
+        fi
+        if [ ! -s "$XDG_CONFIG_HOME/eww/colors.scss" ] && [ -f "$XDG_CONFIG_HOME/waybar/theme.css" ]; then
+          ${forgeContrast}/bin/forge-contrast --eww "$XDG_CONFIG_HOME/eww/colors.scss" "$XDG_CONFIG_HOME/waybar/theme.css" || true
         fi
 
         # 4. Themes, then the colour state HyDE builds from the wallpaper.

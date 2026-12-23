@@ -10,10 +10,14 @@ image. After wallbash writes ~/.config/waybar/theme.css or
   * every text colour is lightened until it reaches WCAG 4.5:1 against the
     background it is drawn on (3:1 for accents and borders).
 
-Usage: forge-contrast FILE...
+With --eww OUT, the fixed bar palette is also written as SCSS variables
+for the bar's popovers (eww).
+
+Usage: forge-contrast [--eww OUT] FILE...
 """
 
 import colorsys
+import os
 import re
 import sys
 
@@ -113,7 +117,7 @@ def fix(cols):
         return cols
     bg = clamp_bg(cols["main-bg"][0])
     cols["main-bg"] = (bg, max(cols["main-bg"][1], BG_ALPHA))
-    for name, ratio in (("main-fg", TEXT), ("main-br", ACCENT), ("main-ex", ACCENT)):
+    for name, ratio in (("main-fg", 7.0), ("main-br", ACCENT), ("main-ex", ACCENT)):
         if name in cols:
             cols[name] = (readable(cols[name][0], bg, ratio), max(cols[name][1], 0.9))
     for fill, text in (("wb-act-bg", "wb-act-fg"), ("wb-hvr-bg", "wb-hvr-fg"), ("select-bg", "select-fg")):
@@ -129,18 +133,36 @@ def fix(cols):
     return cols
 
 
-def main(paths):
-    for p in paths:
+def eww_scss(cols):
+    bg = cols["main-bg"][0]
+    fg = cols["main-fg"][0]
+    c, a = cols.get("wb-act-bg", (fg, 1.0))
+    accent = over(c, max(a, 0.75), bg)
+    accent_fg = on(bg, accent, TEXT)
+    lines = [f"${n}: rgb({r}, {g}, {b});" for n, (r, g, b) in (("bg", bg), ("fg", fg), ("accent", accent), ("accent-fg", accent_fg))]
+    return "// written by forge-contrast from the bar palette\n" + "\n".join(lines) + "\n"
+
+
+def main(args):
+    eww = None
+    if len(args) >= 2 and args[0] == "--eww":
+        eww, args = args[1], args[2:]
+    for p in args:
         try:
             with open(p) as f:
                 text = f.read()
         except OSError as e:
             print(f"forge-contrast: {e}", file=sys.stderr)
             continue
-        new = write(text, fix(read(text)))
+        cols = fix(read(text))
+        new = write(text, cols)
         if new != text:
             with open(p, "w") as f:
                 f.write(new)
+        if eww and "main-bg" in cols and "main-fg" in cols:
+            os.makedirs(os.path.dirname(eww), exist_ok=True)
+            with open(eww, "w") as f:
+                f.write(eww_scss(cols))
 
 
 if __name__ == "__main__":

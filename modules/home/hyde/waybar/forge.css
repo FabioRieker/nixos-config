@@ -137,12 +137,22 @@ window#waybar.empty #window {
 }
 
 #network,
+#bluetooth,
 #pulseaudio {
     padding: 0 8px;
+    color: @main-fg;
+}
+
+#network:hover,
+#bluetooth:hover,
+#pulseaudio:hover {
+    color: @wb-act-bg;
 }
 
 #pulseaudio.muted,
 #pulseaudio.microphone.source-muted,
+#bluetooth.disabled,
+#bluetooth.off,
 #network.disconnected {
     color: alpha(@main-fg, 0.45);
 }

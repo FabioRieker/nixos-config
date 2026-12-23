@@ -72,3 +72,14 @@ check "wallpicker-bound" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$X
 # Motion: the forge preset is loaded and nothing animates in a loop
 check "motion-workspaces" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j animations | jq -e "[.. | objects | select(.name? == \"workspaces\")][0].style | test(\"slidefade\")"'
 check "motion-no-loop" bash -c "! grep -q '\"loop\"' '$H/.config/hypr/lua/animations/forge-motion.lua'"
+
+# Bar icons follow the palette: no coloured applet icons in the tray
+check "no-nm-applet-tray" bash -c "! pgrep -u '$U' -x nm-applet"
+check "no-blueman-tray" bash -c "! pgrep -u '$U' -f 'blueman-applet'"
+check "udiskie-no-tray" bash -c "! pgrep -u '$U' -af udiskie | grep -q smart-tray"
+
+# Bar popovers (eww): installed, palette present, bound to the bar modules
+check "popover-installed" asuser bash -lc "command -v forge-pop && command -v eww"
+check "popover-palette" test -s "$H/.config/eww/colors.scss"
+check "popover-sound-bound" grep -q 'forge-pop toggle sound' "$H/.config/waybar/config.jsonc"
+check "popover-audio-state" asuser bash -lc "XDG_RUNTIME_DIR=/run/user/\$(id -u) forge-pop audio | jq -e 'has(\"vol\") and has(\"sinks\")'"

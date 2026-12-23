@@ -1,0 +1,106 @@
+# forge-pop: the bar's popovers (sound, network, Bluetooth, calendar).
+#
+#   forge-pop toggle NAME   open NAME under the pointer's bar item, or close it
+#   forge-pop close         close every popover
+#   forge-pop audio|bt|net  state as JSON, polled by eww while a popover is open
+#   forge-pop <action> ...  the buttons and sliders (see the case below)
+#
+# Popovers are eww layer-shell windows. A transparent full-screen window
+# behind them closes them on any click outside, and a Hyprland submap closes
+# them on Escape. The x position follows the pointer, in logical pixels.
+
+BAR_BOTTOM=50 # bar margin (8) + height (34) + gap (8), logical px
+EDGE=12
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/eww"
+e() { eww -c "$cfg" "$@"; }
+
+width_of() {
+  case "$1" in
+    sound) echo 380 ;; bluetooth) echo 360 ;; network) echo 340 ;; calendar) echo 330 ;; *) echo 340 ;;
+  esac
+}
+
+close_all() {
+  e update pop=""
+  e close-all >/dev/null 2>&1
+  hyprctl dispatch 'hl.dsp.submap("reset")' >/dev/null 2>&1
+}
+
+toggle() {
+  local name="$1" w cx mw x
+  if [ "$(e get pop 2>/dev/null)" = "$name" ]; then
+    close_all
+    return
+  fi
+  e ping >/dev/null 2>&1 || { e daemon && for _ in $(seq 50); do e ping >/dev/null 2>&1 && break; sleep 0.05; done; }
+  e close-all >/dev/null 2>&1
+  w=$(width_of "$name")
+  cx=$(hyprctl -j cursorpos | jq '.x | floor')
+  mw=$(hyprctl -j monitors | jq '[.[] | select(.focused)][0] | (.width / .scale) | floor')
+  x=$((cx - w / 2))
+  [ "$x" -lt "$EDGE" ] && x=$EDGE
+  [ $((x + w)) -gt $((mw - EDGE)) ] && x=$((mw - EDGE - w))
+  e update pop="$name" audio="$(audio)" bt="$(bt)" net="$(net)"
+  e open closer
+  e open "$name" --pos "${x}x${BAR_BOTTOM}"
+  hyprctl dispatch 'hl.dsp.submap("forgepop")' >/dev/null 2>&1
+}
+
+audio() {
+  local sink src
+  sink=$(pactl get-default-sink 2>/dev/null)
+  src=$(pactl get-default-source 2>/dev/null)
+  jq -cn --arg sink "$sink" --arg src "$src" \
+    --argjson sinks "$(pactl -f json list sinks 2>/dev/null || echo '[]')" \
+    --argjson srcs "$(pactl -f json list sources 2>/dev/null || echo '[]')" '
+    def vol: ((.volume | to_entries | map(.value.value_percent | rtrimstr("%") | tonumber) | add) / ((.volume | length) | if . == 0 then 1 else . end) | floor);
+    ($sinks | map(select(.name == $sink))[0] // {}) as $s |
+    ($srcs | map(select(.name == $src))[0] // {}) as $m |
+    {
+      vol: (if $s.volume then ($s | vol) else 0 end),
+      muted: ($s.mute // false),
+      mic: (if $m.volume then ($m | vol) else 0 end),
+      micmuted: ($m.mute // false),
+      hasmic: ($m.name != null),
+      sinks: [$sinks[] | {name, desc: .description, active: (.name == $sink)}]
+    }'
+}
+
+bt() {
+  local powered devs
+  powered=$(bluetoothctl show 2>/dev/null | awk '/Powered:/ {print $2; exit}')
+  devs=$(bluetoothctl devices Paired 2>/dev/null | while read -r _ mac name; do
+    c=$(bluetoothctl info "$mac" 2>/dev/null | awk '/Connected:/ {print $2; exit}')
+    jq -cn --arg mac "$mac" --arg name "$name" --arg c "$c" '{mac: $mac, name: $name, connected: ($c == "yes")}'
+  done | jq -cs .)
+  jq -cn --arg p "${powered:-no}" --argjson d "${devs:-[]}" '{available: ($p != ""), powered: ($p == "yes"), devices: $d}'
+}
+
+net() {
+  nmcli -t -f NAME,TYPE,DEVICE,STATE connection show --active 2>/dev/null |
+    grep -v ':lo:' | grep -v 'loopback' | head -1 |
+    jq -cR 'split(":") | {name: .[0], type: (if (.[1] | test("wireless")) then "wifi" else "ethernet" end), device: .[2], up: true}' |
+    grep . || echo '{"up": false, "name": "", "type": "ethernet", "device": ""}'
+}
+
+refresh() { e update audio="$(audio)" bt="$(bt)" net="$(net)"; }
+
+case "${1:-}" in
+  toggle) toggle "$2" ;;
+  close) close_all ;;
+  audio) audio ;;
+  bt) bt ;;
+  net) net ;;
+  set-volume) pactl set-sink-volume @DEFAULT_SINK@ "$(printf '%.0f' "$2")%"; e update audio="$(audio)" ;;
+  mute) pactl set-sink-mute @DEFAULT_SINK@ toggle; e update audio="$(audio)" ;;
+  set-mic) pactl set-source-volume @DEFAULT_SOURCE@ "$(printf '%.0f' "$2")%"; e update audio="$(audio)" ;;
+  mic-mute) pactl set-source-mute @DEFAULT_SOURCE@ toggle; e update audio="$(audio)" ;;
+  set-sink) pactl set-default-sink "$2"; e update audio="$(audio)" ;;
+  bt-power) bluetoothctl power "$([ "$(bt | jq -r .powered)" = true ] && echo off || echo on)" >/dev/null; refresh ;;
+  bt-device)
+    if bluetoothctl info "$2" | grep -q 'Connected: yes'; then bluetoothctl disconnect "$2"; else bluetoothctl connect "$2"; fi >/dev/null
+    refresh
+    ;;
+  launch) close_all; shift; setsid -f "$@" >/dev/null 2>&1 ;;
+  *) echo "usage: forge-pop toggle NAME | close" >&2; exit 2 ;;
+esac

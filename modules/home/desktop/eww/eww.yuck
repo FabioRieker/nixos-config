@@ -1,0 +1,117 @@
+; forge popovers: small panels that open under the bar item that was
+; clicked, like the menu-bar extras of macOS. Opened and positioned by
+; forge-pop (toggle NAME); colours come from colors.scss, which the wallbash
+; hook writes from the bar's palette.
+
+(defvar pop "")
+; refreshed while their popover is open; forge-pop also pushes them with
+; `eww update` right before opening and after every action
+(defpoll audio :interval "1s" :run-while {pop == "sound"} :initial "{}" "forge-pop audio")
+(defpoll bt :interval "2s" :run-while {pop == "bluetooth"} :initial "{}" "forge-pop bt")
+(defpoll net :interval "3s" :run-while {pop == "network"} :initial "{}" "forge-pop net")
+
+(defwidget section [title]
+  (label :class "section" :xalign 0 :text title))
+
+(defwidget footer [text cmd]
+  (button :class "footer" :onclick "forge-pop launch ${cmd}"
+    (box :space-evenly false
+      (label :xalign 0 :hexpand true :text text)
+      (label :class "chev" :text "󰅂"))))
+
+; ---------------------------------------------------------------- sound
+(defwidget sound []
+  (box :class "pop" :orientation "v" :space-evenly false :spacing 10
+    (box :class "head" :space-evenly false
+      (label :class "title" :xalign 0 :hexpand true :text "Sound")
+      (label :class "value" :text "${audio.muted ? 'Muted' : audio.vol + '%'}"))
+    (box :class "row" :space-evenly false :spacing 12
+      (button :class "round ${audio.muted ? 'off' : 'on'}" :onclick "forge-pop mute"
+        (label :text {audio.muted ? "󰝟" : audio.vol > 66 ? "󰕾" : audio.vol > 33 ? "󰖀" : "󰕿"}))
+      (scale :class "slider" :hexpand true :min 0 :max 101 :value {audio.vol ?: 0}
+        :onchange "forge-pop set-volume {}"))
+    (box :visible {audio.hasmic ?: false} :class "row" :space-evenly false :spacing 12
+      (button :class "round ${audio.micmuted ? 'off' : 'on'}" :onclick "forge-pop mic-mute"
+        (label :text {audio.micmuted ? "󰍭" : "󰍬"}))
+      (scale :class "slider" :hexpand true :min 0 :max 101 :value {audio.mic ?: 0}
+        :onchange "forge-pop set-mic {}"))
+    (box :class "sep")
+    (section :title "Output")
+    (box :orientation "v" :space-evenly false :spacing 2
+      (for s in {audio.sinks ?: []}
+        (button :class "item ${s.active ? 'active' : ''}" :onclick "forge-pop set-sink '${s.name}'"
+          (box :space-evenly false :spacing 10
+            (label :class "icon" :text "󰓃")
+            (label :xalign 0 :hexpand true :limit-width 34 :text {s.desc})
+            (label :class "check" :visible {s.active} :text "󰄬")))))
+    (box :class "sep")
+    (footer :text "Sound Settings..." :cmd "pavucontrol")))
+
+; ---------------------------------------------------------------- network
+(defwidget network []
+  (box :class "pop" :orientation "v" :space-evenly false :spacing 10
+    (box :class "head" :space-evenly false
+      (label :class "title" :xalign 0 :hexpand true :text "Network")
+      (label :class "value" :text {net.up ? "Connected" : "Offline"}))
+    (box :class "item active" :space-evenly false :spacing 12
+      (label :class "round ${net.up ? 'on' : 'off'}" :text {!net.up ? "󰌘" : net.type == "wifi" ? "󰖩" : "󰈀"})
+      (box :orientation "v" :space-evenly false :hexpand true
+        (label :xalign 0 :class "strong" :limit-width 30 :text {net.up ? net.name : "Not connected"})
+        (label :xalign 0 :class "dim" :text {net.up ? (net.type == "wifi" ? "Wi-Fi" : "Ethernet") + " - " + net.device : "No active connection"})))
+    (box :class "sep")
+    (footer :text "Network Settings..." :cmd "nm-connection-editor")))
+
+; ---------------------------------------------------------------- bluetooth
+(defwidget bluetooth []
+  (box :class "pop" :orientation "v" :space-evenly false :spacing 10
+    (box :class "head" :space-evenly false
+      (label :class "title" :xalign 0 :hexpand true :text "Bluetooth")
+      (button :class "switch ${bt.powered ? 'on' : 'off'}" :onclick "forge-pop bt-power"
+        (box :class "knob" :halign {bt.powered ? "end" : "start"})))
+    (box :visible {!(bt.available ?: false)} :class "item"
+      (label :xalign 0 :class "dim" :text "No Bluetooth adapter"))
+    (box :visible {bt.powered ?: false} :orientation "v" :space-evenly false :spacing 2
+      (section :title "Devices")
+      (label :visible {arraylength(bt.devices ?: []) == 0} :xalign 0 :class "dim item" :text "No paired devices")
+      (for d in {bt.devices ?: []}
+        (button :class "item ${d.connected ? 'active' : ''}" :onclick "forge-pop bt-device ${d.mac}"
+          (box :space-evenly false :spacing 10
+            (label :class "icon" :text {d.connected ? "󰂱" : "󰂯"})
+            (label :xalign 0 :hexpand true :limit-width 30 :text {d.name})
+            (label :class "dim" :text {d.connected ? "Connected" : ""})))))
+    (box :class "sep")
+    (footer :text "Bluetooth Settings..." :cmd "blueman-manager")))
+
+; ---------------------------------------------------------------- calendar
+(defwidget cal []
+  (box :class "pop" :orientation "v" :space-evenly false :spacing 8
+    (box :class "head" :orientation "v" :space-evenly false
+      (label :class "dim" :xalign 0 :text {formattime(EWW_TIME, "%A")})
+      (label :class "title big" :xalign 0 :text {formattime(EWW_TIME, "%d %B %Y")}))
+    (calendar :class "calendar" :show-week-numbers false)))
+
+; ---------------------------------------------------------------- windows
+(defwindow closer
+  :monitor 0 :stacking "top" :exclusive false :focusable false :namespace "forge-pop-closer"
+  :geometry (geometry :x 0 :y 0 :width "100%" :height "100%" :anchor "top left")
+  (eventbox :onclick "forge-pop close" :onrightclick "forge-pop close" (box :class "closer")))
+
+(defwindow sound
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "380px" :anchor "top left")
+  (sound))
+
+(defwindow network
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "340px" :anchor "top left")
+  (network))
+
+(defwindow bluetooth
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "360px" :anchor "top left")
+  (bluetooth))
+
+(defwindow calendar
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "330px" :anchor "top left")
+  (cal))
