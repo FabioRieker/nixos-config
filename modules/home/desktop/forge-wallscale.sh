@@ -23,7 +23,7 @@ size() {
 target() {
   local key
   key=$(stat -Lc '%n|%s|%Y' "$1" | md5sum | cut -c1-16)
-  echo "$cache/$key-$2.png"
+  echo "$cache/$key-$2.jpg"
 }
 
 scalable() {
@@ -35,10 +35,10 @@ scalable() {
 
 make() {
   local src="$1" out="$2" sz="$3"
-  # Lossless PNG at screen size: quick for awww to decode, no new artefacts.
+  # High-quality JPEG at screen size: about 1 MB, quick to decode.
   nice -n 19 magick "${src}[0]" -auto-orient -resize "${sz}^" -gravity center \
-    -extent "$sz" -strip -define png:compression-level=1 "$out.tmp.png" &&
-    mv -f "$out.tmp.png" "$out"
+    -extent "$sz" -strip -quality 93 -sampling-factor 4:4:4 "$out.tmp.jpg" &&
+    mv -f "$out.tmp.jpg" "$out"
 }
 
 case "${1:-}" in
@@ -67,7 +67,7 @@ case "${1:-}" in
       [ -s "$out" ] || make "$f" "$out" "$sz"
     done < <(find -L "$root" -type f -not -path '*-animated/*' -print0)
     # Copies of pictures that are gone or changed.
-    find "$cache" -type f -name '*.png' | grep -vxFf "$keep" | xargs -r rm -f
+    find "$cache" -type f | grep -vxFf "$keep" | xargs -r rm -f
     rm -f "$keep"
     ;;
   *)
