@@ -34,6 +34,9 @@ tooltip label {
 #workspaces,
 #window,
 #tray,
+#custom-forge-rec,
+#custom-forge-system,
+#forge-tools,
 #forge-status,
 #clock,
 #custom-forge-power {
@@ -175,4 +178,49 @@ window#waybar.empty #window {
 #clock {
     font-weight: 600;
     padding: 0 16px;
+}
+
+/* status pills added by forge-status */
+#forge-tools {
+    padding: 0 6px;
+}
+
+#custom-forge-servers,
+#custom-forge-sunshine,
+#custom-forge-dnd,
+#custom-forge-clip {
+    padding: 0 8px;
+    color: @main-fg;
+}
+
+#custom-forge-servers:hover,
+#custom-forge-sunshine:hover,
+#custom-forge-dnd:hover,
+#custom-forge-clip:hover,
+#custom-forge-system:hover {
+    color: @wb-act-bg;
+}
+
+#custom-forge-servers.ok { color: #7fd18b; }
+#custom-forge-servers.warn { color: #e6c36a; }
+#custom-forge-servers.down { color: #ef7a7a; }
+
+/* idle: dimmed; a client streaming: the accent */
+#custom-forge-sunshine.idle { color: alpha(@main-fg, 0.5); }
+#custom-forge-sunshine.streaming { color: @wb-act-bg; }
+
+#custom-forge-dnd.paused { color: @wb-act-bg; }
+
+#custom-forge-system {
+    font-feature-settings: "tnum";
+}
+
+#custom-forge-system.hot {
+    color: #ef7a7a;
+}
+
+#custom-forge-rec {
+    color: #ef7a7a;
+    font-weight: 700;
+    font-feature-settings: "tnum";
 }

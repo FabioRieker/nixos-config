@@ -1,0 +1,163 @@
+# forge-status: the bar's status modules. Each mode is a waybar custom
+# module that keeps running and prints one JSON line per change:
+#
+#   forge-status sunshine   game streaming: idle, or a Moonlight client is on
+#   forge-status system     CPU / RAM / GPU load and GPU temperature (3 s)
+#   forge-status servers    reachability of your own services (60 s)
+#   forge-status dnd        notifications paused or not, and how many wait
+#   forge-status rec        OBS recording or streaming, with elapsed time
+#
+# The popovers read the same state through `eww update`, pushed from here,
+# so nothing is polled twice. Service URLs are private and live outside the
+# repo, in ~/.config/forge/services.toml (see services.example.toml).
+
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+state="${XDG_CACHE_HOME:-$HOME/.cache}/forge"
+mkdir -p "$state"
+e() { eww -c "$cfg/eww" "$@" >/dev/null 2>&1; }
+live() { eww -c "$cfg/eww" ping >/dev/null 2>&1; }
+g() { printf '<span font_family="Symbols Nerd Font Mono">%s</span>' "$1"; }
+out() { jq -cn --arg t "$1" --arg c "$2" --arg tt "${3:-}" '{text: $t, class: $c, tooltip: $tt}'; }
+
+sunshine() {
+  local active=0 line
+  emit() {
+    if [ "$active" -gt 0 ]; then
+      out "$(g "󰄙")" streaming "Streaming to Moonlight"
+    else
+      out "$(g "󰄘")" idle "Sunshine ready"
+    fi
+    live && e update sunshine="$(jq -cn --argjson a "$active" '{active: $a}')"
+  }
+  # replay this run of the service, then follow it
+  while read -r line; do
+    case "$line" in
+      *"CLIENT CONNECTED"*) active=$((active + 1)) ;;
+      *"CLIENT DISCONNECTED"*) [ "$active" -gt 0 ] && active=$((active - 1)) ;;
+      *"Started Self-hosted game stream"*) active=0 ;;
+    esac
+  done < <(journalctl --user -u sunshine.service -b -o cat --no-pager 2>/dev/null | grep -E "CLIENT (DIS)?CONNECTED|Started Self-hosted")
+  emit
+  journalctl --user -u sunshine.service -f -n 0 -o cat 2>/dev/null |
+    while read -r line; do
+      case "$line" in
+        *"CLIENT CONNECTED"*) active=$((active + 1)) ;;
+        *"CLIENT DISCONNECTED"*) [ "$active" -gt 0 ] && active=$((active - 1)) ;;
+        *"Started Self-hosted game stream"*) active=0 ;;
+        *) continue ;;
+      esac
+      emit
+    done
+}
+
+system() {
+  local u1 t1 u2 t2 cpu mem gpu temp vu vt
+  read -r u1 t1 < <(awk '/^cpu /{print $2+$3+$4+$7+$8, $2+$3+$4+$5+$6+$7+$8}' /proc/stat)
+  while :; do
+    sleep 3
+    read -r u2 t2 < <(awk '/^cpu /{print $2+$3+$4+$7+$8, $2+$3+$4+$5+$6+$7+$8}' /proc/stat)
+    cpu=$(((u2 - u1) * 100 / ((t2 - t1) > 0 ? (t2 - t1) : 1)))
+    u1=$u2 t1=$t2
+    mem=$(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{printf "%d %.1f %.1f", (t-a)*100/t, (t-a)/1048576, t/1048576}' /proc/meminfo)
+    IFS=', ' read -r gpu temp vu vt < <(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total \
+      --format=csv,noheader,nounits 2>/dev/null | head -1)
+    gpu=${gpu:-0} temp=${temp%.*}
+    set -- $mem
+    out "$(g "󰻠") ${cpu}%  $(g "󰢮") ${gpu}%" "$([ "${temp:-0}" -ge 80 ] && echo hot || echo ok)" ""
+    live && e update system="$(jq -cn --argjson c "$cpu" --argjson m "$1" --arg mu "$2" --arg mt "$3" \
+      --argjson gp "$gpu" --argjson gt "${temp:-0}" --argjson vu "${vu:-0}" --argjson vt "${vt:-1}" \
+      '{cpu: $c, mem: $m, memtxt: "\($mu) / \($mt) GB", gpu: $gp, temp: $gt, vram: (($vu * 100 / $vt) | floor), vramtxt: "\(($vu / 1024 * 10 | floor) / 10) / \(($vt / 1024 * 10 | floor) / 10) GB"}')"
+  done
+}
+
+services_file="$cfg/forge/services.toml"
+probe_all() {
+  # name = "url" lines under [services]; 2xx, 3xx and 401 count as up
+  local rows=() name url code t ms worst=ok
+  while IFS='=' read -r name url; do
+    name="$(echo "$name" | xargs)"
+    url="$(echo "$url" | xargs)"
+    [ -n "$name" ] && [ -n "$url" ] || continue
+    read -r code t < <(curl -s -o /dev/null -m 4 -w '%{http_code} %{time_total}' "$url" 2>/dev/null)
+    ms=$(awk -v t="${t:-0}" 'BEGIN{printf "%d", t*1000}')
+    case "$code" in
+      2* | 3* | 401) st=up; [ "$ms" -gt 1500 ] && st=slow ;;
+      *) st=down ;;
+    esac
+    [ "$st" = slow ] && [ "$worst" = ok ] && worst=warn
+    [ "$st" = down ] && worst=down
+    rows+=("$(jq -cn --arg n "$name" --arg u "$url" --arg s "$st" --argjson ms "$ms" --arg c "${code:-000}" '{name: $n, url: $u, state: $s, ms: $ms, code: $c}')")
+  done < <(awk '/^\[services\]/{f=1; next} /^\[/{f=0} f && /=/' "$services_file" 2>/dev/null)
+  printf '%s\n' "${rows[@]}" | jq -cs --arg w "$worst" '{worst: $w, list: .}' >"$state/services.json"
+}
+
+servers() {
+  while :; do
+    if [ -f "$services_file" ]; then
+      probe_all
+      local w n
+      w=$(jq -r .worst "$state/services.json")
+      n=$(jq -r '[.list[] | select(.state == "down")] | length' "$state/services.json")
+      out "$(g "󰒋")" "$w" "$([ "$n" -gt 0 ] && echo "$n down" || echo "all up")"
+      live && e update servers="$(cat "$state/services.json")"
+    else
+      out "" none
+    fi
+    sleep 60
+  done
+}
+
+dnd() {
+  # the bar's click toggles dunst and sends USR1, so the icon flips at once
+  trap ':' USR1
+  while :; do
+    local p n
+    p=$(dunstctl is-paused 2>/dev/null)
+    n=$(dunstctl count waiting 2>/dev/null)
+    if [ "$p" = true ]; then
+      out "$(g "󰂛")$([ "${n:-0}" -gt 0 ] && echo " $n")" paused "Do not disturb: on"
+    else
+      out "$(g "󰂚")" active "Do not disturb: off"
+    fi
+    sleep 5 &
+    wait $!
+  done
+}
+
+rec() {
+  # OBS is recording when it holds an output file open for writing, and
+  # streaming when it has an RTMP connection (port 1935). No OBS, no module.
+  while :; do
+    local pid f start secs kind=""
+    pid=$(pgrep -x obs | head -1)
+    if [ -n "$pid" ]; then
+      f=$(find "/proc/$pid/fd" -lname '*.mkv' -o -lname '*.mp4' -o -lname '*.mov' -o -lname '*.flv' 2>/dev/null | head -1)
+      if [ -n "$f" ]; then
+        kind=rec
+        start=$(stat -Lc %W "$f" 2>/dev/null)
+        [ "${start:-0}" -le 0 ] && start=$(stat -c %Y "/proc/$pid/fd")
+      elif ss -tnp state established '( dport = :1935 )' 2>/dev/null | grep -q "pid=$pid,"; then
+        kind=live
+        start=${live_start:-$(date +%s)}
+        live_start=$start
+      else
+        live_start=""
+      fi
+    fi
+    if [ -n "$kind" ]; then
+      secs=$(($(date +%s) - start))
+      out "$(g "󰑊") $(printf '%d:%02d' $((secs / 60)) $((secs % 60)))" "$kind" \
+        "$([ "$kind" = rec ] && echo Recording || echo Streaming)"
+      sleep 1
+    else
+      out "" none
+      sleep 3
+    fi
+  done
+}
+
+case "${1:-}" in
+  sunshine | system | servers | dnd | rec) "$1" ;;
+  probe) probe_all; cat "$state/services.json" ;;
+  *) echo "usage: forge-status sunshine|system|servers|dnd|rec|probe" >&2; exit 2 ;;
+esac

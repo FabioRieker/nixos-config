@@ -1,0 +1,6 @@
+# ~/.config/forge/services.toml: the services the bar's server dot checks.
+# Private: this file stays on the machine and never goes into the repo.
+# Each line is  Name = "https://url" ; 2xx, 3xx and 401 answers count as up.
+[services]
+Panel = "https://panel.example"
+Media = "https://media.example"

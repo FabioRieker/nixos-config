@@ -8,6 +8,7 @@
   stdenvNoCC,
   autoPatchelfHook,
   perl,
+  imagemagick,
   src,
   python,
   lua,
@@ -41,6 +42,7 @@ stdenvNoCC.mkDerivation {
   nativeBuildInputs = [
     autoPatchelfHook
     perl
+    imagemagick
   ];
 
   dontConfigure = true;
@@ -129,6 +131,21 @@ stdenvNoCC.mkDerivation {
     # udiskie still mounts drives and notifies, but draws no coloured tray icon.
     substituteInPlace Configs/.local/share/hypr/lua/variables.lua \
       --replace-fail 'udiskie --no-automount --smart-tray' 'udiskie --no-automount --no-tray'
+
+    # Launcher styles (SUPER+SHIFT+A): every style shows the text being typed,
+    # and forge-launcher is one of the choices, with a drawn preview.
+    for f in Configs/.local/share/hyde/rofi/themes/style_*.rasi; do
+      perl -0pi -e 's/(\n(?:entry|inputbar)\s*\{[^}]*?enabled:\s*)false/$1true/g' "$f"
+    done
+    cp ${./forge-launcher.rasi} Configs/.local/share/hyde/rofi/themes/forge-launcher.rasi
+    magick -size 600x400 xc:'#1e1e2e' \
+      -fill '#313244' -draw 'roundrectangle 24,24 150,376 14,14' \
+      -fill '#181825' -stroke '#585b70' -draw 'roundrectangle 176,36 576,84 12,12' -stroke none \
+      -fill '#45475a' -draw 'roundrectangle 176,108 576,148 10,10' \
+      -fill '#313244' -draw 'roundrectangle 176,160 576,200 10,10' \
+      -draw 'roundrectangle 176,212 576,252 10,10' -draw 'roundrectangle 176,264 576,304 10,10' \
+      -fill '#cdd6f4' -draw 'rectangle 200,52 340,68' \
+      Configs/.local/share/hyde/rofi/assets/forge-launcher.png
 
     # Colour emoji in menus, prompts and notifications -> Nerd Font glyphs.
     perl ${./no-emoji.pl} Configs

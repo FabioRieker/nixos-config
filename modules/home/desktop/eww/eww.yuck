@@ -167,3 +167,75 @@
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
   :geometry (geometry :x 0 :y 0 :width "368px" :anchor "top left")
   (mediapop))
+
+; ---------------------------------------------------------------- status
+; State pushed by forge-status (the bar's modules) with `eww update`.
+(defvar system "{}")
+(defvar servers "{}")
+(defvar sunshine "{}")
+
+(defwidget meter [icon label value text]
+  (box :class "meter" :orientation "v" :space-evenly false :spacing 4
+    (box :space-evenly false :spacing 8
+      (label :class "icon" :text icon)
+      (label :xalign 0 :hexpand true :text label)
+      (label :class "dim" :text text))
+    (graph :class "graph" :value {value ?: 0} :min 0 :max 100 :time-range "180s" :thickness 2
+      :line-style "round" :height 34 :dynamic false)))
+
+(defwidget systempop []
+  (box :class "pop" :orientation "v" :space-evenly false :spacing 10
+    (box :class "head" :space-evenly false
+      (label :class "title" :xalign 0 :hexpand true :text "System")
+      (label :class "value" :text "last 3 minutes"))
+    (meter :icon "󰻠" :label "CPU" :value {system.cpu} :text "${system.cpu ?: 0}%")
+    (meter :icon "󰍛" :label "Memory" :value {system.mem} :text {system.memtxt ?: ""})
+    (meter :icon "󰢮" :label "GPU" :value {system.gpu} :text "${system.gpu ?: 0}%")
+    (meter :icon "󰹞" :label "Video memory" :value {system.vram} :text {system.vramtxt ?: ""})
+    (meter :icon "󰔏" :label "GPU temperature" :value {system.temp} :text "${system.temp ?: 0} °C")
+    (box :class "sep")
+    (footer :text "System Monitor..." :cmd "kitty -e btop")))
+
+(defwidget serverspop []
+  (box :class "pop" :orientation "v" :space-evenly false :spacing 10
+    (box :class "head" :space-evenly false
+      (label :class "title" :xalign 0 :hexpand true :text "Servers")
+      (label :class "value" :text {servers.worst == "ok" ? "All up" : servers.worst == "warn" ? "Slow" : servers.worst == "down" ? "Issues" : ""}))
+    (label :visible {arraylength(servers.list ?: []) == 0} :xalign 0 :class "dim item"
+      :text "Add services to ~/.config/forge/services.toml")
+    (box :orientation "v" :space-evenly false :spacing 2
+      (for s in {servers.list ?: []}
+        (button :class "item" :onclick "forge-pop launch xdg-open '${s.url}'"
+          (box :space-evenly false :spacing 10
+            (label :class "dot ${s.state}" :text "󰝥")
+            (label :xalign 0 :hexpand true :text {s.name})
+            (label :class "dim" :text {s.state == "down" ? "down" : "${s.ms} ms"})
+            (label :class "chev" :text "󰏌")))))))
+
+(defwidget sunshinepop []
+  (box :class "pop" :orientation "v" :space-evenly false :spacing 10
+    (box :class "head" :space-evenly false
+      (label :class "title" :xalign 0 :hexpand true :text "Game streaming")
+      (label :class "value" :text {(sunshine.active ?: 0) > 0 ? "Streaming" : "Ready"}))
+    (box :class "item active" :space-evenly false :spacing 12
+      (label :class "round ${(sunshine.active ?: 0) > 0 ? 'on' : 'off'}" :text {(sunshine.active ?: 0) > 0 ? "󰄙" : "󰄘"})
+      (box :orientation "v" :space-evenly false :hexpand true
+        (label :xalign 0 :class "strong" :text {(sunshine.active ?: 0) > 0 ? "A Moonlight client is connected" : "Waiting for Moonlight"})
+        (label :xalign 0 :class "dim" :text "Sunshine")))
+    (box :class "sep")
+    (footer :text "Open Sunshine settings..." :cmd "xdg-open https://localhost:47990")))
+
+(defwindow system
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "428px" :anchor "top left")
+  (systempop))
+
+(defwindow servers
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "408px" :anchor "top left")
+  (serverspop))
+
+(defwindow sunshine
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "408px" :anchor "top left")
+  (sunshinepop))

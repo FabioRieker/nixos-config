@@ -293,3 +293,31 @@ window,
 .times {
   margin-top: 2px;
 }
+
+// ---------------------------------------------------------------- status
+.meter {
+  padding: 2px 4px;
+}
+
+.graph {
+  color: $accent;
+  background-color: rgba($fg, 0.05);
+  border-radius: 6px;
+}
+
+.dot {
+  font-family: "Symbols Nerd Font Mono";
+  font-size: 12px;
+}
+
+.dot.up {
+  color: #7fd18b;
+}
+
+.dot.slow {
+  color: #e6c36a;
+}
+
+.dot.down {
+  color: #ef7a7a;
+}

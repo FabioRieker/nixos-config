@@ -7,6 +7,8 @@
 // (forge-pop); right-click on the volume still opens pavucontrol.
 // custom/forge-media only reserves room: the mini-player drawn there is an
 // eww layer (forge-media), shown while a player is playing or paused.
+// Right side: recording (only while OBS records), system load, your
+// servers / streaming / do-not-disturb / clipboard, network+sound, clock.
 {
   "layer": "top",
   "output": [
@@ -34,6 +36,9 @@
   ],
   "modules-right": [
     "tray",
+    "custom/forge-rec",
+    "custom/forge-system",
+    "group/forge-tools",
     "group/forge-status",
     "clock",
     "custom/forge-power"
@@ -146,5 +151,60 @@
     "format": "{}",
     "tooltip": false,
     "restart-interval": 5
+  },
+  "group/forge-tools": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/forge-servers",
+      "custom/forge-sunshine",
+      "custom/forge-dnd",
+      "custom/forge-clip"
+    ]
+  },
+  "custom/forge-rec": {
+    "exec": "forge-status rec",
+    "return-type": "json",
+    "format": "{}",
+    "restart-interval": 10,
+    "tooltip": false,
+    "on-click": "obs"
+  },
+  "custom/forge-system": {
+    "exec": "forge-status system",
+    "return-type": "json",
+    "format": "{}",
+    "restart-interval": 10,
+    "tooltip": false,
+    "on-click": "forge-pop toggle system"
+  },
+  "custom/forge-servers": {
+    "exec": "forge-status servers",
+    "return-type": "json",
+    "format": "{}",
+    "restart-interval": 10,
+    "tooltip": false,
+    "on-click": "forge-pop toggle servers"
+  },
+  "custom/forge-sunshine": {
+    "exec": "forge-status sunshine",
+    "return-type": "json",
+    "format": "{}",
+    "restart-interval": 10,
+    "tooltip": false,
+    "on-click": "forge-pop toggle sunshine"
+  },
+  "custom/forge-dnd": {
+    "exec": "forge-status dnd",
+    "return-type": "json",
+    "format": "{}",
+    "restart-interval": 10,
+    "tooltip": false,
+    "on-click": "dunstctl set-paused toggle; pkill -USR1 -f 'forge-status dnd'",
+    "on-click-right": "dunstctl history-pop"
+  },
+  "custom/forge-clip": {
+    "format": "<span font_family='Symbols Nerd Font Mono'>󰅌</span>",
+    "tooltip": false,
+    "on-click": "forge-clip"
   }
 }

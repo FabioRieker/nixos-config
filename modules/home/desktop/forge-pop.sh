@@ -18,12 +18,13 @@ e() { eww -c "$cfg" "$@"; }
 
 width_of() {
   case "$1" in
-    sound) echo 380 ;; bluetooth) echo 360 ;; network) echo 340 ;; calendar) echo 330 ;; *) echo 340 ;;
+    sound) echo 380 ;; bluetooth) echo 360 ;; network) echo 340 ;; calendar) echo 330 ;;
+    system) echo 360 ;; servers) echo 340 ;; sunshine) echo 340 ;; *) echo 340 ;;
   esac
 }
 
 # every popover window; the media pill (window "media") stays open
-POPOVERS="sound network bluetooth calendar mediapop closer"
+POPOVERS="sound network bluetooth calendar system servers sunshine mediapop closer"
 close_popovers() { for w in $POPOVERS; do e close "$w" >/dev/null 2>&1; done; }
 
 close_all() {
@@ -47,6 +48,7 @@ toggle() {
   [ "$x" -lt "$EDGE" ] && x=$EDGE
   [ $((x + w)) -gt $((mw - EDGE)) ] && x=$((mw - EDGE - w))
   e update pop="$name" audio="$(audio)" bt="$(bt)" net="$(net)"
+  [ "$name" = servers ] && [ -s "$HOME/.cache/forge/services.json" ] && e update servers="$(cat "$HOME/.cache/forge/services.json")"
   e open closer
   wx=$((x - SIDE)); [ "$wx" -lt 0 ] && wx=0
   e open "$name" --pos "${wx}x${GAP}"

@@ -92,3 +92,13 @@ check "media-installed" asuser bash -lc "command -v forge-media && command -v pl
 check "media-slot" grep -q 'forge-media watch' "$H/.config/waybar/config.jsonc"
 check "media-watcher-single" test "$(pgrep -u "$U" -fc 'forge-media watch')" -le 2
 check "sunshine-no-tray" asuser bash -c 'f=$(systemctl --user cat sunshine.service | grep -oE "/nix/store/[^\" ]*sunshine.conf" | head -1); grep -qx "system_tray=disabled" "$f"'
+
+# Status modules, clipboard and launcher styles
+check "status-installed" asuser bash -lc "command -v forge-status && command -v forge-clip"
+check "status-modules" bash -c "grep -q 'forge-status system' '$H/.config/waybar/config.jsonc' && grep -q 'forge-status sunshine' '$H/.config/waybar/config.jsonc'"
+check "system-json" asuser bash -lc "eww -c ~/.config/eww get system | jq -e 'has(\"cpu\") and has(\"gpu\")'"
+check "services-example-only" bash -c "f=\$(readlink -f '$H/.config/forge/services.example.toml'); grep -E '^[A-Za-z].*= *\"https://' \"\$f\" | grep -vq '\\.example\"' && exit 1; exit 0"
+check "dnd-module" grep -q 'forge-status dnd' "$H/.config/waybar/config.jsonc"
+check "launcher-not-pinned" bash -c "! grep -qx 'style = \"forge-launcher\"' '$H/.config/hyde/config.toml'"
+check "launcher-in-picker" test -s "$H/.local/share/hyde/rofi/themes/forge-launcher.rasi"
+check "styles-show-entry" bash -c "! grep -Pzo 'entry\s*\{[^}]*enabled:\s*false' '$H'/.local/share/hyde/rofi/themes/style_*.rasi | grep -q ."
