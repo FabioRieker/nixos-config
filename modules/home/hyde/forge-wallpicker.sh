@@ -15,7 +15,11 @@ theme="${XDG_CONFIG_HOME:-$HOME/.config}/rofi/themes/forge-wallgrid.rasi"
 exts='jpg|jpeg|png|webp|gif|bmp|mp4|webm|mkv|mov'
 mkdir -p "$cache"
 
-if pgrep -u "$USER" -x rofi >/dev/null; then
+# --warm: render every missing thumbnail and exit (run in the background
+# when the picker opens, so a category's grid is usually ready at once).
+if [ "${1:-}" = --warm ]; then
+  warm=1
+elif pgrep -u "$USER" -x rofi >/dev/null; then
   pkill -u "$USER" -x rofi
   exit 0
 fi
@@ -63,23 +67,27 @@ render() {
       src="$frame"
       ;;
   esac
+  local tmp="$out.$$.$RANDOM.png"
   magick "${src}[0]" -thumbnail 512x512^ -gravity center -extent 512x512 \
     \( -size 512x512 xc:none -fill white -draw "roundrectangle 0,0 511,511 40,40" \) \
-    -alpha set -compose DstIn -composite "$out.tmp.png" 2>/dev/null &&
-    mv -f "$out.tmp.png" "$out"
+    -alpha set -compose DstIn -composite "$tmp" 2>/dev/null &&
+    mv -f "$tmp" "$out"
+  rm -f "$tmp"
   [ -n "$frame" ] && rm -f "$frame"
   return 0
 }
 export -f render
 
 ensure_thumbs() {
+  local quiet=0
+  [ "${1:-}" = -q ] && quiet=1 && shift
   local f t todo=()
   for f in "$@"; do
     t="$(thumb_of "$f")"
     [ -s "$t" ] || todo+=("$f" "$t")
   done
   [ ${#todo[@]} -eq 0 ] && return 0
-  notify-send -a "Wallpapers" -t 1500 "Preparing previews" "${#todo[@]} new" 2>/dev/null
+  [ "$quiet" = 1 ] || notify-send -a "Wallpapers" -t 1500 "Preparing previews" "$((${#todo[@]} / 2)) new" 2>/dev/null
   printf '%s\0' "${todo[@]}" | xargs -0 -n 2 -P "$(nproc)" bash -c 'render "$1" "$2"' _
 }
 
@@ -100,6 +108,12 @@ rofi_grid() {
     -theme-str "listview { columns: $2; lines: $3; } element-icon { size: $4em; } ${5:-}"
 }
 
+if [ "${warm:-0}" = 1 ]; then
+  mapfile -t all < <(for c in $(categories); do files_of "$c"; done)
+  ensure_thumbs -q "${all[@]}"
+  exit 0
+fi
+
 # Step 1: categories, each with the thumbnail of its first wallpaper.
 mapfile -t cats < <(categories)
 [ ${#cats[@]} -gt 0 ] || { notify-send -a "Wallpapers" "No wallpapers in $root"; exit 1; }
@@ -112,6 +126,7 @@ for c in "${cats[@]}"; do
   labels+=("$c|${#fs[@]}")
 done
 ensure_thumbs "${reps[@]}"
+nice -n 15 "$0" --warm >/dev/null 2>&1 &
 
 cols=${#labels[@]}
 [ "$cols" -gt 6 ] && cols=6
