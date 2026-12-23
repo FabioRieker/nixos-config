@@ -1,6 +1,7 @@
 -- forge motion: short, decelerating animations that never bounce.
 --   windows    open 280 ms (scale from 88 % + fade), close 180 ms, move 250 ms
---   workspaces slide with a fade, 300 ms; the special workspace slides down
+--   workspaces slide with a fade, 320 ms; the special workspace (the drop-down
+--   terminal) slides down from the top
 --   menus, notifications, popovers, the power menu: fade + a slight scale
 --   borders: colour cross-fade and one sweep of the gradient on focus
 -- Nothing loops, so a fullscreen game draws no animation frames.
@@ -51,8 +52,8 @@ anim("fadePopupsOut", 1.2, "forge_in")
 anim("fadeDpms", 3.0, "forge_inout")
 anim("border", 3.0, "forge_soft")
 anim("borderangle", 6.0, "forge_inout", "once")
-anim("workspaces", 3.0, "forge_out", "slidefade 15%")
-anim("specialWorkspace", 2.8, "forge_out", "slidefadevert 20%")
+anim("workspaces", 3.2, "forge_out", "slidefade 20%")
+anim("specialWorkspace", 3.0, "forge_out", "slidevert")
 anim("zoomFactor", 3.0, "forge_out")
 anim("monitorAdded", 3.0, "forge_out")
 

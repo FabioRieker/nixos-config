@@ -98,7 +98,31 @@ check "status-installed" asuser bash -lc "command -v forge-status && command -v 
 check "status-modules" bash -c "grep -q 'forge-status system' '$H/.config/waybar/config.jsonc' && grep -q 'forge-status sunshine' '$H/.config/waybar/config.jsonc'"
 check "system-json" asuser bash -lc "eww -c ~/.config/eww get system | jq -e 'has(\"cpu\") and has(\"gpu\")'"
 check "services-example-only" bash -c "f=\$(readlink -f '$H/.config/forge/services.example.toml'); grep -E '^[A-Za-z].*= *\"https://' \"\$f\" | grep -vq '\\.example\"' && exit 1; exit 0"
-check "dnd-module" grep -q 'forge-status dnd' "$H/.config/waybar/config.jsonc"
 check "launcher-not-pinned" bash -c "! grep -qx 'style = \"forge-launcher\"' '$H/.config/hyde/config.toml'"
 check "launcher-in-picker" test -s "$H/.local/share/hyde/rofi/themes/forge-launcher.rasi"
 check "styles-show-entry" bash -c "! grep -Pzo 'entry\s*\{[^}]*enabled:\s*false' '$H'/.local/share/hyde/rofi/themes/style_*.rasi | grep -q ."
+
+# Notifications, control centre, game mode, dock, search, shots,
+# games, EQ, updates, batteries, app keys, drop-down terminal, motion
+check "swaync-running" asuser bash -c "pgrep -x swaync >/dev/null && ! pgrep -x dunst >/dev/null"
+check "swaync-forge-style" bash -c "grep -q forge-colors.css '$H/.config/swaync/user-style.css' && test -s '$H/.config/swaync/forge-colors.css'"
+check "notify-module" grep -q 'swaync-client -swb' "$H/.config/waybar/config.jsonc"
+check "cc-module" grep -q 'forge-pop toggle cc' "$H/.config/waybar/config.jsonc"
+check "cc-state" asuser bash -lc "forge-pop cc | jq -e 'has(\"dnd\") and has(\"game\") and has(\"night\")'"
+check "network-icon-only" bash -c "! jq -r '.network.format // empty' <(grep -v '^//' '$H/.config/waybar/config.jsonc') | grep -q bandwidth"
+check "one-bar" asuser bash -c "test \$(pgrep -cx .waybar-wrapped || pgrep -cx waybar) -le 1"
+check "gamemode-tool" asuser bash -lc "forge-gamemode status | grep -qx off"
+check "gamemode-hooks" grep -q 'forge-gamemode auto-on' /etc/gamemode.ini
+check "gamemode-watch" asuser bash -c "pgrep -f 'forge-gamemode watch' >/dev/null"
+check "dock-running" asuser bash -c "pgrep -x nwg-dock-hyprla >/dev/null"
+check "spotlight-bound" grep -rq 'forge-spotlight' "$H/.config/hypr/"
+check "shots-tools" asuser bash -lc "command -v forge-shot satty wf-recorder"
+check "games-tool" asuser bash -lc "command -v forge-games"
+check "eq-tool" asuser bash -lc "forge-eq get | grep -Eqx 'flat|music|movies|games'"
+check "updates-timer" asuser systemctl --user is-enabled forge-updates.timer
+check "upower" systemctl is-active upower.service
+check "raise-keys" grep -rq "open or focus" "$H/.config/hypr/"
+check "dropterm-rule" grep -rq 'forge-dropterm' "$H/.config/hypr/"
+check "awww-transitions" grep -q 'xtrans=wipe xangle=0' "$H/.local/lib/hyde/wallpaper.awww.sh"
+check "hyprlock-anim" grep -q 'animation = fadeIn, 1, 4, forgeOut' "$H/.local/share/hypr/hyprlock.conf"
+check "services-paused-field" grep -q 'paused_when_pc' "$H/.config/forge/services.example.toml"

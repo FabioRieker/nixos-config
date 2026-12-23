@@ -66,7 +66,7 @@ hyde.config.app.explorer = "hyde-shell app -- dolphin"
 
 -- Wallpaper changes: a short cross-fade at the monitor's refresh rate.
 hl.env("wallFramerate", "144")
-hl.env("wallTransDuration", "0.45")
+hl.env("wallTransDuration", "0.6")
 hl.env("WALLPAPER_AWWW_TRANSITION_DEFAULT", "fade")
 
 -- SUPER+H: an easier key for the keybinding list (SUPER+/ still works).
@@ -101,3 +101,96 @@ hl.layer_rule({ name = "forge_swaync_blur", match = { namespace = "^swaync-contr
 hl.bind("SUPER + N", hl.dsp.exec_cmd("swaync-client -t -sw"), {
 	description = "[Utilities] notification centre",
 })
+
+-- Keys. HyDE actions that had the keys below are moved, not lost:
+--   SUPER+ALT+1..0   move window silently -> SUPER+CTRL+1..0
+--   SUPER+G          toggle group         -> SUPER+CTRL+G
+--   SUPER+SHIFT+S    move to scratchpad   -> SUPER+CTRL+SHIFT+S
+--   SUPER+SHIFT+R    wallbash mode menu   -> SUPER+CTRL+SHIFT+R
+--   F12              volume up            -> SUPER+F12 (the media keys still work)
+for i = 1, 10 do
+	hl.bind("SUPER + CONTROL + " .. ((i == 10) and 0 or i), hl.dsp.window.move({ workspace = i, follow = false }), {
+		description = "[Workspaces|Move window (Don't follow)] move focused window to workspace " .. i,
+	})
+end
+hl.bind("SUPER + CONTROL + G", hl.dsp.group.toggle(), { description = "[Window Management] toggle group" })
+hl.bind("SUPER + CONTROL + SHIFT + S", hl.dsp.window.move({ workspace = "special" }), {
+	description = "[Workspaces|Navigation|Special workspace] move focused window to scratchpad",
+})
+hl.bind("SUPER + CONTROL + SHIFT + R", hl.dsp.exec_cmd(hyde.sh.menu.wallbash()), {
+	description = "[Theming and Wallpaper] wallbash mode selector",
+})
+hl.bind("SUPER + F12", hl.dsp.exec_cmd(hyde.sh.volumecontrol("-o", "i")), {
+	description = "[Hardware Controls|Audio] increase volume",
+	locked = true,
+	repeating = true,
+})
+
+-- SUPER+ALT+1..9: your apps. Focus the app's window if it has one (on any
+-- workspace), start it if not.
+local apps = {
+	{ "Zen", "^zen", "zen-beta" },
+	{ "kitty", "^kitty$", "kitty" },
+	{ "Dolphin", "dolphin", "dolphin" },
+	{ "IntelliJ IDEA", "jetbrains-idea", "gtk-launch intellij-idea" },
+	{ "Vesktop", "^vesktop$", "vesktop" },
+	{ "Steam", "^steam$", "steam" },
+	{ "OBS", "obs", "obs" },
+}
+for i, app in ipairs(apps) do
+	hl.bind("SUPER + ALT + " .. i, hl.dsp.exec_cmd("forge-raise '" .. app[2] .. "' " .. app[3]), {
+		description = "[Launcher|Apps] open or focus " .. app[1],
+	})
+end
+
+-- F12 (and HyDE's SUPER+ALT+T): the drop-down terminal. A fullscreen
+-- window keeps its F12 (Steam's screenshot key in games).
+hl.window_rule({
+	name = "forge_dropterm",
+	match = { class = "^forge-dropterm$" },
+	float = true,
+	size = "(monitor_w-24) (monitor_h*0.6)",
+	move = "12 50",
+	workspace = "special:dropterm silent",
+})
+hl.bind("F12", hl.dsp.exec_cmd("forge-dropterm"), { description = "[Launcher|Apps] drop-down terminal" })
+hl.bind("SUPER + ALT + T", hl.dsp.exec_cmd("forge-dropterm --force"), {
+	description = "[Launcher|Apps] drop-down terminal",
+})
+
+-- Search, games, screenshots and recording.
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("forge-spotlight"), {
+	description = "[Launcher|Rofi menus] search apps, files, sums and the web",
+})
+hl.bind("SUPER + G", hl.dsp.exec_cmd("forge-games"), { description = "[Launcher|Apps] game library" })
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("forge-shot area"), {
+	description = "[Utilities] screenshot an area and annotate it",
+})
+hl.bind("Print", hl.dsp.exec_cmd("forge-shot full"), { description = "[Utilities] screenshot the whole screen" })
+hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd("forge-shot record"), {
+	description = "[Utilities] start or stop screen recording",
+})
+
+-- Game mode: SUPER+F1, HyDE's SUPER+ALT+G, the control centre, or on its
+-- own when a game goes fullscreen (forge-gamemode watch).
+hl.bind("SUPER + F1", hl.dsp.exec_cmd("forge-gamemode toggle"), { description = "[Utilities] game mode" })
+hl.bind("SUPER + ALT + G", hl.dsp.exec_cmd("forge-gamemode toggle"), { description = "[Utilities] game mode" })
+
+-- Dock and the game-mode watcher start with the session.
+hl.on("hyprland.start", function()
+	hl.exec_cmd("forge-dock start")
+	hl.exec_cmd("forge-gamemode watch")
+end)
+
+-- Inactive windows dim slightly, so the focused one stands out.
+hl.config({ decoration = { dim_inactive = true, dim_strength = 0.08 } })
+
+-- Menus and panels move the same way (curves from forge-motion.lua): the
+-- launcher and search grow from the centre, the notification panel and its
+-- cards slide in from the right, the dock rises from the bottom.
+hl.layer_rule({ name = "forge_rofi_anim", match = { namespace = "^rofi$" }, animation = "popin 92%" })
+hl.layer_rule({ name = "forge_swaync_anim", match = { namespace = "^swaync-(control-center|notification-window)$" }, animation = "slide right" })
+hl.layer_rule({ name = "forge_dock_anim", match = { namespace = "^nwg-dock$" }, animation = "slide bottom" })
+
+-- After a config reload (a theme change) game mode stays lean.
+hl.exec_cmd("forge-gamemode reapply")

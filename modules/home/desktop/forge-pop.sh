@@ -19,12 +19,12 @@ e() { eww -c "$cfg" "$@"; }
 width_of() {
   case "$1" in
     sound) echo 380 ;; bluetooth) echo 360 ;; network) echo 340 ;; calendar) echo 330 ;;
-    system) echo 360 ;; servers) echo 340 ;; sunshine) echo 340 ;; *) echo 340 ;;
+    system) echo 360 ;; servers) echo 340 ;; sunshine) echo 340 ;; cc) echo 380 ;; updates) echo 340 ;; *) echo 340 ;;
   esac
 }
 
 # every popover window; the media pill (window "media") stays open
-POPOVERS="sound network bluetooth calendar system servers sunshine mediapop closer"
+POPOVERS="sound network bluetooth calendar system servers sunshine cc updates mediapop closer"
 close_popovers() { for w in $POPOVERS; do e close "$w" >/dev/null 2>&1; done; }
 
 close_all() {
@@ -48,6 +48,8 @@ toggle() {
   [ "$x" -lt "$EDGE" ] && x=$EDGE
   [ $((x + w)) -gt $((mw - EDGE)) ] && x=$((mw - EDGE - w))
   e update pop="$name" audio="$(audio)" bt="$(bt)" net="$(net)"
+  [ "$name" = cc ] && e update cc="$(cc)"
+  [ "$name" = updates ] && e update updates="$(forge-updates show)"
   [ "$name" = servers ] && [ -s "$HOME/.cache/forge/services.json" ] && e update servers="$(cat "$HOME/.cache/forge/services.json")"
   e open closer
   wx=$((x - SIDE)); [ "$wx" -lt 0 ] && wx=0
@@ -56,10 +58,11 @@ toggle() {
 }
 
 audio() {
-  local sink src
-  sink=$(pactl get-default-sink 2>/dev/null)
+  local sink src eq
+  sink=$(forge-eq real 2>/dev/null || pactl get-default-sink 2>/dev/null)
+  eq=$(forge-eq get 2>/dev/null || echo flat)
   src=$(pactl get-default-source 2>/dev/null)
-  jq -cn --arg sink "$sink" --arg src "$src" \
+  jq -cn --arg sink "$sink" --arg src "$src" --arg eq "$eq" \
     --argjson sinks "$(pactl -f json list sinks 2>/dev/null || echo '[]')" \
     --argjson srcs "$(pactl -f json list sources 2>/dev/null || echo '[]')" '
     def vol: ((.volume | to_entries | map(.value.value_percent | rtrimstr("%") | tonumber) | add) / ((.volume | length) | if . == 0 then 1 else . end) | floor);
@@ -71,7 +74,8 @@ audio() {
       mic: (if $m.volume then ($m | vol) else 0 end),
       micmuted: ($m.mute // false),
       hasmic: ($m.name != null),
-      sinks: [$sinks[] | {name, desc: .description, active: (.name == $sink)}]
+      sinks: [$sinks[] | select(.name != "forge_eq") | {name, desc: .description, active: (.name == $sink)}],
+      eq: $eq
     }'
 }
 
@@ -107,6 +111,23 @@ speed() {
   jq -cn --arg d "$(human "$drx")" --arg u "$(human "$dtx")" '{down: $d, up: $u}'
 }
 
+# quick settings for the control centre
+cc() {
+  local wifi wifihw dnd game night
+  wifihw=$(nmcli -t -f WIFI-HW radio 2>/dev/null)
+  wifi=$(nmcli -t -f WIFI radio 2>/dev/null)
+  dnd=$(swaync-client -D 2>/dev/null || echo false)
+  game=$(forge-gamemode status 2>/dev/null)
+  night=$(hyprctl hyprsunset temperature 2>/dev/null | tr -dc 0-9)
+  jq -cn --arg wh "$wifihw" --arg w "$wifi" --arg d "$dnd" --arg g "$game" --arg n "${night:-6500}" \
+    --argjson bt "$(bt)" --argjson ncount "$(swaync-client -c 2>/dev/null || echo 0)" '{
+      wifihw: ($wh != "missing" and $wh != ""), wifi: ($w == "enabled"),
+      bt: ($bt.powered // false), btavail: ($bt.available // false),
+      dnd: ($d == "true"), game: ($g == "on"), night: (($n | tonumber) < 5500),
+      notifications: $ncount
+    }'
+}
+
 refresh() { e update audio="$(audio)" bt="$(bt)" net="$(net)"; }
 
 case "${1:-}" in
@@ -116,6 +137,21 @@ case "${1:-}" in
   bt) bt ;;
   net) net ;;
   speed) speed ;;
+  cc) cc ;;
+  wifi) nmcli radio wifi "$([ "$(nmcli -t -f WIFI radio)" = enabled ] && echo off || echo on)"; e update cc="$(cc)" ;;
+  bt-toggle) bluetoothctl power "$([ "$(bt | jq -r .powered)" = true ] && echo off || echo on)" >/dev/null; e update cc="$(cc)" ;;
+  dnd) swaync-client -d >/dev/null; e update cc="$(cc)" ;;
+  game) forge-gamemode toggle; e update cc="$(cc)" ;;
+  night)
+    if [ "$(hyprctl hyprsunset temperature | tr -dc 0-9)" -lt 5500 ]; then
+      hyprctl hyprsunset identity >/dev/null
+    else
+      hyprctl hyprsunset temperature 4200 >/dev/null
+    fi
+    e update cc="$(cc)"
+    ;;
+  eq) forge-eq set "$2"; e update audio="$(audio)" ;;
+  notifications) close_all; swaync-client -op -sw >/dev/null ;;
   set-volume) pactl set-sink-volume @DEFAULT_SINK@ "$(printf '%.0f' "$2")%"; e update audio="$(audio)" ;;
   mute) pactl set-sink-mute @DEFAULT_SINK@ toggle; e update audio="$(audio)" ;;
   set-mic) pactl set-source-volume @DEFAULT_SOURCE@ "$(printf '%.0f' "$2")%"; e update audio="$(audio)" ;;

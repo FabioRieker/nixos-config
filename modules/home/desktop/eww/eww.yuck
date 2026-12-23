@@ -6,7 +6,7 @@
 (defvar pop "")
 ; refreshed while their popover is open; forge-pop also pushes them with
 ; `eww update` right before opening and after every action
-(defpoll audio :interval "1s" :run-while {pop == "sound"} :initial "{}" "forge-pop audio")
+(defpoll audio :interval "1s" :run-while {pop == "sound" || pop == "cc"} :initial "{}" "forge-pop audio")
 (defpoll bt :interval "2s" :run-while {pop == "bluetooth"} :initial "{}" "forge-pop bt")
 (defpoll net :interval "3s" :run-while {pop == "network"} :initial "{}" "forge-pop net")
 (defpoll netspeed :interval "2s" :run-while {pop == "network"} :initial "{}" "forge-pop speed")
@@ -46,7 +46,18 @@
             (label :xalign 0 :hexpand true :limit-width 34 :text {s.desc})
             (label :class "check" :visible {s.active} :text "󰄬")))))
     (box :class "sep")
+    (eqpresets)
+    (box :class "sep")
     (footer :text "Sound Settings..." :cmd "pavucontrol")))
+
+; equaliser presets for the current output (forge-eq)
+(defwidget eqpresets []
+  (box :orientation "v" :space-evenly false :spacing 6
+    (section :title "Equaliser")
+    (box :class "chips" :spacing 6
+      (for p in '[["flat","Flat"],["music","Music"],["movies","Movies"],["games","Games"]]'
+        (button :class "chip ${(audio.eq ?: 'flat') == p[0] ? 'active' : ''}" :onclick "forge-pop eq ${p[0]}"
+          (label :text {p[1]}))))))
 
 ; ---------------------------------------------------------------- network
 (defwidget network []
@@ -247,3 +258,80 @@
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
   :geometry (geometry :x 0 :y 0 :width "408px" :anchor "top left")
   (sunshinepop))
+
+; ---------------------------------------------------------------- control centre
+; One popover from the bar's control-centre icon: quick toggles, sound,
+; now playing, device batteries and the session actions.
+(defvar cc "{}")
+(defvar batteries "[]")
+(defvar updates "{}")
+(defpoll ccpoll :interval "3s" :run-while {pop == "cc"} :initial "" "forge-pop cc >/dev/null; true")
+
+(defwidget tile [icon label on cmd]
+  (button :class "tile ${on ? 'on' : ''}" :onclick cmd
+    (box :orientation "v" :space-evenly false :spacing 4
+      (label :class "tile-icon" :text icon)
+      (label :class "tile-label" :text label))))
+
+(defwidget ccpop []
+  (box :class "pop cc" :orientation "v" :space-evenly false :spacing 12
+    (box :class "tiles" :spacing 8 :space-evenly true
+      (tile :icon {cc.wifi ? "󰖩" : "󰖪"} :label "Wi-Fi" :on {cc.wifi ?: false} :cmd "forge-pop wifi")
+      (tile :icon {cc.bt ? "󰂯" : "󰂲"} :label "Bluetooth" :on {cc.bt ?: false} :cmd "forge-pop bt-toggle")
+      (tile :icon {cc.dnd ? "󰂛" : "󰂚"} :label "Focus" :on {cc.dnd ?: false} :cmd "forge-pop dnd"))
+    (box :class "tiles" :spacing 8 :space-evenly true
+      (tile :icon "󰊗" :label "Game mode" :on {cc.game ?: false} :cmd "forge-pop game")
+      (tile :icon "󰖔" :label "Night light" :on {cc.night ?: false} :cmd "forge-pop night")
+      (tile :icon "󰽿" :label {(cc.notifications ?: 0) > 0 ? "${cc.notifications} new" : "Notifications"} :on false :cmd "forge-pop notifications"))
+    (box :class "card" :orientation "v" :space-evenly false :spacing 8
+      (box :class "row" :space-evenly false :spacing 12
+        (button :class "round ${audio.muted ? 'off' : 'on'}" :onclick "forge-pop mute" (label :text "󰕾"))
+        (scale :class "slider" :hexpand true :min 0 :max 101 :value {audio.vol ?: 0} :onchange "forge-pop set-volume {}"))
+      (box :visible {audio.hasmic ?: false} :class "row" :space-evenly false :spacing 12
+        (button :class "round ${audio.micmuted ? 'off' : 'on'}" :onclick "forge-pop mic-mute" (label :text "󰍬"))
+        (scale :class "slider" :hexpand true :min 0 :max 101 :value {audio.mic ?: 0} :onchange "forge-pop set-mic {}"))
+      (box :class "ccline" :space-evenly false
+        (label :class "dim" :xalign 0 :hexpand true :limit-width 30
+          :text {arraylength(jq(audio.sinks ?: [], "[.[] | select(.active)]")) > 0 ? jq(audio.sinks, "[.[] | select(.active)][0].desc") : ""})
+        (button :class "link" :onclick "forge-pop toggle sound" (label :text "Output and EQ"))))
+    (box :visible {(media.status ?: "") != ""} :class "card media-card" :space-evenly false :spacing 12
+      (image :class "cc-cover" :path {media.cover ?: ""} :image-width 52 :image-height 52)
+      (box :orientation "v" :space-evenly false :hexpand true :valign "center"
+        (label :class "strong" :xalign 0 :limit-width 24 :text {media.title ?: ""})
+        (label :class "dim" :xalign 0 :limit-width 26 :text {media.artist ?: ""}))
+      (transport :size "small"))
+    (box :visible {arraylength(batteries) > 0} :class "card" :orientation "v" :space-evenly false :spacing 6
+      (for b in batteries
+        (box :space-evenly false :spacing 10
+          (label :class "icon" :text "󰋋")
+          (label :xalign 0 :hexpand true :limit-width 28 :text {b.name})
+          (label :class "${b.level < 20 ? 'low' : 'dim'}" :text "${b.level}%"))))
+    (box :class "actions" :spacing 8 :space-evenly true
+      (button :class "action" :onclick "forge-pop launch forge-shot area" :tooltip "Screenshot" (label :text "󰄀"))
+      (button :class "action" :onclick "forge-pop launch forge-shot record" :tooltip "Record the screen" (label :text "󰑊"))
+      (button :class "action" :onclick "forge-pop launch loginctl lock-session" :tooltip "Lock" (label :text "󰌾"))
+      (button :class "action" :onclick "forge-pop launch hyde-shell logoutlaunch" :tooltip "Power" (label :text "󰐥")))))
+
+(defwidget updatespop []
+  (box :class "pop" :orientation "v" :space-evenly false :spacing 10
+    (box :class "head" :space-evenly false
+      (label :class "title" :xalign 0 :hexpand true :text "Updates")
+      (label :class "value" :text "${updates.count ?: 0} newer"))
+    (box :orientation "v" :space-evenly false :spacing 2
+      (for u in {updates.list ?: []}
+        (box :class "item" :space-evenly false :spacing 10
+          (label :class "icon" :text "󰚰")
+          (label :xalign 0 :hexpand true :text {u.name})
+          (label :class "dim" :text "${u.from} → ${u.to}"))))
+    (box :class "sep")
+    (footer :text "Update now..." :cmd "kitty --hold -e zsh -ic update")))
+
+(defwindow cc
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "448px" :anchor "top left")
+  (ccpop))
+
+(defwindow updates
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "408px" :anchor "top left")
+  (updatespop))

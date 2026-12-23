@@ -124,7 +124,7 @@ stdenvNoCC.mkDerivation {
     # waybar and rofi palettes, forge-contrast clamps the panel lightness and
     # lifts the text to WCAG contrast (modules/home/desktop/forge-contrast.py).
     substituteInPlace Configs/.local/share/wallbash/theme/waybar.dcol \
-      --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.config/waybar/theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" "$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; '
+      --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.config/waybar/theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" "$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; forge-dock restart >/dev/null 2>&1; '
     substituteInPlace Configs/.local/share/wallbash/theme/rofi.dcol \
       --replace-fail '$HOME/.config/rofi/theme.rasi' '$HOME/.config/rofi/theme.rasi|forge-contrast "$HOME/.config/rofi/theme.rasi"'
 
@@ -132,6 +132,35 @@ stdenvNoCC.mkDerivation {
     # (forge-desktop.lua starts it; the files are ../desktop/swaync).
     cp ${../desktop/swaync/config.json} Configs/.config/swaync/config.json
     cp ${../desktop/swaync/user-style.css} Configs/.config/swaync/user-style.css
+
+    # Wallpaper transitions: the picker grows the new wallpaper from the
+    # centre, next/previous (SUPER+ALT+Right/Left) wipe in from that side. Upstream
+    # overwrote the next/previous choice with the default; the curve is our
+    # decelerating one instead of an overshoot.
+    substituteInPlace Configs/.local/lib/hyde/wallpaper.awww.sh \
+      --replace-fail 'xtrans=$WALLPAPER_AWWW_TRANSITION_DEFAULT
+[ -z "$xtrans" ] && xtrans="grow"' 'case "$WALLPAPER_SET_FLAG" in
+    n) xtrans=wipe xangle=0 ;;
+    p) xtrans=wipe xangle=180 ;;
+    *) xtrans="''${WALLPAPER_AWWW_TRANSITION_DEFAULT:-grow}" xangle=0 xpos=center ;;
+esac' \
+      --replace-fail '--transition-bezier .43,1.19,1,.4' '--transition-bezier .22,1,.36,1 --transition-angle "''${xangle:-0}"' \
+      --replace-fail '--transition-pos "$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")"' '--transition-pos "''${xpos:-$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")}"'
+
+    # Lock screen: fades in and out, the password field animates.
+    cat >>Configs/.local/share/hypr/hyprlock.conf <<'HYPRLOCK'
+
+animations {
+    enabled = true
+    bezier = forgeOut, 0.22, 1, 0.36, 1
+    animation = fadeIn, 1, 4, forgeOut
+    animation = fadeOut, 1, 3, forgeOut
+    animation = inputFieldDots, 1, 2, forgeOut
+    animation = inputFieldFade, 1, 3, forgeOut
+    animation = inputFieldWidth, 1, 3, forgeOut
+    animation = inputFieldColors, 1, 3, forgeOut
+}
+HYPRLOCK
 
     # udiskie still mounts drives and notifies, but draws no coloured tray icon.
     substituteInPlace Configs/.local/share/hypr/lua/variables.lua \

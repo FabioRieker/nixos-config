@@ -353,7 +353,7 @@ let
   '';
   # The bar's popovers (sound, network, Bluetooth, calendar); see desktop/eww.
   forgePop = pkgs.writeShellScriptBin "forge-pop" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils gnugrep gawk jq pulseaudio bluez networkmanager util-linux iproute2 eww ])}:$PATH"
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils gnugrep gawk jq pulseaudio bluez networkmanager util-linux iproute2 eww swaynotificationcenter ])}:$PATH"
     ${builtins.readFile ./desktop/forge-pop.sh}
   '';
   # The bar's mini-player (MPRIS); see desktop/forge-media.sh.
@@ -363,7 +363,7 @@ let
   '';
   # The bar's status modules and their popovers; see desktop/forge-status.sh.
   forgeStatus = pkgs.writeShellScriptBin "forge-status" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils gawk gnugrep jq curl procps findutils iproute2 eww python3 ])}:$PATH"
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils gawk gnugrep jq curl procps findutils iproute2 eww python3 upower headsetcontrol ])}:$PATH"
     ${builtins.readFile ./desktop/forge-status.sh}
   '';
 
@@ -372,6 +372,27 @@ let
     PATH="${lib.makeBinPath (with pkgs; [ coreutils procps cliphist wl-clipboard imagemagick libnotify ])}:$PATH"
     ${builtins.readFile ./desktop/forge-clip.sh}
   '';
+
+  # The rest of the desktop's small tools (desktop/*.sh); each one says what
+  # it does at the top.
+  forgeTool =
+    name: deps:
+    pkgs.writeShellScriptBin name ''
+      PATH="${lib.makeBinPath deps}:$PATH"
+      ${builtins.readFile (./desktop + "/${name}.sh")}
+    '';
+  forgeUpdates = forgeTool "forge-updates" (with pkgs; [ git jq coreutils gawk procps ]);
+  forgeTools = with pkgs; [
+    (forgeTool "forge-raise" [ jq ])
+    (forgeTool "forge-dropterm" [ jq coreutils ])
+    (forgeTool "forge-shot" [ grim slurp satty wl-clipboard wf-recorder ffmpeg libnotify xdg-user-dirs procps coreutils ])
+    (forgeTool "forge-gamemode" [ jq socat util-linux procps swaynotificationcenter eww ])
+    (forgeTool "forge-spotlight" [ fd gawk gnused findutils coreutils jq libqalculate wl-clipboard gtk3 xdg-utils ])
+    (forgeTool "forge-games" [ gnugrep findutils jq curl imagemagick libnotify procps xdg-utils ])
+    (forgeTool "forge-eq" [ pulseaudio pipewire systemd coreutils gnugrep ])
+    forgeUpdates
+    (forgeTool "forge-dock" [ nwg-dock-hyprland procps coreutils ])
+  ];
 in
 {
   home.packages = runtimePackages ++ [
@@ -388,6 +409,9 @@ in
     forgeMedia
     forgeStatus
     forgeClip
+  ]
+  ++ forgeTools
+  ++ [
     pkgs.eww
   ];
 
@@ -421,6 +445,29 @@ in
   # applets would only add coloured tray icons. Both still run on demand.
   xdg.configFile."autostart/nm-applet.desktop".text = "[Desktop Entry]\nType=Application\nName=nm-applet\nHidden=true\n";
   xdg.configFile."autostart/blueman.desktop".text = "[Desktop Entry]\nType=Application\nName=blueman\nHidden=true\n";
+
+  # Notifications look (copied into swaync's folder by hyde/package.nix) and
+  # the dock's.
+  xdg.configFile."nwg-dock-hyprland/style.css".source = ./desktop/dock/style.css;
+
+  # Nightly look for newer flake inputs (forge-updates); the bar shows an
+  # icon only when there are some.
+  systemd.user.services.forge-updates = {
+    Unit.Description = "Look for newer flake inputs";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${forgeUpdates}/bin/forge-updates check";
+    };
+  };
+  systemd.user.timers.forge-updates = {
+    Unit.Description = "Look for newer flake inputs every night";
+    Timer = {
+      OnCalendar = "*-*-* 03:30:00";
+      Persistent = true;
+      RandomizedDelaySec = "20m";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
 
   # Default bar: floating pills, workspace dots, the window title as a
   # centred notch (listed with HyDE's own layouts, so it stays switchable).

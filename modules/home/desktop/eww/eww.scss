@@ -335,3 +335,99 @@ window,
   min-width: 96px;
   font-feature-settings: "tnum";
 }
+
+// ---------------------------------------------------------------- control centre
+.tile {
+  min-height: 68px;
+  border-radius: 16px;
+  background-color: rgba($fg, 0.07);
+  transition: background-color 160ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.tile:hover {
+  background-color: rgba($fg, 0.13);
+}
+
+.tile.on {
+  background-color: $accent;
+}
+
+.tile.on label {
+  color: $accent-fg;
+}
+
+.tile-icon {
+  font-family: "Symbols Nerd Font Mono";
+  font-size: 20px;
+}
+
+.tile-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.card {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background-color: rgba($fg, 0.05);
+}
+
+.cc-cover {
+  border-radius: 10px;
+}
+
+.link {
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  background-color: rgba($fg, 0.08);
+}
+
+.link:hover {
+  background-color: rgba($fg, 0.16);
+}
+
+.low {
+  color: #ef7a7a;
+  font-weight: 700;
+}
+
+.actions .action {
+  min-height: 40px;
+  border-radius: 14px;
+  background-color: rgba($fg, 0.07);
+  transition: background-color 160ms ease-out;
+}
+
+.actions .action:hover {
+  background-color: $accent;
+}
+
+.actions .action label {
+  font-family: "Symbols Nerd Font Mono";
+  font-size: 18px;
+}
+
+.actions .action:hover label {
+  color: $accent-fg;
+}
+
+.chips .chip {
+  padding: 5px 0;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: rgba($fg, 0.07);
+}
+
+.chips .chip:hover {
+  background-color: rgba($fg, 0.14);
+}
+
+.chips .chip.active {
+  background-color: $accent;
+}
+
+.chips .chip.active label {
+  color: $accent-fg;
+}

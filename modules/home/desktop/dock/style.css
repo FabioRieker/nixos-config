@@ -1,0 +1,55 @@
+/* forge dock: a floating glass shelf in the bar's colours (forge-colors.css
+ * is written by forge-contrast on every wallpaper change). */
+@import url("../swaync/forge-colors.css");
+
+window {
+  background: transparent;
+}
+
+#box {
+  background-color: alpha(@forge-bg, 0.82);
+  border: 1px solid alpha(@forge-fg, 0.12);
+  border-radius: 22px;
+  padding: 6px 10px;
+  box-shadow: 0 8px 18px -8px alpha(black, 0.5);
+  margin: 0 20px 14px 20px;
+}
+
+button,
+image {
+  background: none;
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+button {
+  padding: 4px 6px;
+  margin: 0 2px;
+  border-radius: 14px;
+  color: @forge-fg;
+  transition: background-color 180ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* hover: the icon lifts and grows a little */
+button image {
+  -gtk-icon-transform: scale(1);
+  transition: -gtk-icon-transform 180ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+button:hover {
+  background-color: alpha(@forge-fg, 0.10);
+}
+
+button:hover image {
+  -gtk-icon-transform: scale(1.16) translateY(-3px);
+}
+
+/* running apps: a small dot under the icon */
+#active {
+  border-bottom: 3px solid @forge-accent;
+}
+
+button label {
+  color: @forge-fg;
+}

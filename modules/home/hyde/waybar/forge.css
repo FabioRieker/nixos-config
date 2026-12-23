@@ -35,6 +35,7 @@ tooltip label {
 #window,
 #tray,
 #custom-forge-rec,
+#custom-forge-game,
 #custom-forge-system,
 #forge-tools,
 #forge-status,
@@ -187,7 +188,10 @@ window#waybar.empty #window {
 
 #custom-forge-servers,
 #custom-forge-sunshine,
-#custom-forge-dnd,
+#custom-forge-updates,
+#custom-forge-batteries,
+#custom-forge-notify,
+#custom-forge-cc,
 #custom-forge-clip {
     padding: 0 8px;
     color: @main-fg;
@@ -195,7 +199,9 @@ window#waybar.empty #window {
 
 #custom-forge-servers:hover,
 #custom-forge-sunshine:hover,
-#custom-forge-dnd:hover,
+#custom-forge-notify:hover,
+#custom-forge-cc:hover,
+#custom-forge-updates:hover,
 #custom-forge-clip:hover,
 #custom-forge-system:hover {
     color: @wb-act-bg;
@@ -209,7 +215,16 @@ window#waybar.empty #window {
 #custom-forge-sunshine.idle { color: alpha(@main-fg, 0.5); }
 #custom-forge-sunshine.streaming { color: @wb-act-bg; }
 
-#custom-forge-dnd.paused { color: @wb-act-bg; }
+/* notifications: accent when some wait, dimmed bell-off in do not disturb */
+#custom-forge-notify.notification,
+#custom-forge-notify.dnd-notification { color: @wb-act-bg; }
+#custom-forge-notify.dnd-none { color: alpha(@main-fg, 0.5); }
+#custom-forge-updates.available { color: @wb-act-bg; }
+#custom-forge-batteries.low { color: #ef7a7a; }
+
+#custom-forge-game {
+    color: @wb-act-bg;
+}
 
 #custom-forge-system {
     font-feature-settings: "tnum";

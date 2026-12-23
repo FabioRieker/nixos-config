@@ -47,6 +47,12 @@ in
           softrealtime = "auto";
           inhibit_screensaver = 1;
         };
+        # A game started through gamemode turns the desktop's game mode on
+        # and off with it (forge-gamemode; a manual "on" is never undone).
+        custom = {
+          start = "/etc/profiles/per-user/${user}/bin/forge-gamemode auto-on";
+          end = "/etc/profiles/per-user/${user}/bin/forge-gamemode auto-off";
+        };
         # GPU tweaks are left off: on NVIDIA they need nvidia-settings on X11,
         # and the GPU index is ambiguous while a virtual display is also attached.
         # CPU governor changes are a no-op in a guest (no cpufreq driver).

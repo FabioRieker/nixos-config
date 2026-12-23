@@ -8,7 +8,8 @@
 // custom/forge-media only reserves room: the mini-player drawn there is an
 // eww layer (forge-media), shown while a player is playing or paused.
 // Right side: recording (only while OBS records), system load, your
-// servers / streaming / do-not-disturb / clipboard, network+sound, clock.
+// servers / streaming / updates / low batteries / clipboard / notifications,
+// network+sound+control centre, clock.
 {
   "layer": "top",
   "output": [
@@ -37,6 +38,7 @@
   "modules-right": [
     "tray",
     "custom/forge-rec",
+    "custom/forge-game",
     "custom/forge-system",
     "group/forge-tools",
     "group/forge-status",
@@ -76,7 +78,8 @@
       "network",
       "bluetooth",
       "pulseaudio",
-      "pulseaudio#microphone"
+      "pulseaudio#microphone",
+      "custom/forge-cc"
     ]
   },
   "network": {
@@ -159,8 +162,10 @@
     "modules": [
       "custom/forge-servers",
       "custom/forge-sunshine",
-      "custom/forge-dnd",
-      "custom/forge-clip"
+      "custom/forge-updates",
+      "custom/forge-batteries",
+      "custom/forge-clip",
+      "custom/forge-notify"
     ]
   },
   "custom/forge-rec": {
@@ -195,18 +200,57 @@
     "tooltip": false,
     "on-click": "forge-pop toggle sunshine"
   },
-  "custom/forge-dnd": {
-    "exec": "forge-status dnd",
-    "return-type": "json",
-    "format": "{}",
-    "restart-interval": 10,
-    "tooltip": false,
-    "on-click": "dunstctl set-paused toggle; pkill -USR1 -f 'forge-status dnd'",
-    "on-click-right": "dunstctl history-pop"
-  },
   "custom/forge-clip": {
     "format": "<span font_family='Symbols Nerd Font Mono'>󰅌</span>",
     "tooltip": false,
     "on-click": "forge-clip"
+  },
+  "custom/forge-updates": {
+    "exec": "forge-status updates",
+    "return-type": "json",
+    "format": "{}",
+    "restart-interval": 10,
+    "tooltip": true,
+    "on-click": "forge-pop toggle updates"
+  },
+  "custom/forge-batteries": {
+    "exec": "forge-status batteries",
+    "return-type": "json",
+    "format": "{}",
+    "restart-interval": 10,
+    "tooltip": true,
+    "on-click": "forge-pop toggle cc"
+  },
+  "custom/forge-game": {
+    "exec": "forge-status game",
+    "return-type": "json",
+    "format": "{}",
+    "restart-interval": 10,
+    "tooltip": true,
+    "on-click": "forge-gamemode off"
+  },
+  "custom/forge-notify": {
+    "exec": "swaync-client -swb",
+    "return-type": "json",
+    "format": "{icon}",
+    "tooltip": false,
+    "format-icons": {
+      "notification": "<span font_family='Symbols Nerd Font Mono'>󱅫</span>",
+      "none": "<span font_family='Symbols Nerd Font Mono'>󰂚</span>",
+      "dnd-notification": "<span font_family='Symbols Nerd Font Mono'>󰂛</span>",
+      "dnd-none": "<span font_family='Symbols Nerd Font Mono'>󰂛</span>",
+      "inhibited-notification": "<span font_family='Symbols Nerd Font Mono'>󱅫</span>",
+      "inhibited-none": "<span font_family='Symbols Nerd Font Mono'>󰂚</span>",
+      "dnd-inhibited-notification": "<span font_family='Symbols Nerd Font Mono'>󰂛</span>",
+      "dnd-inhibited-none": "<span font_family='Symbols Nerd Font Mono'>󰂛</span>"
+    },
+    "on-click": "swaync-client -t -sw",
+    "on-click-right": "swaync-client -d -sw",
+    "escape": true
+  },
+  "custom/forge-cc": {
+    "format": "<span font_family='Symbols Nerd Font Mono'>󰒓</span>",
+    "tooltip": false,
+    "on-click": "forge-pop toggle cc"
   }
 }

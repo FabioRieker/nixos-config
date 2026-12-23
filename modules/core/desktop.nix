@@ -90,6 +90,10 @@
   services.gvfs.enable = true; # trash, mounts and network places in Dolphin
   services.udisks2.enable = true; # removable media for udiskie
   services.tumbler.enable = true; # thumbnails for GTK file choosers
+  # Device batteries in the control centre: Bluetooth devices through upower,
+  # USB headsets through headsetcontrol's udev rules.
+  services.upower.enable = true;
+  services.udev.packages = [ pkgs.headsetcontrol ];
 
   environment.sessionVariables.NIXOS_OZONE_WL = "1"; # Electron/Chromium on Wayland
 
