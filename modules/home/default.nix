@@ -8,6 +8,7 @@
     ./neovim.nix
     ./webapps.nix
     ./extra-apps.nix
+    ./theming.nix
   ];
 
   home.username = user;

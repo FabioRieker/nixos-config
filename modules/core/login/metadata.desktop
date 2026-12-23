@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=Forge
+Description=Lock-screen style login with the desktop wallpaper
+Type=sddm-theme
+Version=1.0
+ConfigFile=theme.conf
+MainScript=Main.qml
+Theme-Id=forge
+Theme-API=2.0
+QtVersion=6
