@@ -77,6 +77,22 @@ in
     ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x03*", RUN{builtin}+="kmod load nvidia nvidia_modeset nvidia_drm nvidia_uvm"
   '';
 
+  # Early KMS for the boot splash: the display modules go into the initrd and
+  # the same udev match loads them there, so Plymouth draws on the NVIDIA card
+  # from the start instead of on the firmware framebuffer that nvidia-drm
+  # later replaces. Without the card nothing matches and nothing is loaded.
+  # nvidia-drm.modeset/fbdev come from hardware.nvidia.modesetting (modprobe
+  # options, which the initrd also carries).
+  boot.initrd.availableKernelModules = [
+    "nvidia"
+    "nvidia_modeset"
+    "nvidia_drm"
+    "nvidia_uvm" # soft dependency of nvidia, loaded with it
+  ];
+  boot.initrd.services.udev.rules = ''
+    ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x03*", RUN{builtin}+="kmod load nvidia nvidia_modeset nvidia_drm"
+  '';
+
   systemd.services.hyprland-gpu-env = {
     description = "Pick Hyprland GPU environment for the attached graphics card";
     wantedBy = [ "multi-user.target" ];
