@@ -64,9 +64,10 @@ hl.config({
 -- may point directories at an IDE.
 hyde.config.app.explorer = "hyde-shell app -- dolphin"
 
--- Wallpaper changes: a short cross-fade at the monitor's refresh rate.
-hl.env("wallFramerate", "144")
-hl.env("wallTransDuration", "0.6")
+-- Wallpaper changes: a short cross-fade at a steady 60 fps (awww draws on
+-- the CPU; 144 at 3440x1440 dropped frames and looked choppy).
+hl.env("wallFramerate", "60")
+hl.env("wallTransDuration", "0.8")
 hl.env("WALLPAPER_AWWW_TRANSITION_DEFAULT", "fade")
 
 -- SUPER+H: an easier key for the keybinding list (SUPER+/ still works).

@@ -80,14 +80,18 @@ stdenvNoCC.mkDerivation {
 
     # Show a new wallpaper first and build its colour scheme while it fades
     # in, instead of leaving the old one on screen until every themed app
-    # has been regenerated (about a second).
+    # has been regenerated (about a second). The colours start when about
+    # three quarters of the transition has played, at low priority, so the
+    # recolouring (image analysis, bar, menus, icons) does not take the CPU
+    # the transition needs; they land as the new picture settles.
     substituteInPlace Configs/.local/lib/hyde/wallpaper/core.sh \
       --replace-fail '        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then' \
                      '        if [ -n "$wallpaper_backend" ] && [ -x "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" ]; then
             "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "''${wallList[setIndex]}" &
             early_backend_pid=$!
+            sleep "$(awk -v d="''${wallTransDuration:-0.6}" 'BEGIN { print d * 0.75 }')"
         fi
-        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'
+        if ! nice -n 15 "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'
     substituteInPlace Configs/.local/lib/hyde/wallpaper.sh \
       --replace-fail '        "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?' \
                      '        if [ -n "''${early_backend_pid:-}" ]; then
