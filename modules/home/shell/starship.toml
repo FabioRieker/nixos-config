@@ -1,0 +1,125 @@
+# Starship prompt -- managed by the NixOS configuration.
+#
+#   ~/nixos-config  main +2 !1 ?3   nix-shell              took 4s
+#   ❯
+#
+# Colours are ANSI names, so the prompt follows the terminal palette that
+# HyDE's wallbash rewrites on every theme or wallpaper change. Only the
+# modules named in `format` are evaluated, which keeps every prompt fast.
+
+"$schema" = "https://starship.rs/config-schema.json"
+
+add_newline = true
+command_timeout = 300
+scan_timeout = 10
+
+format = """
+$username$hostname$directory$git_branch$git_state$git_status\
+$nix_shell$python$nodejs$rust$golang\
+$fill$cmd_duration$jobs
+$status$character"""
+
+[fill]
+symbol = " "
+
+# user@host only over SSH, so a remote shell is never mistaken for this one.
+[username]
+format = "[$user]($style)"
+style_user = "bold yellow"
+style_root = "bold red"
+
+[hostname]
+ssh_only = true
+format = "[@$hostname]($style) [in](bright-black) "
+style = "bold yellow"
+
+[directory]
+format = "[$path]($style)[$read_only]($read_only_style) "
+style = "bold blue"
+read_only = " \U000F033E"
+read_only_style = "red"
+truncation_length = 4
+truncate_to_repo = false
+truncation_symbol = "…/"
+home_symbol = "~"
+
+[git_branch]
+format = "[$symbol$branch(:$remote_branch)]($style) "
+symbol = "\ue0a0 "
+style = "bold magenta"
+
+[git_state]
+format = "[$state( $progress_current/$progress_total)]($style) "
+style = "bold yellow"
+
+[git_status]
+format = "([$all_status$ahead_behind]($style) )"
+style = "yellow"
+conflicted = "=$count "
+ahead = "⇡$count "
+behind = "⇣$count "
+diverged = "⇡$ahead_count⇣$behind_count "
+untracked = "?$count "
+stashed = "*$count "
+modified = "!$count "
+staged = "+$count "
+renamed = "»$count "
+deleted = "-$count "
+
+[nix_shell]
+format = "[$symbol$state( $name)]($style) "
+symbol = "\uf313 "
+style = "bold cyan"
+impure_msg = "nix"
+pure_msg = "nix pure"
+unknown_msg = "nix"
+heuristic = true
+
+[python]
+format = "[$symbol$version( $virtualenv)]($style) "
+symbol = "\ue73c "
+style = "green"
+detect_extensions = []
+detect_files = ["pyproject.toml", "requirements.txt", "setup.py", ".python-version"]
+
+[nodejs]
+format = "[$symbol$version]($style) "
+symbol = "\ue718 "
+style = "green"
+detect_extensions = []
+
+[rust]
+format = "[$symbol$version]($style) "
+symbol = "\ue7a8 "
+style = "red"
+
+[golang]
+format = "[$symbol$version]($style) "
+symbol = "\ue627 "
+style = "cyan"
+
+[cmd_duration]
+format = "[took $duration]($style)"
+style = "bright-black"
+min_time = 2000
+show_milliseconds = false
+
+[jobs]
+format = " [$symbol$number]($style)"
+symbol = "jobs "
+style = "bright-black"
+number_threshold = 1
+
+[status]
+disabled = false
+format = "[$status]($style) "
+style = "bold red"
+map_symbol = false
+pipestatus = false
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+vimcmd_symbol = "[❮](bold green)"
+vimcmd_visual_symbol = "[❮](bold yellow)"
+vimcmd_replace_symbol = "[❮](bold magenta)"
