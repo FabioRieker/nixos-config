@@ -180,14 +180,14 @@
       (label :class "icon" :text icon)
       (label :xalign 0 :hexpand true :text label)
       (label :class "dim" :text text))
-    (graph :class "graph" :value {value ?: 0} :min 0 :max 100 :time-range "180s" :thickness 2
-      :line-style "round" :height 34 :dynamic false)))
+    (graph :class "graph" :hexpand true :value {value ?: 0} :min 0 :max 100 :time-range "120s" :thickness 2
+      :line-style "round" :height 30 :dynamic false)))
 
 (defwidget systempop []
   (box :class "pop" :orientation "v" :space-evenly false :spacing 10
     (box :class "head" :space-evenly false
       (label :class "title" :xalign 0 :hexpand true :text "System")
-      (label :class "value" :text "last 3 minutes"))
+      (label :class "value" :text "live, while open"))
     (meter :icon "󰻠" :label "CPU" :value {system.cpu} :text "${system.cpu ?: 0}%")
     (meter :icon "󰍛" :label "Memory" :value {system.mem} :text {system.memtxt ?: ""})
     (meter :icon "󰢮" :label "GPU" :value {system.gpu} :text "${system.gpu ?: 0}%")
