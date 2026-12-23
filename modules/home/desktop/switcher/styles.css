@@ -1,0 +1,51 @@
+/* ALT+TAB and overview in the desktop's colours (forge-colors follows the wallpaper) */
+@import url("file://HOME/.config/swaync/forge-colors.css");
+
+:root {
+  --border-radius: 16px;
+  --border-size: 2px;
+  --window-padding: 10px;
+}
+
+.monitor {
+  background: alpha(@forge-bg, 0.86);
+  border: 1px solid alpha(@forge-fg, 0.14);
+  border-radius: 22px;
+  box-shadow: 0 10px 28px -8px alpha(black, 0.55);
+  padding: 14px;
+}
+
+.workspace {
+  background: alpha(@forge-fg, 0.04);
+  border: 1px solid alpha(@forge-fg, 0.10);
+  border-radius: 16px;
+  color: @forge-fg;
+  font-size: 1.1rem;
+}
+
+.workspace.active {
+  border: 2px solid @forge-accent;
+}
+
+.client {
+  background: alpha(@forge-fg, 0.06);
+  border: 1px solid alpha(@forge-fg, 0.10);
+  border-radius: 14px;
+  color: @forge-fg;
+  font-size: 0.95rem;
+  transition: all 160ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.client:hover {
+  background: alpha(@forge-fg, 0.12);
+}
+
+.client.active {
+  background: alpha(@forge-accent, 0.18);
+  border: 2px solid @forge-accent;
+}
+
+.client-image {
+  border-radius: 10px;
+  margin: 6px;
+}

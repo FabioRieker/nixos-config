@@ -200,6 +200,8 @@ hl.bind("Num_Lock", hl.dsp.exec_cmd("forge-osd num"), { release = true, non_cons
 hl.on("hyprland.start", function()
 	hl.exec_cmd("forge-dock start")
 	hl.exec_cmd("forge-osd start")
+	hl.exec_cmd("forge-switcher start")
+	hl.exec_cmd("systemctl --user restart forge-corners.service")
 	hl.exec_cmd("forge-gamemode watch")
 	hl.exec_cmd("forge-session restore")
 end)
@@ -219,3 +221,33 @@ hl.layer_rule({ name = "forge_dock_anim", match = { namespace = "^nwg-dock$" }, 
 
 -- After a config reload (a theme change) game mode stays lean.
 hl.exec_cmd("forge-gamemode reapply")
+
+-- Each app on its own workspace: opening one takes you there. kitty and
+-- Dolphin open where you are. Dialogs float centred (HyDE's rules plus any
+-- window that says it is modal); picture-in-picture stays small and on top
+-- in the bottom-right corner.
+local homes = {
+	{ "zen", "^zen-beta$", 1 },
+	{ "code", "^(jetbrains-.*)$", 3 },
+	{ "chat", "^(vesktop|Vesktop)$", 4 },
+	{ "games", "^(steam|heroic|lutris|net\\.lutris\\.Lutris|steam_app_[0-9]+|gamescope)$", 5 },
+	{ "obs", "^(com\\.obsproject\\.Studio|obs)$", 6 },
+	{ "music", "^(spotify|Spotify)$", 7 },
+}
+for _, h in ipairs(homes) do
+	hl.window_rule({ name = "forge_home_" .. h[1], match = { class = h[2] }, workspace = tostring(h[3]) })
+end
+hl.window_rule({ name = "forge_modal", match = { modal = true }, float = true, center = true })
+hl.window_rule({
+	name = "forge_pip",
+	match = { title = "^([Pp]icture[- ]?[Ii]n[- ]?[Pp]icture)$" },
+	float = true,
+	pin = true,
+	size = "(monitor_w*0.22) (monitor_w*0.22*0.5625)",
+	move = "(monitor_w-monitor_w*0.22-24) (monitor_h-monitor_w*0.22*0.5625-24)",
+})
+
+-- ALT+TAB: hyprshell's switcher, with a picture of each window (hold ALT,
+-- TAB / SHIFT+TAB to move, let go to switch). SUPER+` is its overview, also
+-- on the top-left hot corner (forge-corners).
+hl.layer_rule({ name = "forge_hyprshell", match = { namespace = "^hyprshell" }, animation = "popin 94%", blur = true, ignore_alpha = 0.4 })

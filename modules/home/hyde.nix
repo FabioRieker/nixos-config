@@ -396,6 +396,10 @@ let
     (forgeTool "forge-wallsettings" [ gawk gnused gnugrep coreutils ])
     (forgeTool "forge-slideshow" [ findutils jq procps coreutils gnugrep ])
     (forgeTool "forge-session" [ jq coreutils gnused gnugrep gtk3 ])
+    (forgeTool "forge-switcher" [ hyprshell systemd coreutils gnused ])
+    (pkgs.writers.writePython3Bin "forge-corners" {
+      flakeIgnore = [ "E501" ];
+    } (builtins.readFile ./desktop/forge-corners.py))
   ];
 in
 {
@@ -454,6 +458,25 @@ in
   # the dock's.
   xdg.configFile."nwg-dock-hyprland/style.css".source = ./desktop/dock/style.css;
   xdg.configFile."swayosd/style.css".source = ./desktop/osd/style.css;
+  xdg.configFile."forge/hyprshell/config.toml".source = ./desktop/switcher/config.toml;
+  xdg.configFile."forge/hyprshell/styles.css".source = ./desktop/switcher/styles.css;
+
+  # Hot corners (forge-corners): top-left shows every window, bottom-right
+  # locks; off with the control centre switch.
+  systemd.user.services.forge-corners = {
+    Unit = {
+      Description = "Hot corners";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-corners";
+      Restart = "on-failure";
+      RestartSec = 3;
+      Environment = [ "PATH=/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin" ];
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
 
   # Wallpaper slideshow (forge-slideshow decides whether it is time, using
   # the wallpaper settings) and the list of open apps for "Reopen apps".

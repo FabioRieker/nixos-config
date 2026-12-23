@@ -134,3 +134,12 @@ check "wall-picker-settings" bash -c "grep -q forge-wallsettings \$(readlink -f 
 check "slideshow-timer" asuser systemctl --user is-enabled forge-slideshow.timer
 check "session-timer" asuser systemctl --user is-enabled forge-session.timer
 check "session-saved" asuser bash -lc "forge-session save && jq -e 'type == \"array\"' \${XDG_STATE_HOME:-\$HOME/.local/state}/forge/session.json"
+check "rec-key-alt" grep -rRq 'SUPER + ALT + R' "$H/.config/hypr/"
+check "rec-bar-click-stops" grep -q 'forge-shot click' "$H/.config/waybar/config.jsonc"
+check "switcher-running" asuser systemctl --user -q is-active forge-switcher.service
+check "switcher-alt-tab" asuser bash -lc "hyprctl binds | grep -q 'Open Switch'"
+check "corners-running" asuser systemctl --user -q is-active forge-corners.service
+check "app-workspaces" grep -rRq 'forge_home_' "$H/.config/hypr/"
+check "pip-rule" grep -rRq 'forge_pip' "$H/.config/hypr/"
+check "kdeconnect" bash -c "command -v kdeconnect-cli >/dev/null"
+check "kdeconnect-not-global" bash -c "! iptables -S nixos-fw 2>/dev/null | grep -- '--dport 1714' | grep -qv -- '-i '"

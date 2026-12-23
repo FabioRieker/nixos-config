@@ -19,5 +19,6 @@
     ./streaming.nix
     ./containers.nix
     ./snapshots.nix
+    ./kdeconnect.nix
   ];
 }

@@ -285,6 +285,8 @@
       (tile :icon "󰂞" :label {(cc.notifications ?: 0) > 0 ? "${cc.notifications} new" : "Notifications"} :on false :cmd "forge-pop notifications"))
     (box :class "tiles" :spacing 8 :space-evenly true
       (tile :icon "󰑐" :label "Reopen apps" :on {cc.session ?: false} :cmd "forge-pop session")
+      (tile :icon "󰭞" :label "Hot corners" :on {cc.corners ?: true} :cmd "forge-pop corners")
+      (tile :icon "󰄜" :label {(cc.phone ?: 0) > 0 ? "Phone · on" : "Phone"} :on {(cc.phone ?: 0) > 0} :cmd "forge-pop launch kdeconnect-app")
       (tile :icon "󰸉" :label "Wallpaper" :on false :cmd "forge-pop launch forge-wallsettings"))
     (box :class "card" :orientation "v" :space-evenly false :spacing 8
       (box :class "row" :space-evenly false :spacing 12
