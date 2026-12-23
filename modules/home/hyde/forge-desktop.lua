@@ -73,3 +73,21 @@ hl.env("WALLPAPER_AWWW_TRANSITION_DEFAULT", "fade")
 hl.bind("SUPER + H", hl.dsp.exec_cmd(hyde.sh.menu.binds()), {
 	description = "[Launcher|Rofi menus] keybindings hint",
 })
+
+-- SUPER+SHIFT+W: wallpapers by category, then a grid (forge-wallpicker).
+-- SUPER+ALT+Left/Right still step through all of them.
+hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("forge-wallpicker"), {
+	description = "[Theming and Wallpaper] select a global wallpaper",
+})
+
+-- Bar popovers (forge-pop, eww): Escape closes them. The full-screen click
+-- catcher behind them is not animated.
+hl.layer_rule({ name = "forge_pop_closer", match = { namespace = "^forge-pop-closer$" }, no_anim = true })
+hl.define_submap("forgepop", function()
+	hl.bind("Escape", hl.dsp.exec_cmd("forge-pop close"))
+end)
+
+-- Run the chosen animation preset again: HyDE loads it with require, which is
+-- cached, so after a config reload its hl.animation calls would be skipped
+-- and Hyprland's defaults would come back.
+pcall(dofile, (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/hyde/lua_state/animations.lua")

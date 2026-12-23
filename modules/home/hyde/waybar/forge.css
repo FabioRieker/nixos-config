@@ -42,6 +42,18 @@ tooltip label {
     border-radius: 17px;
     color: @main-fg;
     padding: 0 14px;
+    transition: background-color 200ms cubic-bezier(0.25, 1, 0.5, 1),
+        border-color 200ms cubic-bezier(0.25, 1, 0.5, 1),
+        color 200ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* pills answer the pointer: a lighter fill and a visible edge */
+#tray:hover,
+#forge-status:hover,
+#clock:hover,
+#window:hover {
+    background: alpha(@main-bg, 0.96);
+    border-color: alpha(@main-fg, 0.22);
 }
 
 #custom-forge-launcher,
@@ -125,12 +137,22 @@ window#waybar.empty #window {
 }
 
 #network,
+#bluetooth,
 #pulseaudio {
     padding: 0 8px;
+    color: @main-fg;
+}
+
+#network:hover,
+#bluetooth:hover,
+#pulseaudio:hover {
+    color: @wb-act-bg;
 }
 
 #pulseaudio.muted,
 #pulseaudio.microphone.source-muted,
+#bluetooth.disabled,
+#bluetooth.off,
 #network.disconnected {
     color: alpha(@main-fg, 0.45);
 }

@@ -338,6 +338,22 @@ let
       rm -rf "$work"
     fi
   '') themes;
+  # Clamps the wallbash panel colours to a readable range; run by the waybar
+  # and rofi wallbash templates (see hyde/package.nix).
+  forgeContrast = pkgs.writers.writePython3Bin "forge-contrast" {
+    flakeIgnore = [ "E501" "E203" "E741" ];
+  } (builtins.readFile ./desktop/forge-contrast.py);
+
+  # SUPER+SHIFT+W: categories first, then a grid of thumbnails.
+  forgeWallpicker = pkgs.writeShellScriptBin "forge-wallpicker" ''
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils findutils gnused gnugrep procps imagemagick ffmpegthumbnailer libnotify ])}:$PATH"
+    ${builtins.readFile ./hyde/forge-wallpicker.sh}
+  '';
+  # The bar's popovers (sound, network, Bluetooth, calendar); see desktop/eww.
+  forgePop = pkgs.writeShellScriptBin "forge-pop" ''
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils gnugrep gawk jq pulseaudio bluez networkmanager util-linux eww ])}:$PATH"
+    ${builtins.readFile ./desktop/forge-pop.sh}
+  '';
 in
 {
   home.packages = runtimePackages ++ [
@@ -348,6 +364,10 @@ in
     (pkgs.writeShellScriptBin "hyde-shell" ''
       exec "$HOME/.local/bin/hyde-shell" "$@"
     '')
+    forgeContrast
+    forgeWallpicker
+    forgePop
+    pkgs.eww
   ];
 
   home.sessionPath = [ "$HOME/.local/bin" ];
@@ -366,6 +386,16 @@ in
   # Application launcher (SUPER+A) with a visible search field; most of
   # HyDE's own launcher styles hide what is being typed.
   xdg.configFile."rofi/themes/forge-launcher.rasi".source = ./hyde/forge-launcher.rasi;
+  xdg.configFile."rofi/themes/forge-wallgrid.rasi".source = ./hyde/forge-wallgrid.rasi;
+
+  # Bar popovers. colors.scss next to these is written by the wallbash hook.
+  xdg.configFile."eww/eww.yuck".source = ./desktop/eww/eww.yuck;
+  xdg.configFile."eww/eww.scss".source = ./desktop/eww/eww.scss;
+
+  # Network and Bluetooth live in the bar's own modules and popovers; their
+  # applets would only add coloured tray icons. Both still run on demand.
+  xdg.configFile."autostart/nm-applet.desktop".text = "[Desktop Entry]\nType=Application\nName=nm-applet\nHidden=true\n";
+  xdg.configFile."autostart/blueman.desktop".text = "[Desktop Entry]\nType=Application\nName=blueman\nHidden=true\n";
 
   # Default bar: floating pills, workspace dots, the window title as a
   # centred notch (listed with HyDE's own layouts, so it stays switchable).
@@ -467,20 +497,9 @@ in
           staterc="$HOME/.local/lib/hyde/staterc.sh"
           # Colours follow the wallpaper, always as a dark palette.
           "$staterc" set enableWallDcol 2
-          # Animation preset (hyde/forge-motion.lua).
-          anim_state="$XDG_STATE_HOME/hyde/lua_state/animations.lua"
-          mkdir -p "$(dirname "$anim_state")"
-          cat > "$anim_state" <<EOF
-    local _dir = "$XDG_CONFIG_HOME/hypr/lua/animations"
-    if not package.path:find(_dir .. "/?.lua", 1, true) then
-        package.path = _dir .. "/?.lua;" .. package.path
-    end
-    local _ok, _t = pcall(require, "forge-motion")
-    if not (_ok and type(_t) == "table") then _t = {} end
-    _t.path = _dir .. "/forge-motion.lua"
-    _t.key = "forge-motion"
-    return _t
-    EOF
+          # Animation preset (hyde/forge-motion.lua); the state file is
+          # written in step 3e.
+          write_anim_state=1
           "$staterc" set HYPR_ANIMATION forge-motion
           # Bar layout (hyde/waybar/forge.jsonc); applied by waybar.py below.
           "$staterc" set WAYBAR_LAYOUT_PATH "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc"
@@ -489,6 +508,33 @@ in
           install -m 644 "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"
           regenerate=1
           echo "$defaults_version" > "$defaults_marker"
+        fi
+
+        # 3e. The animation state runs forge-motion with dofile, not require:
+        #     require caches the module, so a config reload would skip the
+        #     hl.animation calls and fall back to Hyprland's defaults.
+        anim_state="$XDG_STATE_HOME/hyde/lua_state/animations.lua"
+        if [ "''${write_anim_state:-0}" = 1 ] || grep -q 'require, "forge-motion"' "$anim_state" 2>/dev/null; then
+          mkdir -p "$(dirname "$anim_state")"
+          cat > "$anim_state" <<EOF
+    local _path = "$XDG_CONFIG_HOME/hypr/lua/animations/forge-motion.lua"
+    local _ok, _t = pcall(dofile, _path)
+    if not (_ok and type(_t) == "table") then _t = {} end
+    _t.path = _path
+    _t.key = "forge-motion"
+    return _t
+    EOF
+        fi
+
+        # 3f. While the forge bar is the chosen one, keep its live copy current
+        #     with the repo, and give the popovers a palette before the first
+        #     colour change writes one.
+        if grep -qx 'WAYBAR_LAYOUT_NAME="\?forge"\?' "$XDG_STATE_HOME/hyde/staterc" 2>/dev/null &&
+          ! cmp -s "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"; then
+          install -m 644 "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"
+        fi
+        if [ ! -s "$XDG_CONFIG_HOME/eww/colors.scss" ] && [ -f "$XDG_CONFIG_HOME/waybar/theme.css" ]; then
+          ${forgeContrast}/bin/forge-contrast --eww "$XDG_CONFIG_HOME/eww/colors.scss" "$XDG_CONFIG_HOME/waybar/theme.css" || true
         fi
 
         # 4. Themes, then the colour state HyDE builds from the wallpaper.

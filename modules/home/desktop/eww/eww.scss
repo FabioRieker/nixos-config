@@ -1,0 +1,190 @@
+// forge popovers. colors.scss is written by the wallbash hook from the bar's
+// palette (already contrast-checked); the fallbacks below are only used
+// before the first colour change.
+$bg: rgb(30, 30, 46);
+$fg: rgb(205, 214, 244);
+$accent: rgb(166, 173, 200);
+$accent-fg: rgb(30, 30, 46);
+@import "colors";
+
+* {
+  all: unset;
+  font-family: "Cantarell", "Symbols Nerd Font Mono", sans-serif;
+  font-size: 14px;
+  color: $fg;
+}
+
+.closer {
+  background-color: transparent;
+}
+
+.pop {
+  padding: 16px;
+  border-radius: 18px;
+  background-color: rgba($bg, 0.94);
+  // GTK draws a window-wide pale box around a layer surface that casts a
+  // CSS shadow, so the edge is a hairline border instead.
+  border: 1px solid rgba($fg, 0.14);
+}
+
+.head {
+  padding: 2px 4px 4px 4px;
+}
+
+.title {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.big {
+  font-size: 20px;
+}
+
+.value,
+.dim {
+  color: rgba($fg, 0.62);
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.section {
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba($fg, 0.55);
+}
+
+.sep {
+  min-height: 1px;
+  margin: 2px 4px;
+  background-color: rgba($fg, 0.10);
+}
+
+.round {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 17px;
+  font-family: "Symbols Nerd Font Mono";
+  font-size: 17px;
+  transition: background-color 160ms ease-out;
+}
+
+.round.on {
+  background-color: $accent;
+  color: $accent-fg;
+}
+
+.round.on label {
+  color: $accent-fg;
+}
+
+.round.off {
+  background-color: rgba($fg, 0.12);
+}
+
+.slider trough {
+  min-height: 8px;
+  border-radius: 4px;
+  background-color: rgba($fg, 0.14);
+}
+
+.slider highlight {
+  border-radius: 4px;
+  background-color: $fg;
+}
+
+.slider slider {
+  min-width: 20px;
+  min-height: 20px;
+  margin: -6px;
+  border-radius: 10px;
+  background-color: $fg;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.item {
+  padding: 8px 10px;
+  border-radius: 10px;
+  transition: background-color 140ms ease-out;
+}
+
+.item:hover {
+  background-color: rgba($fg, 0.08);
+}
+
+.item.active {
+  background-color: rgba($fg, 0.06);
+}
+
+.icon,
+.check,
+.chev {
+  font-family: "Symbols Nerd Font Mono";
+  font-size: 16px;
+}
+
+.check {
+  color: $accent;
+}
+
+.footer {
+  padding: 8px 10px;
+  border-radius: 10px;
+  transition: background-color 140ms ease-out;
+}
+
+.footer:hover {
+  background-color: rgba($fg, 0.08);
+}
+
+.chev {
+  color: rgba($fg, 0.5);
+}
+
+.switch {
+  min-width: 44px;
+  min-height: 26px;
+  border-radius: 13px;
+  padding: 3px;
+  transition: background-color 160ms ease-out;
+}
+
+.switch.on {
+  background-color: $accent;
+}
+
+.switch.off {
+  background-color: rgba($fg, 0.2);
+}
+
+.knob {
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 10px;
+  background-color: white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.calendar {
+  padding: 4px;
+}
+
+.calendar.header {
+  font-weight: 700;
+}
+
+.calendar:selected {
+  background-color: $accent;
+  color: $accent-fg;
+  border-radius: 8px;
+}
+
+.calendar.button {
+  color: rgba($fg, 0.6);
+}
+
+.calendar:indeterminate {
+  color: rgba($fg, 0.3);
+}
