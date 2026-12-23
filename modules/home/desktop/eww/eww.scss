@@ -433,3 +433,6 @@ window,
 }
 
 .action.stop label { color: #e06c75; }
+
+.events .event { padding: 2px 4px; }
+.events .when { min-width: 118px; opacity: 0.7; font-feature-settings: "tnum"; }

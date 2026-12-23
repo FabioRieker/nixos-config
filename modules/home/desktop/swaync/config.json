@@ -29,7 +29,11 @@
   "hide-on-action": true,
   "script-fail-notify": false,
   "relative-timestamps": true,
-  "widgets": ["title", "dnd", "notifications"],
+  "widgets": [
+    "title",
+    "dnd",
+    "notifications"
+  ],
   "widget-config": {
     "title": {
       "text": "Notifications",
@@ -41,6 +45,19 @@
     },
     "notifications": {
       "vexpand": true
+    }
+  },
+  "notification-visibility": {
+    "hyprshell": {
+      "app-name": "^[Hh]yprshell$",
+      "state": "ignored"
+    }
+  },
+  "scripts": {
+    "sound": {
+      "exec": "forge-sound message",
+      "app-name": "^(?!Hyprshell$).*",
+      "run-on": "receive"
     }
   }
 }

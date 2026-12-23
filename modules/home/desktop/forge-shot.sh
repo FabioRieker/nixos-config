@@ -38,6 +38,7 @@ stop_rec() {
   for _ in $(seq 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
   rm -f "$state"
   close_note
+  forge-sound rec-stop
   pkill -USR1 -f 'forge-status rec' 2>/dev/null
   (
     a=$(notify-send -a Recording -i video-x-generic -A play=Play -A folder="Open folder" -A delete=Delete \
@@ -60,7 +61,7 @@ case "${1:-}" in
     ;;
   full)
     out="$shots/shot_$(stamp).png"
-    grim "$out" && wl-copy <"$out" &&
+    grim "$out" && wl-copy <"$out" && forge-sound capture &&
       notify-send -a Screenshot -i "$out" "Screenshot saved" "Copied, and saved to Screenshots"
     ;;
   record)
@@ -92,6 +93,7 @@ case "${1:-}" in
     pid=$(pgrep -nx wf-recorder)
     printf '%s\n%s\n%s\n' "$pid" "$out" "$(date +%s)" >"$state"
     pkill -USR1 -f 'forge-status rec' 2>/dev/null
+    forge-sound rec-start
     # a notification that stays while recording, with a Stop button
     (
       a=$(notify-send -a Recording -u critical -i media-record -p -A stop=Stop \

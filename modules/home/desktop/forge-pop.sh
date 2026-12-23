@@ -124,14 +124,15 @@ cc() {
   corners=on
   [ "$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/forge/hotcorners" 2>/dev/null)" = off ] && corners=off
   phone=$(timeout 2 kdeconnect-cli -a --id-only 2>/dev/null | grep -c .)
+  sounds=$(forge-sound status 2>/dev/null)
   rec=off
   [ -s "${XDG_RUNTIME_DIR:-/tmp}/forge-record" ] && rec=on
-  jq -cn --arg wh "$wifihw" --arg w "$wifi" --arg d "$dnd" --arg g "$game" --arg n "${night:-6500}" --arg s "$session" --arg r "$rec" --arg hc "$corners" --argjson ph "${phone:-0}" \
+  jq -cn --arg wh "$wifihw" --arg w "$wifi" --arg d "$dnd" --arg g "$game" --arg n "${night:-6500}" --arg s "$session" --arg r "$rec" --arg hc "$corners" --arg so "${sounds:-on}" --argjson ph "${phone:-0}" \
     --argjson bt "$(bt)" --argjson ncount "$(swaync-client -c 2>/dev/null || echo 0)" '{
       wifihw: ($wh != "missing" and $wh != ""), wifi: ($w == "enabled"),
       bt: ($bt.powered // false), btavail: ($bt.available // false),
       dnd: ($d == "true"), game: ($g == "on"), night: (($n | tonumber) < 5500),
-      notifications: $ncount, session: ($s == "on"), rec: ($r == "on"), corners: ($hc == "on"), phone: $ph
+      notifications: $ncount, session: ($s == "on"), rec: ($r == "on"), corners: ($hc == "on"), sounds: ($so == "on"), phone: $ph
     }'
 }
 
@@ -158,6 +159,7 @@ case "${1:-}" in
     e update cc="$(cc)"
     ;;
   session) forge-session toggle; e update cc="$(cc)" ;;
+  sounds) forge-sound toggle; e update cc="$(cc)" ;;
   corners)
     f="${XDG_CONFIG_HOME:-$HOME/.config}/forge/hotcorners"
     mkdir -p "$(dirname "$f")"

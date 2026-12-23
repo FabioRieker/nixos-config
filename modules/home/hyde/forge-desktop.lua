@@ -200,7 +200,7 @@ hl.bind("Num_Lock", hl.dsp.exec_cmd("forge-osd num"), { release = true, non_cons
 hl.on("hyprland.start", function()
 	hl.exec_cmd("forge-dock start")
 	hl.exec_cmd("forge-osd start")
-	hl.exec_cmd("forge-switcher start")
+	hl.exec_cmd("systemctl --user start forge-switcher.service")
 	hl.exec_cmd("systemctl --user restart forge-corners.service")
 	hl.exec_cmd("forge-gamemode watch")
 	hl.exec_cmd("forge-session restore")
@@ -251,3 +251,7 @@ hl.window_rule({
 -- TAB / SHIFT+TAB to move, let go to switch). SUPER+` is its overview, also
 -- on the top-left hot corner (forge-corners).
 hl.layer_rule({ name = "forge_hyprshell", match = { namespace = "^hyprshell" }, animation = "popin 94%", blur = true, ignore_alpha = 0.4 })
+
+-- Text from the screen: pick an area, its text goes to the clipboard.
+-- SUPER+SHIFT+O ("OCR"): SUPER+SHIFT+T stays HyDE's theme picker.
+hl.bind("SUPER + SHIFT + O", hl.dsp.exec_cmd("forge-ocr"), { description = "[Utilities] copy the text in an area" })

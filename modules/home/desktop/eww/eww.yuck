@@ -107,7 +107,17 @@
     (box :class "head" :orientation "v" :space-evenly false
       (label :class "dim" :xalign 0 :text {formattime(EWW_TIME, "%A")})
       (label :class "title big" :xalign 0 :text {formattime(EWW_TIME, "%d %B %Y")}))
-    (calendar :class "calendar" :show-week-numbers false)))
+    (calendar :class "calendar" :show-week-numbers false)
+    (box :class "events" :orientation "v" :space-evenly false :spacing 4 :visible {arraylength(events) > 0}
+      (box :class "sep")
+      (label :class "dim" :xalign 0 :text "Next 7 days")
+      (for e in events
+        (box :class "event" :space-evenly false :spacing 10
+          (label :class "when" :xalign 0 :text "${e.day}  ${e.time}")
+          (label :class "what" :xalign 0 :hexpand true :limit-width 30 :tooltip {e.where} :text {e.title}))))))
+
+(defpoll events :interval "60s" :initial "[]"
+  "cat $HOME/.cache/forge/calendar.json 2>/dev/null || echo '[]'")
 
 ; ---------------------------------------------------------------- windows
 ; popover windows are the bubble plus a 34 px transparent margin each side
@@ -285,6 +295,7 @@
       (tile :icon "󰂞" :label {(cc.notifications ?: 0) > 0 ? "${cc.notifications} new" : "Notifications"} :on false :cmd "forge-pop notifications"))
     (box :class "tiles" :spacing 8 :space-evenly true
       (tile :icon "󰑐" :label "Reopen apps" :on {cc.session ?: false} :cmd "forge-pop session")
+      (tile :icon "󰕾" :label "Sounds" :on {cc.sounds ?: true} :cmd "forge-pop sounds")
       (tile :icon "󰭞" :label "Hot corners" :on {cc.corners ?: true} :cmd "forge-pop corners")
       (tile :icon "󰄜" :label {(cc.phone ?: 0) > 0 ? "Phone · on" : "Phone"} :on {(cc.phone ?: 0) > 0} :cmd "forge-pop launch kdeconnect-app")
       (tile :icon "󰸉" :label "Wallpaper" :on false :cmd "forge-pop launch forge-wallsettings"))

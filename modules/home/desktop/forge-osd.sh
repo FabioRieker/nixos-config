@@ -22,8 +22,8 @@ c() { running || start; swayosd-client "$@" >/dev/null 2>&1; }
 case "${1:-}" in
   start) start ;;
   restart) systemctl --user stop forge-osd.service 2>/dev/null; start ;;
-  up) c --output-volume +5 ;;
-  down) c --output-volume -5 ;;
+  up) c --output-volume +5; forge-sound volume ;;
+  down) c --output-volume -5; forge-sound volume ;;
   mute) c --output-volume mute-toggle ;;
   mic) c --input-volume mute-toggle ;;
   caps) c --caps-lock ;;

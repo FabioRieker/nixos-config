@@ -143,3 +143,12 @@ check "app-workspaces" grep -rRq 'forge_home_' "$H/.config/hypr/"
 check "pip-rule" grep -rRq 'forge_pip' "$H/.config/hypr/"
 check "kdeconnect" bash -c "command -v kdeconnect-cli >/dev/null"
 check "kdeconnect-not-global" bash -c "! iptables -S nixos-fw 2>/dev/null | grep -- '--dport 1714' | grep -qv -- '-i '"
+check "switcher-service" asuser systemctl --user is-enabled forge-switcher.service
+check "hyprshell-notices-hidden" grep -q '"hyprshell"' "$H/.config/swaync/config.json"
+check "alerts-service" asuser systemctl --user is-enabled forge-alerts.service
+check "alerts-private-file-not-in-repo" bash -c "! git ls-files 2>/dev/null | grep -qx 'ntfy.env'"
+check "calendar-timer" asuser systemctl --user is-enabled forge-calendar.timer
+check "calendar-json" asuser bash -lc "forge-calendar --no-fetch && jq -e 'type == \"array\"' ~/.cache/forge/calendar.json"
+check "ocr-tool" asuser bash -lc "command -v forge-ocr && grep -q spa \$(readlink -f \$(command -v forge-ocr))"
+check "sound-theme" test -e "/etc/profiles/per-user/$U/share/sounds/freedesktop/stereo/message.oga"
+check "sound-watch" asuser systemctl --user -q is-active forge-sound-watch.service

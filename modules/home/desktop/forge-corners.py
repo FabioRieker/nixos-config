@@ -56,7 +56,7 @@ def corner(x, y, monitors):
 
 def fire(which):
     if which == "top-left":
-        subprocess.Popen(["wtype", "-M", "logo", "-k", "grave", "-m", "logo"])
+        subprocess.Popen(["forge-switcher", "overview"])
     elif which == "bottom-right":
         subprocess.Popen(["loginctl", "lock-session"])
 

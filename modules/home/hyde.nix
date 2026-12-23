@@ -396,7 +396,14 @@ let
     (forgeTool "forge-wallsettings" [ gawk gnused gnugrep coreutils ])
     (forgeTool "forge-slideshow" [ findutils jq procps coreutils gnugrep ])
     (forgeTool "forge-session" [ jq coreutils gnused gnugrep gtk3 ])
-    (forgeTool "forge-switcher" [ hyprshell systemd coreutils gnused ])
+    (forgeTool "forge-switcher" [ hyprshell coreutils gnused ])
+    (forgeTool "forge-alerts" [ ntfy-sh libnotify ])
+    (forgeTool "forge-ocr" [ slurp grim (tesseract.override { enableLanguages = [ "eng" "spa" ]; }) wl-clipboard libnotify gnused coreutils ])
+    (forgeTool "forge-sound" [ pipewire swaynotificationcenter systemd coreutils ])
+    (pkgs.writers.writePython3Bin "forge-calendar" {
+      flakeIgnore = [ "E501" "E741" ];
+    } (builtins.readFile ./desktop/forge-calendar.py))
+    sound-theme-freedesktop
     (pkgs.writers.writePython3Bin "forge-corners" {
       flakeIgnore = [ "E501" ];
     } (builtins.readFile ./desktop/forge-corners.py))
@@ -460,6 +467,78 @@ in
   xdg.configFile."swayosd/style.css".source = ./desktop/osd/style.css;
   xdg.configFile."forge/hyprshell/config.toml".source = ./desktop/switcher/config.toml;
   xdg.configFile."forge/hyprshell/styles.css".source = ./desktop/switcher/styles.css;
+
+  # ALT+TAB switcher and overview (hyprshell). One service; a failure waits
+  # and gives up after a few tries instead of looping.
+  systemd.user.services.forge-switcher = {
+    Unit = {
+      Description = "Window switcher";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+      StartLimitIntervalSec = 300;
+      StartLimitBurst = 3;
+    };
+    Service = {
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-switcher run";
+      Restart = "on-failure";
+      RestartSec = 15;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  # Server alerts from ntfy; nothing to do (and no error) until the private
+  # ~/.config/forge/ntfy.env exists (forge/ntfy.example.env shows the keys).
+  xdg.configFile."forge/ntfy.example.env".source = ./desktop/ntfy.example.env;
+  xdg.configFile."forge/calendar.example.env".source = ./desktop/calendar.example.env;
+  systemd.user.services.forge-alerts = {
+    Unit = {
+      Description = "Server alerts";
+      After = [ "graphical-session.target" "network-online.target" ];
+      PartOf = [ "graphical-session.target" ];
+      StartLimitIntervalSec = 600;
+      StartLimitBurst = 5;
+    };
+    Service = {
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-alerts run";
+      Restart = "on-failure";
+      RestartSec = 60;
+      Environment = [ "PATH=/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin" ];
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  # Calendar events for the clock popover, every 15 minutes (private iCal
+  # address in ~/.config/forge/calendar.env).
+  systemd.user.services.forge-calendar = {
+    Unit.Description = "Calendar events";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-calendar";
+    };
+  };
+  systemd.user.timers.forge-calendar = {
+    Unit.Description = "Calendar events";
+    Timer = {
+      OnActiveSec = "1min";
+      OnUnitActiveSec = "15min";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
+
+  # A soft sound when a USB device is plugged in or out (forge-sound).
+  systemd.user.services.forge-sound-watch = {
+    Unit = {
+      Description = "Plug and unplug sounds";
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-sound watch";
+      Restart = "on-failure";
+      RestartSec = 10;
+      Environment = [ "PATH=/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin" ];
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
 
   # Hot corners (forge-corners): top-left shows every window, bottom-right
   # locks; off with the control centre switch.
