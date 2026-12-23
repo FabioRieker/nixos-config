@@ -17,7 +17,7 @@ start() {
     steam vesktop com.obsproject.Studio >"$pinned"
   systemd-run --user --quiet --collect --unit=forge-dock --slice=app-graphical.slice \
     --description="Dock" "$(command -v nwg-dock-hyprland)" -d -hd 300 -p bottom -l top -i 44 -mb 10 -nolauncher \
-    -s "$cfg/style.css"
+    -s style.css
 }
 
 case "${1:-}" in
