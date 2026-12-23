@@ -76,6 +76,24 @@ stdenvNoCC.mkDerivation {
     substituteInPlace Configs/.local/lib/hyde/wallpaper/cache.sh \
       --replace-fail '"$dcolDir/$x_hash.dcol")" -ne 89 ]' '"$dcolDir/$x_hash.dcol")" -lt 89 ]'
 
+    # Show a new wallpaper first and build its colour scheme while it fades
+    # in, instead of leaving the old one on screen until every themed app
+    # has been regenerated (about a second).
+    substituteInPlace Configs/.local/lib/hyde/wallpaper/core.sh \
+      --replace-fail '        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then' \
+                     '        if [ -n "$wallpaper_backend" ] && [ -x "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" ]; then
+            "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "''${wallList[setIndex]}" &
+            early_backend_pid=$!
+        fi
+        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'
+    substituteInPlace Configs/.local/lib/hyde/wallpaper.sh \
+      --replace-fail '        "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?' \
+                     '        if [ -n "''${early_backend_pid:-}" ]; then
+            wait "$early_backend_pid" || backend_status=$?
+        else
+            "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?
+        fi'
+
     # Kitty and rofi at the sizes this desktop is designed for: a readable
     # terminal at the 1.25 monitor scale, and launcher corners that match the
     # window rounding instead of tripling it.
