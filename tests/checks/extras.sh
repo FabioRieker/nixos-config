@@ -1,12 +1,15 @@
 # --- extras: media share, RGB, controllers, streaming, containers, snapshots ---
 
-# Movies share: always configured; mounted only when the hypervisor offers it.
-check "movies-mount-unit" systemctl cat mnt-movies.mount
+# Movies share over SFTP: always configured; mounted on access when the private
+# connection file exists.
+check "movies-automount-unit" systemctl cat mnt-movies.automount
 check "movies-mount-not-failed" bash -c '! systemctl is-failed --quiet mnt-movies.mount'
-if grep -qs movies /sys/fs/virtiofs/*/tag 2>/dev/null; then
-  check "movies-mounted" findmnt -n -t virtiofs /mnt/movies
+if [ -f /var/lib/forge/media-share/ssh_config ]; then
+  check "movies-mounted" bash -c 'ls /mnt/movies >/dev/null && findmnt -n -t fuse.sshfs /mnt/movies'
+  check "movies-writable" bash -c 'f=/mnt/movies/movies/.forge-check-$$; sudo -u '"$U"' touch "$f" && rm -f "$f"'
 fi
-check "downloads-local" sh -c "! findmnt -n -T /home/$U/Downloads -t virtiofs"
+check "media-key-private" bash -c '[ "$(stat -c %a /var/lib/forge/media-share)" = 700 ]'
+check "downloads-local" sh -c "! findmnt -n -T /home/$U/Downloads -t fuse.sshfs"
 check "movies-gtk-bookmark" grep -q '^file:///mnt/movies ' "/home/$U/.config/gtk-3.0/bookmarks"
 
 # RGB
