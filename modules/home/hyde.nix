@@ -170,18 +170,6 @@ let
     "zsh"
   ];
 
-  # HyDE only deploys starship.toml with the fish group; zsh uses it too.
-  extraManifest = (pkgs.formats.toml { }).generate "forge-extra.toml" {
-    starship.files = [
-      {
-        action = "preserve";
-        source_root = "Configs/.config/starship";
-        target_root = "\${XDG_CONFIG_HOME}/starship";
-        paths = [ "starship.toml" ];
-      }
-    ];
-  };
-
   # Seed for ~/.config/hyde/config.toml (HyDE's documented settings file);
   # see step 3c of the activation script.
   hydeConfig = (pkgs.formats.toml { }).generate "hyde-config.toml" {
@@ -208,7 +196,7 @@ let
     };
   };
 
-  manifests = map (d: "${hyde}/Scripts/dots/${d}.toml") dots ++ [ extraManifest ];
+  manifests = map (d: "${hyde}/Scripts/dots/${d}.toml") dots;
 
   # Everything HyDE's scripts call, from Scripts/pkg_core.lst and
   # pkg_extra.lst mapped to nixpkgs. Left out on purpose:
