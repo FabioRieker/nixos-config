@@ -136,6 +136,22 @@ stdenvNoCC.mkDerivation {
     # and forge-launcher is one of the choices, with a drawn preview.
     for f in Configs/.local/share/hyde/rofi/themes/style_*.rasi; do
       perl -0pi -e 's/(\n(?:entry|inputbar)\s*\{[^}]*?enabled:\s*)false/$1true/g' "$f"
+      # ...and an inputbar with no fill of its own would be drawn white
+      perl -0pi -e 's/(\ninputbar\s*\{)((?:(?!background-color)[^}])*\})/$1\n    background-color:            transparent;$2/' "$f"
+      # an entry these styles used to hide has no look of its own (white box)
+      cat >>"$f" <<'RASI'
+
+entry {
+    background-color:            transparent;
+    text-color:                  @main-fg;
+    cursor-color:                @main-fg;
+    vertical-align:              0.0;
+    padding:                     1em;
+    placeholder:                 "Search";
+    placeholder-color:           @main-fg;
+    cursor:                      text;
+}
+RASI
     done
     cp ${./forge-launcher.rasi} Configs/.local/share/hyde/rofi/themes/forge-launcher.rasi
     magick -size 600x400 xc:'#1e1e2e' \
