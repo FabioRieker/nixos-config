@@ -27,6 +27,12 @@
       url = "github:HyDE-Project/HyDE";
       flake = false;
     };
+
+    # Spotify themed through Spicetify
+    spicetify-nix = {
+      url = "github:Gerg-L/spicetify-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
