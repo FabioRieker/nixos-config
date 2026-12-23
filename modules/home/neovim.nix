@@ -46,8 +46,7 @@ in
     ];
   };
 
-  # lazygit is handy outside the editor too
-  home.packages = [ pkgs.lazygit ];
+  # lazygit outside the editor (themed, `lg`) comes from lazygit.nix.
 
   # Seed the starter only when there is no config yet; never overwrite.
   home.activation.lazyvimStarter = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

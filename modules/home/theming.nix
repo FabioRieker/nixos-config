@@ -1,7 +1,8 @@
 # The wallpaper's palette in more apps. HyDE's wallbash already recolours
 # GTK 3/4 (libadwaita included), Qt through Kvantum/qt6ct, kitty, rofi, waybar
 # and the notification daemon; Zen has its own template in browser.nix. This
-# module covers what is left: Discord (Vesktop), Neovim and IntelliJ IDEA.
+# module covers what is left: Discord (Vesktop), Neovim and the JetBrains
+# IDEs. Icons, Dolphin and Spotify have their own modules.
 #
 # Every *.dcol in ~/.local/share/wallbash/always is rendered on each wallpaper
 # or theme change: the first line is `target[|command to run afterwards]`, the
@@ -19,15 +20,21 @@
 let
   cache = "${config.xdg.cacheHome}/hyde/wallbash";
 
-  # Installs the generated editor scheme into every IntelliJ IDEA config dir
-  # (one per version). IDEA reads new schemes at startup.
+  # Installs the generated editor scheme into every IntelliJ IDEA and Android
+  # Studio config dir (one per version). Both read new schemes at startup.
   ideaInstall = pkgs.writeShellScript "wallbash-idea" ''
-    for dir in "${config.xdg.configHome}"/JetBrains/*/; do
+    for dir in "${config.xdg.configHome}"/JetBrains/*/ "${config.xdg.configHome}"/Google/AndroidStudio*/; do
       [ -d "$dir" ] || continue
       mkdir -p "$dir/colors"
       cp -f "${cache}/Wallbash.icls" "$dir/colors/Wallbash.icls"
     done
   '';
+  # HyDE's VS Code theme extension. It watches the code.json palette that
+  # wallbash renders and rewrites its own theme file, so colours change live.
+  codeWallbash = pkgs.fetchurl {
+    url = "https://github.com/HyDE-Project/code-wallbash/raw/152977b6a9623f3c647c29af3a75e622cfb5c1c2/release/Code_Wallbash.vsix";
+    hash = "sha256-7OWxnfp7mtRaB+r4f5qiDEzPr2sP6YzJYIwniN9yuo8=";
+  };
 in
 {
   # --- Discord (Vesktop) ---------------------------------------------------
@@ -133,4 +140,5 @@ in
       </attributes>
     </scheme>
   '';
+
 }
