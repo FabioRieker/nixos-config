@@ -154,3 +154,5 @@ check "sound-theme" test -e "/etc/profiles/per-user/$U/share/sounds/freedesktop/
 check "sound-watch" asuser systemctl --user -q is-active forge-sound-watch.service
 check "spotlight-gtk" bash -c "grep -q 'forge-spotlight.py' \$(readlink -f /etc/profiles/per-user/$U/bin/forge-spotlight)"
 check "launchpad-style" test -s "$H/.local/share/hyde/rofi/themes/forge-launchpad.rasi"
+check "overview-key" grep -rRq 'SUPER + TAB", hl.dsp.exec_cmd("forge-switcher overview")' "$H/.config/hypr/"
+check "overview-socket" asuser bash -c "export HYPRLAND_INSTANCE_SIGNATURE=\$(ls -t \"\$XDG_RUNTIME_DIR/hypr\" | head -1); grep -q OpenOverview \$(readlink -f \$(command -v forge-switcher))"

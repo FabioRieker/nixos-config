@@ -247,9 +247,10 @@ hl.window_rule({
 	move = "(monitor_w-monitor_w*0.22-24) (monitor_h-monitor_w*0.22*0.5625-24)",
 })
 
--- ALT+TAB: hyprshell's switcher, with a picture of each window (hold ALT,
--- TAB / SHIFT+TAB to move, let go to switch). SUPER+` is its overview, also
--- on the top-left hot corner (forge-corners).
+-- ALT+TAB: hyprshell's switcher, a card for each window (hold ALT, TAB /
+-- SHIFT+TAB to move, let go to switch). SUPER+TAB is its overview (every
+-- workspace and window), also on the top-left hot corner; it replaces
+-- HyDE's rofi window list there. SUPER+` stays as hyprshell's own key.
 hl.layer_rule({ name = "forge_hyprshell", match = { namespace = "^hyprshell" }, animation = "popin 94%", blur = true, ignore_alpha = 0.4 })
 
 -- Text from the screen: pick an area, its text goes to the clipboard.
@@ -258,3 +259,6 @@ hl.bind("SUPER + SHIFT + O", hl.dsp.exec_cmd("forge-ocr"), { description = "[Uti
 
 -- Spotlight (SUPER+Space) drops in from above, over a blurred background.
 hl.layer_rule({ name = "forge_spotlight", match = { namespace = "^forge-spotlight$" }, animation = "popin 94%", blur = true, ignore_alpha = 0.3 })
+hl.bind("SUPER + TAB", hl.dsp.exec_cmd("forge-switcher overview"), {
+	description = "[Window Management] overview of every window",
+})

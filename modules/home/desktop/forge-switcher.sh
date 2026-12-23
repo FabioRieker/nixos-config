@@ -20,6 +20,6 @@ case "${1:-}" in
     rm -f "${XDG_RUNTIME_DIR:-/tmp}/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprshell.sock"
     exec hyprshell -q run
     ;;
-  overview) hyprshell -q socat '{"type":"OpenOverview"}' ;;
+  overview) hyprshell -q socat '"OpenOverview"' ;;
   *) echo "usage: forge-switcher run|overview" >&2; exit 2 ;;
 esac
