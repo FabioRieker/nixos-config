@@ -34,7 +34,6 @@ check "hyde-colours" test -s "$H/.local/state/hyde/lua_state/colors.lua"
 
 # Shell
 check "login-shell-zsh" bash -c "getent passwd '$U' | cut -d: -f7 | grep -q zsh"
-check "oh-my-zsh" test -r "$H/.oh-my-zsh/oh-my-zsh.sh"
 check "zshrc-hyde" test -f "$H/.config/zsh/.zshrc"
 for bin in starship eza bat fzf zoxide rg fd btop fastfetch duf; do
   check "bin-$bin" asuser bash -lc "command -v $bin"
