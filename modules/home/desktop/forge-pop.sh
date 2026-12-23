@@ -19,7 +19,7 @@ e() { eww -c "$cfg" "$@"; }
 width_of() {
   case "$1" in
     sound) echo 380 ;; bluetooth) echo 360 ;; network) echo 340 ;; calendar) echo 330 ;;
-    system) echo 360 ;; servers) echo 340 ;; sunshine) echo 340 ;; cc) echo 380 ;; updates) echo 340 ;; *) echo 340 ;;
+    system) echo 360 ;; servers) echo 340 ;; sunshine) echo 340 ;; cc) echo 506 ;; updates) echo 340 ;; *) echo 340 ;;
   esac
 }
 
@@ -155,6 +155,7 @@ case "${1:-}" in
   dnd) swaync-client -d >/dev/null; e update cc="$(cc)" ;;
   game) forge-gamemode toggle; e update cc="$(cc)" ;;
   focus) forge-focus toggle; e update cc="$(cc)" ;;
+  refresh-cc) [ "$(e get pop 2>/dev/null)" = cc ] && e update cc="$(cc)" ;;
   night)
     if [ "$(hyprctl hyprsunset temperature | tr -dc 0-9)" -lt 5500 ]; then
       hyprctl hyprsunset identity >/dev/null

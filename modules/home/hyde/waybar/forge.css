@@ -38,6 +38,7 @@ tooltip label {
 #tray,
 #custom-forge-rec,
 #custom-forge-game,
+#custom-forge-focus,
 #custom-forge-system,
 #forge-tools,
 #forge-status,
@@ -229,6 +230,21 @@ window#waybar.empty #window {
 #custom-forge-notify.dnd-none { color: alpha(@main-fg, 0.5); }
 #custom-forge-updates.available { color: alpha(@wb-act-bg, 2.5); }
 #custom-forge-batteries.low { color: #ef7a7a; }
+
+/* study mode: the accent while working, plain on a break, dim when paused */
+#custom-forge-focus {
+    color: alpha(@wb-act-bg, 2.5);
+    font-feature-settings: "tnum";
+    min-width: 72px;
+}
+
+#custom-forge-focus.break {
+    color: @main-fg;
+}
+
+#custom-forge-focus.paused {
+    color: alpha(@main-fg, 0.55);
+}
 
 #custom-forge-game {
     color: alpha(@wb-act-bg, 2.5);

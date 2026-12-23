@@ -291,7 +291,7 @@
     (box :class "tiles" :spacing 8 :space-evenly true
       (box :visible {cc.wifihw ?: false} :hexpand true (tile :icon {cc.wifi ? "󰖩" : "󰖪"} :label "Wi-Fi" :on {cc.wifi ?: false} :cmd "forge-pop wifi"))
       (tile :icon {cc.bt ? "󰂯" : "󰂲"} :label "Bluetooth" :on {cc.bt ?: false} :cmd "forge-pop bt-toggle")
-      (tile :icon {cc.dnd ? "󰂛" : "󰂚"} :label "Silence" :on {cc.dnd ?: false} :cmd "forge-pop dnd")
+      (tile :icon "󰍶" :label "Silence" :on {cc.dnd ?: false} :cmd "forge-pop dnd")
       (tile :icon "󱎫" :label "Study" :on {cc.focus ?: false} :cmd "forge-pop focus")
       (tile :icon "󰊗" :label "Game mode" :on {cc.game ?: false} :cmd "forge-pop game"))
     (box :class "tiles" :spacing 8 :space-evenly true
@@ -350,7 +350,7 @@
 
 (defwindow cc
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
-  :geometry (geometry :x 0 :y 0 :width "448px" :anchor "top left")
+  :geometry (geometry :x 0 :y 0 :width "574px" :anchor "top left")
   (ccpop))
 
 (defwindow updates
