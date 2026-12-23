@@ -12,6 +12,7 @@
     ./nvidia.nix
     ./audio.nix
     ./desktop.nix
+    ./login.nix
     ./tailscale.nix
     ./media-share.nix
     ./rgb.nix
