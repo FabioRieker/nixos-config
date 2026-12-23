@@ -51,6 +51,9 @@ in
       # Low-latency NVENC preset tuned for game streaming.
       nvenc_preset = 1;
       nvenc_twopass = "quarter_res";
+      # No tray icon: it only links to the web UI, which is reachable at
+      # https://localhost:47990 anyway. Streaming itself is unaffected.
+      system_tray = "disabled";
     };
   };
 

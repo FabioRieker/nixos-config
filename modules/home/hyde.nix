@@ -179,8 +179,9 @@ let
     rofi = {
       font = "Cantarell";
       scale = 11;
+      # The launcher style is not pinned here, so SUPER+SHIFT+A can change
+      # it; forge-launcher is the default through HyDE's state (step 3g).
       launch = {
-        style = "forge-launcher";
         scale = 11;
       };
     };
@@ -354,6 +355,22 @@ let
     PATH="${lib.makeBinPath (with pkgs; [ coreutils gnugrep gawk jq pulseaudio bluez networkmanager util-linux eww ])}:$PATH"
     ${builtins.readFile ./desktop/forge-pop.sh}
   '';
+  # The bar's mini-player (MPRIS); see desktop/forge-media.sh.
+  forgeMedia = pkgs.writeShellScriptBin "forge-media" ''
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils gnused jq playerctl imagemagick curl eww ])}:$PATH"
+    ${builtins.readFile ./desktop/forge-media.sh}
+  '';
+  # The bar's status modules and their popovers; see desktop/forge-status.sh.
+  forgeStatus = pkgs.writeShellScriptBin "forge-status" ''
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils gawk gnugrep jq curl procps findutils iproute2 eww ])}:$PATH"
+    ${builtins.readFile ./desktop/forge-status.sh}
+  '';
+
+  # Clipboard history in the launcher style; see desktop/forge-clip.sh.
+  forgeClip = pkgs.writeShellScriptBin "forge-clip" ''
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils procps cliphist wl-clipboard imagemagick libnotify ])}:$PATH"
+    ${builtins.readFile ./desktop/forge-clip.sh}
+  '';
 in
 {
   home.packages = runtimePackages ++ [
@@ -367,6 +384,9 @@ in
     forgeContrast
     forgeWallpicker
     forgePop
+    forgeMedia
+    forgeStatus
+    forgeClip
     pkgs.eww
   ];
 
@@ -391,6 +411,10 @@ in
   # Bar popovers. colors.scss next to these is written by the wallbash hook.
   xdg.configFile."eww/eww.yuck".source = ./desktop/eww/eww.yuck;
   xdg.configFile."eww/eww.scss".source = ./desktop/eww/eww.scss;
+
+  # The server dot reads ~/.config/forge/services.toml, which is private and
+  # written by hand; this is only the format.
+  xdg.configFile."forge/services.example.toml".source = ./desktop/services.example.toml;
 
   # Network and Bluetooth live in the bar's own modules and popovers; their
   # applets would only add coloured tray icons. Both still run on demand.
@@ -524,6 +548,20 @@ in
     _t.key = "forge-motion"
     return _t
     EOF
+        fi
+
+        # 3g. Launcher style: older seeds pinned rofi.launch.style, which
+        #     blocks HyDE's style picker. Drop that one key, and make
+        #     forge-launcher the default once through staterc.
+        toml="$XDG_CONFIG_HOME/hyde/config.toml"
+        if [ -f "$toml" ] && grep -qx 'style = "forge-launcher"' "$toml"; then
+          sed -i '/^\[rofi\.launch\]/,/^\[/{/^style = "forge-launcher"$/d}' "$toml"
+          "$HOME/.local/lib/hyde/config.lua" --no-daemon >>"$log_dir/config.log" 2>&1 || true
+        fi
+        launcher_marker="$XDG_STATE_HOME/hyde/.forge-launcher-default"
+        if [ ! -e "$launcher_marker" ]; then
+          "$HOME/.local/lib/hyde/staterc.sh" set rofiStyle forge-launcher
+          touch "$launcher_marker"
         fi
 
         # 3f. While the forge bar is the chosen one, keep its live copy current

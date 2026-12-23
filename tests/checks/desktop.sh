@@ -50,7 +50,7 @@ check "monitor-scale" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_
 check "xwayland-zero-scaling" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j getoption xwayland:force_zero_scaling | jq -e ".bool == true or .int == 1"'
 check "explorer-is-dolphin" test "$(asuser xdg-mime query default inode/directory)" = org.kde.dolphin.desktop
 check "launcher-entry-visible" grep -q 'enabled:[[:space:]]*true' "$H/.config/rofi/themes/forge-launcher.rasi"
-check "launcher-selected" grep -q 'forge-launcher' "$H/.config/hyde/config.toml"
+check "launcher-selected" grep -qx 'rofiStyle="forge-launcher"' "$H/.local/state/hyde/staterc"
 check "animation-preset" grep -q forge-motion "$H/.local/state/hyde/lua_state/animations.lua"
 check "dcol-cache-fixed" grep -qF -- '-lt 89 ]' "$H/.local/lib/hyde/wallpaper/cache.sh"
 check "no-colour-emoji-ui" bash -c "! grep -rlP '[\x{1F300}-\x{1FAFF}]' '$H/.local/lib/hyde' '$H/.config/hypr' '$H/.config/waybar' --exclude=emoji-picker.sh --exclude=glyph-picker.sh 2>/dev/null | grep -q ."
@@ -86,3 +86,19 @@ check "popover-sound-bound" grep -q 'forge-pop toggle sound' "$H/.config/waybar/
 check "popover-audio-state" asuser bash -lc "XDG_RUNTIME_DIR=/run/user/\$(id -u) forge-pop audio | jq -e 'has(\"vol\") and has(\"sinks\")'"
 check "popover-transparent-window" grep -q 'background-color: transparent' "$H/.config/eww/eww.scss"
 check "popover-blur-ignore-alpha" grep -q 'forge_pop_blur.*ignore_alpha' "$H/.config/hypr/forge/desktop.lua"
+
+# Mini-player: installed, reserved in the bar, no Sunshine tray icon
+check "media-installed" asuser bash -lc "command -v forge-media && command -v playerctl"
+check "media-slot" grep -q 'forge-media watch' "$H/.config/waybar/config.jsonc"
+check "media-watcher-single" test "$(pgrep -u "$U" -fc 'forge-media watch')" -le 2
+check "sunshine-no-tray" asuser bash -c 'f=$(systemctl --user cat sunshine.service | grep -oE "/nix/store/[^\" ]*sunshine.conf" | head -1); grep -qx "system_tray=disabled" "$f"'
+
+# Status modules, clipboard and launcher styles
+check "status-installed" asuser bash -lc "command -v forge-status && command -v forge-clip"
+check "status-modules" bash -c "grep -q 'forge-status system' '$H/.config/waybar/config.jsonc' && grep -q 'forge-status sunshine' '$H/.config/waybar/config.jsonc'"
+check "system-json" asuser bash -lc "eww -c ~/.config/eww get system | jq -e 'has(\"cpu\") and has(\"gpu\")'"
+check "services-example-only" bash -c "f=\$(readlink -f '$H/.config/forge/services.example.toml'); grep -E '^[A-Za-z].*= *\"https://' \"\$f\" | grep -vq '\\.example\"' && exit 1; exit 0"
+check "dnd-module" grep -q 'forge-status dnd' "$H/.config/waybar/config.jsonc"
+check "launcher-not-pinned" bash -c "! grep -qx 'style = \"forge-launcher\"' '$H/.config/hyde/config.toml'"
+check "launcher-in-picker" test -s "$H/.local/share/hyde/rofi/themes/forge-launcher.rasi"
+check "styles-show-entry" bash -c "! grep -Pzo 'entry\s*\{[^}]*enabled:\s*false' '$H'/.local/share/hyde/rofi/themes/style_*.rasi | grep -q ."

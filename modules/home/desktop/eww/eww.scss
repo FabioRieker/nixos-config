@@ -199,3 +199,125 @@ window,
 .calendar:indeterminate {
   color: rgba($fg, 0.3);
 }
+
+// ---------------------------------------------------------------- media
+// the pill matches the bar's pills (styles/forge.css): same fill, edge, radius
+.mpill {
+  min-height: 32px;
+  padding: 0 6px 0 5px;
+  border-radius: 17px;
+  background-color: rgba($bg, 0.86);
+  border: 1px solid rgba($fg, 0.08);
+  transition: background-color 200ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.mpill:hover {
+  background-color: rgba($bg, 0.96);
+  border-color: rgba($fg, 0.22);
+}
+
+.mline {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@keyframes forge-spin {
+  from { -gtk-icon-transform: rotate(0deg); }
+  to { -gtk-icon-transform: rotate(360deg); }
+}
+
+// the cover turns like a record while playing and stops where it is paused
+.mpill.playing .disc {
+  animation: forge-spin 6s linear infinite;
+}
+
+.mpill.paused .disc,
+.mpill.paused .mline {
+  opacity: 0.55;
+}
+
+.tbtn {
+  min-width: 26px;
+  min-height: 26px;
+  border-radius: 13px;
+  transition: background-color 140ms ease-out;
+}
+
+.tbtn label {
+  font-family: "Symbols Nerd Font Mono";
+  font-size: 16px;
+}
+
+.tbtn:hover {
+  background-color: rgba($fg, 0.12);
+}
+
+.transport.big .tbtn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 22px;
+}
+
+.transport.big .tbtn label {
+  font-size: 24px;
+}
+
+.transport.big .tbtn.main {
+  background-color: $accent;
+}
+
+.transport.big .tbtn.main label {
+  color: $accent-fg;
+}
+
+.media .artist {
+  font-size: 14px;
+}
+
+.small {
+  font-size: 12px;
+}
+
+.seek trough {
+  min-height: 5px;
+  border-radius: 3px;
+}
+
+.seek slider {
+  min-width: 12px;
+  min-height: 12px;
+  margin: -4px;
+  border-radius: 6px;
+}
+
+.times {
+  margin-top: 2px;
+}
+
+// ---------------------------------------------------------------- status
+.meter {
+  padding: 2px 4px;
+}
+
+.graph {
+  color: $accent;
+  background-color: rgba($fg, 0.05);
+  border-radius: 6px;
+}
+
+.dot {
+  font-family: "Symbols Nerd Font Mono";
+  font-size: 12px;
+}
+
+.dot.up {
+  color: #7fd18b;
+}
+
+.dot.slow {
+  color: #e6c36a;
+}
+
+.dot.down {
+  color: #ef7a7a;
+}

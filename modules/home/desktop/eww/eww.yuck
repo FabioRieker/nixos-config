@@ -117,3 +117,125 @@
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
   :geometry (geometry :x 0 :y 0 :width "398px" :anchor "top left")
   (cal))
+
+; ---------------------------------------------------------------- media
+; The mini-player pill over the left of the bar, and its popover. Both are
+; driven by forge-media (watch, hover, pop); the bar reserves the pill's place.
+(defvar media "{}")
+(defvar hover_pill 0)
+(defvar hover_pop 0)
+(defpoll media_pos :interval "1s" :run-while {pop == "mediapop"} :initial "{}" "forge-media pos")
+
+(defwidget transport [size]
+  (box :class "transport ${size}" :space-evenly false :spacing {size == "big" ? 18 : 2} :halign "center"
+    (button :class "tbtn" :onclick "playerctl previous" (label :text "󰒮"))
+    (button :class "tbtn main" :onclick "playerctl play-pause"
+      (label :text {media.status == "Playing" ? "󰏤" : "󰐊"}))
+    (button :class "tbtn" :onclick "playerctl next" (label :text "󰒭"))))
+
+(defwidget mediapill []
+  (eventbox :onhover "forge-media hover pill 1 &" :onhoverlost "forge-media hover pill 0 &"
+    :onclick "forge-media pop &" :cursor "pointer"
+    (box :class "mpill ${media.status == 'Playing' ? 'playing' : 'paused'}" :space-evenly false :spacing 8
+      (image :class "disc" :path {media.disc ?: ""} :image-width 24 :image-height 24)
+      (label :class "mline" :hexpand true :xalign 0 :limit-width 30 :text {media.line ?: ""})
+      (transport :size "small"))))
+
+(defwidget mediapop []
+  (eventbox :onhover "forge-media hover pop 1 &" :onhoverlost "forge-media hover pop 0 &"
+    (box :class "pop media" :orientation "v" :space-evenly false :spacing 12
+      (image :class "cover" :path {media.cover ?: ""} :image-width 236 :image-height 236 :halign "center")
+      (box :orientation "v" :space-evenly false :spacing 2
+        (label :class "title" :xalign 0 :limit-width 30 :text {media.title ?: ""})
+        (label :class "artist" :xalign 0 :limit-width 34 :text {media.artist ?: ""})
+        (label :class "dim" :xalign 0 :limit-width 34 :visible {(media.album ?: "") != ""} :text {media.album ?: ""}))
+      (box :orientation "v" :space-evenly false :visible {(media.len ?: 0) > 0}
+        (scale :class "slider seek" :min 0 :max {(media.len ?: 1) + 1} :value {media_pos.pos ?: 0}
+          :onchange "forge-media seek {}")
+        (box :class "times"
+          (label :class "dim small" :xalign 0 :text {media_pos.txt ?: "0:00"})
+          (label :class "dim small" :xalign 1 :text {media.lentxt ?: ""})))
+      (transport :size "big")
+      (label :class "dim small player" :text "󰝚  ${media.player ?: ''}"))))
+
+(defwindow media
+  :monitor 0 :stacking "fg" :exclusive false :focusable false :namespace "forge-media"
+  :geometry (geometry :x 0 :y 0 :width "300px" :height "34px" :anchor "top left")
+  (mediapill))
+
+(defwindow mediapop
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "368px" :anchor "top left")
+  (mediapop))
+
+; ---------------------------------------------------------------- status
+; State pushed by forge-status (the bar's modules) with `eww update`.
+(defvar system "{}")
+(defvar servers "{}")
+(defvar sunshine "{}")
+
+(defwidget meter [icon label value text]
+  (box :class "meter" :orientation "v" :space-evenly false :spacing 4
+    (box :space-evenly false :spacing 8
+      (label :class "icon" :text icon)
+      (label :xalign 0 :hexpand true :text label)
+      (label :class "dim" :text text))
+    (graph :class "graph" :hexpand true :value {value ?: 0} :min 0 :max 100 :time-range "120s" :thickness 2
+      :line-style "round" :height 30 :dynamic false)))
+
+(defwidget systempop []
+  (box :class "pop" :orientation "v" :space-evenly false :spacing 10
+    (box :class "head" :space-evenly false
+      (label :class "title" :xalign 0 :hexpand true :text "System")
+      (label :class "value" :text "live, while open"))
+    (meter :icon "󰻠" :label "CPU" :value {system.cpu} :text "${system.cpu ?: 0}%")
+    (meter :icon "󰍛" :label "Memory" :value {system.mem} :text {system.memtxt ?: ""})
+    (meter :icon "󰢮" :label "GPU" :value {system.gpu} :text "${system.gpu ?: 0}%")
+    (meter :icon "󰹞" :label "Video memory" :value {system.vram} :text {system.vramtxt ?: ""})
+    (meter :icon "󰔏" :label "GPU temperature" :value {system.temp} :text "${system.temp ?: 0} °C")
+    (box :class "sep")
+    (footer :text "System Monitor..." :cmd "kitty -e btop")))
+
+(defwidget serverspop []
+  (box :class "pop" :orientation "v" :space-evenly false :spacing 10
+    (box :class "head" :space-evenly false
+      (label :class "title" :xalign 0 :hexpand true :text "Servers")
+      (label :class "value" :text {servers.worst == "ok" ? "All up" : servers.worst == "warn" ? "Slow" : servers.worst == "down" ? "Issues" : ""}))
+    (label :visible {arraylength(servers.list ?: []) == 0} :xalign 0 :class "dim item"
+      :text "Add services to ~/.config/forge/services.toml")
+    (box :orientation "v" :space-evenly false :spacing 2
+      (for s in {servers.list ?: []}
+        (button :class "item" :onclick "forge-pop launch xdg-open '${s.url}'"
+          (box :space-evenly false :spacing 10
+            (label :class "dot ${s.state}" :text "󰝥")
+            (label :xalign 0 :hexpand true :text {s.name})
+            (label :class "dim" :text {s.state == "down" ? "down" : "${s.ms} ms"})
+            (label :class "chev" :text "󰏌")))))))
+
+(defwidget sunshinepop []
+  (box :class "pop" :orientation "v" :space-evenly false :spacing 10
+    (box :class "head" :space-evenly false
+      (label :class "title" :xalign 0 :hexpand true :text "Game streaming")
+      (label :class "value" :text {(sunshine.active ?: 0) > 0 ? "Streaming" : "Ready"}))
+    (box :class "item active" :space-evenly false :spacing 12
+      (label :class "round ${(sunshine.active ?: 0) > 0 ? 'on' : 'off'}" :text {(sunshine.active ?: 0) > 0 ? "󰄙" : "󰄘"})
+      (box :orientation "v" :space-evenly false :hexpand true
+        (label :xalign 0 :class "strong" :text {(sunshine.active ?: 0) > 0 ? "A Moonlight client is connected" : "Waiting for Moonlight"})
+        (label :xalign 0 :class "dim" :text "Sunshine")))
+    (box :class "sep")
+    (footer :text "Open Sunshine settings..." :cmd "xdg-open https://localhost:47990")))
+
+(defwindow system
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "428px" :anchor "top left")
+  (systempop))
+
+(defwindow servers
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "408px" :anchor "top left")
+  (serverspop))
+
+(defwindow sunshine
+  :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
+  :geometry (geometry :x 0 :y 0 :width "408px" :anchor "top left")
+  (sunshinepop))
