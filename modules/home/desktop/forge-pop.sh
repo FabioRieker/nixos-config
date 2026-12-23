@@ -34,7 +34,7 @@ close_all() {
 }
 
 toggle() {
-  local name="$1" w cx mw x
+  local name="$1" w cx mw mx mon x
   if [ "$(e get pop 2>/dev/null)" = "$name" ]; then
     close_all
     return
@@ -42,8 +42,11 @@ toggle() {
   e ping >/dev/null 2>&1 || { e daemon >/dev/null 2>&1 && for _ in $(seq 50); do e ping >/dev/null 2>&1 && break; sleep 0.05; done; }
   close_popovers
   w=$(width_of "$name")
+  # The cursor is in global coordinates; the popover is placed on the
+  # focused monitor, relative to its own corner.
+  read -r mon mx mw < <(hyprctl -j monitors | jq -r '[.[] | select(.focused)][0] | "\(.name) \(.x) \((.width / .scale) | floor)"')
   cx=$(hyprctl -j cursorpos | jq '.x | floor')
-  mw=$(hyprctl -j monitors | jq '[.[] | select(.focused)][0] | (.width / .scale) | floor')
+  cx=$((cx - mx))
   x=$((cx - w / 2))
   [ "$x" -lt "$EDGE" ] && x=$EDGE
   [ $((x + w)) -gt $((mw - EDGE)) ] && x=$((mw - EDGE - w))
@@ -51,9 +54,9 @@ toggle() {
   [ "$name" = cc ] && e update cc="$(cc)"
   [ "$name" = updates ] && e update updates="$(forge-updates show)"
   [ "$name" = servers ] && [ -s "$HOME/.cache/forge/services.json" ] && e update servers="$(cat "$HOME/.cache/forge/services.json")"
-  e open closer
+  e open closer --screen "$mon"
   wx=$((x - SIDE)); [ "$wx" -lt 0 ] && wx=0
-  e open "$name" --pos "${wx}x${GAP}"
+  e open "$name" --screen "$mon" --pos "${wx}x${GAP}"
   hyprctl dispatch 'hl.dsp.submap("forgepop")' >/dev/null 2>&1
 }
 
@@ -114,11 +117,12 @@ speed() {
 
 # quick settings for the control centre
 cc() {
-  local wifi wifihw dnd game night
+  local wifi wifihw dnd game night focus
   wifihw=$(nmcli -t -f WIFI-HW radio 2>/dev/null)
   wifi=$(nmcli -t -f WIFI radio 2>/dev/null)
   dnd=$(swaync-client -D 2>/dev/null || echo false)
   game=$(forge-gamemode status 2>/dev/null)
+  focus=$(forge-focus status 2>/dev/null)
   night=$(hyprctl hyprsunset temperature 2>/dev/null | tr -dc 0-9)
   session=$(forge-session status 2>/dev/null)
   corners=on
@@ -127,11 +131,11 @@ cc() {
   sounds=$(forge-sound status 2>/dev/null)
   rec=off
   [ -s "${XDG_RUNTIME_DIR:-/tmp}/forge-record" ] && rec=on
-  jq -cn --arg wh "$wifihw" --arg w "$wifi" --arg d "$dnd" --arg g "$game" --arg n "${night:-6500}" --arg s "$session" --arg r "$rec" --arg hc "$corners" --arg so "${sounds:-on}" --argjson ph "${phone:-0}" \
+  jq -cn --arg wh "$wifihw" --arg w "$wifi" --arg d "$dnd" --arg g "$game" --arg fo "${focus:-off}" --arg n "${night:-6500}" --arg s "$session" --arg r "$rec" --arg hc "$corners" --arg so "${sounds:-on}" --argjson ph "${phone:-0}" \
     --argjson bt "$(bt)" --argjson ncount "$(swaync-client -c 2>/dev/null || echo 0)" '{
       wifihw: ($wh != "missing" and $wh != ""), wifi: ($w == "enabled"),
       bt: ($bt.powered // false), btavail: ($bt.available // false),
-      dnd: ($d == "true"), game: ($g == "on"), night: (($n | tonumber) < 5500),
+      dnd: ($d == "true"), game: ($g == "on"), focus: ($fo != "off"), night: (($n | tonumber) < 5500),
       notifications: $ncount, session: ($s == "on"), rec: ($r == "on"), corners: ($hc == "on"), sounds: ($so == "on"), phone: $ph
     }'
 }
@@ -150,6 +154,7 @@ case "${1:-}" in
   bt-toggle) bluetoothctl power "$([ "$(bt | jq -r .powered)" = true ] && echo off || echo on)" >/dev/null; e update cc="$(cc)" ;;
   dnd) swaync-client -d >/dev/null; e update cc="$(cc)" ;;
   game) forge-gamemode toggle; e update cc="$(cc)" ;;
+  focus) forge-focus toggle; e update cc="$(cc)" ;;
   night)
     if [ "$(hyprctl hyprsunset temperature | tr -dc 0-9)" -lt 5500 ]; then
       hyprctl hyprsunset identity >/dev/null

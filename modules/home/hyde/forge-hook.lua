@@ -5,6 +5,7 @@
 --   *.lua   run as they are (full Lua API).
 --   *.conf  small hyprlang subset, for snippets written by other modules:
 --           bind[l|e|r] = MODS, KEY, exec, CMD   unbind = MODS, KEY
+--           bindd = MODS, KEY, DESCRIPTION, exec, CMD (shown in SUPER+H)
 --           exec-once = CMD   exec = CMD   env = NAME,VALUE   source = FILE
 --
 -- Each file runs on its own, so a broken snippet cannot take the session down;
@@ -56,9 +57,15 @@ do
 				local mods, key = value:match("^([^,]*),%s*([^,]+)$")
 				hl.unbind(combo(mods, trim(key)))
 			elseif keyword and keyword:match("^bind%a*$") then
-				local mods, key, dispatcher, arg = value:match("^([^,]*),%s*([^,]+),%s*([^,]+),?%s*(.*)$")
-				local opts = {}
-				for flag in keyword:sub(5):gmatch(".") do
+				local flags = keyword:sub(5)
+				local mods, key, desc, dispatcher, arg
+				if flags:find("d", 1, true) then
+					mods, key, desc, dispatcher, arg = value:match("^([^,]*),%s*([^,]+),%s*([^,]+),%s*([^,]+),?%s*(.*)$")
+				else
+					mods, key, dispatcher, arg = value:match("^([^,]*),%s*([^,]+),%s*([^,]+),?%s*(.*)$")
+				end
+				local opts = { description = desc and trim(desc) or nil }
+				for flag in flags:gsub("d", ""):gmatch(".") do
 					if not bind_flags[flag] then
 						error("unsupported bind flag '" .. flag .. "' in: " .. line)
 					end

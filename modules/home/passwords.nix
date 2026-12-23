@@ -66,6 +66,6 @@ in
   '';
 
   xdg.configFile."hypr/forge/passwords.conf".text = ''
-    bind = SUPER SHIFT, B, exec, ${lib.getExe picker}
+    bindd = SUPER SHIFT, B, [Utilities] passwords, exec, ${lib.getExe picker}
   '';
 }

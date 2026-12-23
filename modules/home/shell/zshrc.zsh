@@ -267,6 +267,16 @@ command_not_found_handler() {
   return 127
 }
 
+# A program that turns on kitty's extended keyboard reporting and exits
+# without turning it off (a crashed TUI, an interrupted editor) leaves key
+# codes such as "3;9u" printed at the prompt when a modifier is held. Reset it
+# before every prompt.
+if [[ -n $KITTY_WINDOW_ID ]]; then
+  _forge_reset_keys() { print -n '\e[=0;1u' }
+  autoload -Uz add-zsh-hook
+  add-zsh-hook precmd _forge_reset_keys
+fi
+
 # ----------------------------------------------------------------- local --
 
 [[ -r $ZDOTDIR/local.zsh ]] && source $ZDOTDIR/local.zsh

@@ -209,7 +209,7 @@
       (label :class "icon" :text icon)
       (label :xalign 0 :hexpand true :text label)
       (label :class "dim" :text text))
-    (graph :class "graph" :hexpand true :value {value ?: 0} :min 0 :max 100 :time-range "120s" :thickness 2
+    (graph :class "graph" :hexpand true :value {value ?: 0} :min 0 :max 100 :time-range "20s" :thickness 2
       :line-style "round" :height 30 :dynamic false)))
 
 (defwidget systempop []
@@ -220,7 +220,7 @@
     (meter :icon "󰻠" :label "CPU" :value {system.cpu} :text "${system.cpu ?: 0}%")
     (meter :icon "󰍛" :label "Memory" :value {system.mem} :text {system.memtxt ?: ""})
     (meter :icon "󰢮" :label "GPU" :value {system.gpu} :text "${system.gpu ?: 0}%")
-    (meter :icon "󰹞" :label "Video memory" :value {system.vram} :text {system.vramtxt ?: ""})
+    (meter :icon "󰾲" :label "Video memory" :value {system.vram} :text {system.vramtxt ?: ""})
     (meter :icon "󰔏" :label "GPU temperature" :value {system.temp} :text "${system.temp ?: 0} °C")
     (box :class "sep")
     (footer :text "System Monitor..." :cmd "kitty -e btop")))
@@ -278,26 +278,28 @@
 (defpoll ccpoll :interval "3s" :run-while {pop == "cc"} :initial "" "forge-pop cc >/dev/null; true")
 
 (defwidget tile [icon label on cmd]
-  (button :class "tile ${on ? 'on' : ''}" :onclick cmd
-    (box :orientation "v" :space-evenly false :spacing 4
+  (button :class "tile ${on ? 'on' : ''}" :onclick cmd :hexpand true
+    (box :orientation "v" :space-evenly false :spacing 5 :valign "center" :halign "center"
       (label :class "tile-icon" :text icon)
-      (label :class "tile-label" :text label))))
+      (label :class "tile-label" :text label :limit-width 11))))
 
 (defwidget ccpop []
   (box :class "pop cc" :orientation "v" :space-evenly false :spacing 12
     (box :class "tiles" :spacing 8 :space-evenly true
       (box :visible {cc.wifihw ?: false} :hexpand true (tile :icon {cc.wifi ? "󰖩" : "󰖪"} :label "Wi-Fi" :on {cc.wifi ?: false} :cmd "forge-pop wifi"))
       (tile :icon {cc.bt ? "󰂯" : "󰂲"} :label "Bluetooth" :on {cc.bt ?: false} :cmd "forge-pop bt-toggle")
-      (tile :icon {cc.dnd ? "󰂛" : "󰂚"} :label "Focus" :on {cc.dnd ?: false} :cmd "forge-pop dnd"))
+      (tile :icon {cc.dnd ? "󰂛" : "󰂚"} :label "Silence" :on {cc.dnd ?: false} :cmd "forge-pop dnd")
+      (tile :icon "󱎫" :label "Study" :on {cc.focus ?: false} :cmd "forge-pop focus")
+      (tile :icon "󰊗" :label "Game mode" :on {cc.game ?: false} :cmd "forge-pop game"))
     (box :class "tiles" :spacing 8 :space-evenly true
-      (tile :icon "󰊗" :label "Game mode" :on {cc.game ?: false} :cmd "forge-pop game")
       (tile :icon "󰖔" :label "Night light" :on {cc.night ?: false} :cmd "forge-pop night")
-      (tile :icon "󰂞" :label {(cc.notifications ?: 0) > 0 ? "${cc.notifications} new" : "Notifications"} :on false :cmd "forge-pop notifications"))
-    (box :class "tiles" :spacing 8 :space-evenly true
-      (tile :icon "󰑐" :label "Reopen apps" :on {cc.session ?: false} :cmd "forge-pop session")
+      (tile :icon "󰂞" :label {(cc.notifications ?: 0) > 0 ? "${cc.notifications} new" : "Alerts"} :on false :cmd "forge-pop notifications")
       (tile :icon "󰕾" :label "Sounds" :on {cc.sounds ?: true} :cmd "forge-pop sounds")
-      (tile :icon "󰭞" :label "Hot corners" :on {cc.corners ?: true} :cmd "forge-pop corners")
-      (tile :icon "󰄜" :label {(cc.phone ?: 0) > 0 ? "Phone · on" : "Phone"} :on {(cc.phone ?: 0) > 0} :cmd "forge-pop launch kdeconnect-app")
+      (tile :icon "󰭞" :label "Corners" :on {cc.corners ?: true} :cmd "forge-pop corners"))
+    (box :class "tiles" :spacing 8 :space-evenly true
+      (tile :icon "󰑐" :label "Reopen" :on {cc.session ?: false} :cmd "forge-pop session")
+      (tile :icon "󰄜" :label {(cc.phone ?: 0) > 0 ? "Phone on" : "Phone"} :on {(cc.phone ?: 0) > 0} :cmd "forge-pop launch kdeconnect-app")
+      (tile :icon "󰅍" :label "Clipboard" :on false :cmd "forge-pop launch forge-clip")
       (tile :icon "󰸉" :label "Wallpaper" :on false :cmd "forge-pop launch forge-wallsettings"))
     (box :class "card" :orientation "v" :space-evenly false :spacing 8
       (box :class "row" :space-evenly false :spacing 12

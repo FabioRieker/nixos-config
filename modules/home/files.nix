@@ -15,7 +15,7 @@
 }:
 
 let
-  seedVersion = "1";
+  seedVersion = "2";
   home = config.home.homeDirectory;
   kwrite = "${pkgs.kdePackages.kconfig}/bin/kwriteconfig6";
 
@@ -205,7 +205,9 @@ in
     Color=#<wallbash_ansi_white>
   '';
 
-  home.activation.dolphinSeed = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  # After HyDE's own activation, which deploys its dolphinrc and view
+  # settings over ours.
+  home.activation.dolphinSeed = lib.hm.dag.entryAfter [ "writeBoundary" "hyde" ] ''
     marker="${config.xdg.stateHome}/forge/dolphin-seed"
     if [ "$(cat "$marker" 2>/dev/null)" != "${seedVersion}" ]; then
       rc="${config.xdg.configHome}/dolphinrc"

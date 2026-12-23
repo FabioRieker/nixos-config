@@ -8,6 +8,10 @@ hl.config({ input = { kb_layout = "es" } })
 -- from a normal seating distance. 1.25 gives a 2752x1152 logical desktop (both
 -- whole numbers, so nothing lands between pixels). "highrr" picks the highest
 -- refresh rate: some monitors advertise a 50 Hz mode as preferred.
+-- The main screen is pinned at 0x0: with "auto" it moved aside whenever
+-- another output (a headless one, a TV) appeared, and the bar, popovers and
+-- hot corners went with it.
+hl.monitor({ output = "DP-1", mode = "highrr", position = "0x0", scale = 1.25 })
 hl.monitor({ output = "", mode = "highrr", position = "auto", scale = 1.25 })
 
 -- X11 apps (Steam, games through Proton, some IDEs) are not scaled by the
@@ -33,6 +37,9 @@ hl.config({
 		rounding = 12,
 		rounding_power = 2.6,
 		active_opacity = 1.0,
+		-- HyDE fades unfocused windows to 0.75; on a busy wallpaper that
+		-- made text behind look washed out. A hint of focus is enough.
+		inactive_opacity = 0.95,
 		dim_inactive = false,
 		shadow = {
 			enabled = true,
@@ -64,10 +71,10 @@ hl.config({
 -- may point directories at an IDE.
 hyde.config.app.explorer = "hyde-shell app -- dolphin"
 
--- Wallpaper changes: a short cross-fade at a steady 60 fps (awww draws on
--- the CPU; 144 at 3440x1440 dropped frames and looked choppy).
+-- Wallpaper changes: a cross-fade at a steady 60 fps (awww draws on the
+-- CPU; 144 at 3440x1440 dropped frames and looked choppy).
 hl.env("wallFramerate", "60")
-hl.env("wallTransDuration", "0.8")
+hl.env("wallTransDuration", "0.9")
 hl.env("WALLPAPER_AWWW_TRANSITION_DEFAULT", "fade")
 
 -- SUPER+H: an easier key for the keybinding list (SUPER+/ still works).
@@ -158,6 +165,15 @@ hl.bind("SUPER + ALT + T", hl.dsp.exec_cmd("forge-dropterm --force"), {
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("forge-spotlight"), {
 	description = "[Launcher|Rofi menus] search apps, files, sums and the web",
 })
+-- SUPER+A is always the Launchpad grid, whatever style SUPER+SHIFT+A last
+-- picked for HyDE's other menus (it rewrites the shared rofiStyle).
+hl.unbind("SUPER + A")
+hl.bind("SUPER + A", hl.dsp.exec_cmd("env ROFI_LAUNCH_DRUN_STYLE=forge-launchpad hyde-shell rofilaunch d"), {
+	description = "[Launcher|Rofi menus] launchpad (every app in a grid)",
+})
+-- SUPER+V: clipboard history with previews and image thumbnails.
+hl.unbind("SUPER + V")
+hl.bind("SUPER + V", hl.dsp.exec_cmd("forge-clip"), { description = "[Launcher|Rofi menus] clipboard history" })
 hl.bind("SUPER + G", hl.dsp.exec_cmd("forge-games"), { description = "[Launcher|Apps] game library" })
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("forge-shot area"), {
 	description = "[Utilities] screenshot an area and annotate it",
@@ -245,9 +261,12 @@ hl.window_rule({
 	match = { title = "^([Pp]icture[- ]?[Ii]n[- ]?[Pp]icture)$" },
 	float = true,
 	pin = true,
+	opaque = true,
 	size = "(monitor_w*0.22) (monitor_w*0.22*0.5625)",
 	move = "(monitor_w-monitor_w*0.22-24) (monitor_h-monitor_w*0.22*0.5625-24)",
 })
+-- Video is never see-through (HyDE's inactive opacity would dim a film).
+hl.window_rule({ name = "forge_video", match = { class = "^(vlc|mpv|umpv)$" }, opaque = true })
 
 -- ALT+TAB: hyprshell's switcher, a card for each window (hold ALT, TAB /
 -- SHIFT+TAB to move, let go to switch). SUPER+TAB is its overview (every

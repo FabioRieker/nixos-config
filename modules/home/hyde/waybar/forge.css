@@ -2,6 +2,8 @@
  * forge: separate dark pills floating over the wallpaper, one accent colour.
  * Colours come from the theme / wallpaper (theme.css, imported after this
  * file by HyDE): @main-bg, @main-fg, @wb-act-bg, @wb-act-fg, @wb-hvr-bg.
+ * @wb-act-bg is 40 % see-through; alpha(@wb-act-bg, 2.5) is the solid accent
+ * used for every "on" state, so it reads clearly on any wallpaper.
  * Font family and size come from includes/global.css (HyDE's bar scale).
  */
 
@@ -74,7 +76,7 @@ tooltip label {
 }
 
 #custom-forge-launcher {
-    color: @wb-act-bg;
+    color: alpha(@wb-act-bg, 2.5);
 }
 
 #custom-forge-launcher:hover,
@@ -111,7 +113,7 @@ tooltip label {
 
 #workspaces button.active {
     min-width: 30px;
-    background: @wb-act-bg;
+    background: alpha(@wb-act-bg, 2.5);
 }
 
 #workspaces button.urgent {
@@ -171,7 +173,7 @@ window#waybar.empty #window {
 #network:hover,
 #bluetooth:hover,
 #pulseaudio:hover {
-    color: @wb-act-bg;
+    color: alpha(@wb-act-bg, 2.5);
 }
 
 #pulseaudio.muted,
@@ -210,7 +212,7 @@ window#waybar.empty #window {
 #custom-forge-updates:hover,
 #custom-forge-clip:hover,
 #custom-forge-system:hover {
-    color: @wb-act-bg;
+    color: alpha(@wb-act-bg, 2.5);
 }
 
 #custom-forge-servers.ok { color: #7fd18b; }
@@ -219,17 +221,17 @@ window#waybar.empty #window {
 
 /* idle: dimmed; a client streaming: the accent */
 #custom-forge-sunshine.idle { color: alpha(@main-fg, 0.5); }
-#custom-forge-sunshine.streaming { color: @wb-act-bg; }
+#custom-forge-sunshine.streaming { color: alpha(@wb-act-bg, 2.5); }
 
 /* notifications: accent when some wait, dimmed bell-off in do not disturb */
 #custom-forge-notify.notification,
-#custom-forge-notify.dnd-notification { color: @wb-act-bg; }
+#custom-forge-notify.dnd-notification { color: alpha(@wb-act-bg, 2.5); }
 #custom-forge-notify.dnd-none { color: alpha(@main-fg, 0.5); }
-#custom-forge-updates.available { color: @wb-act-bg; }
+#custom-forge-updates.available { color: alpha(@wb-act-bg, 2.5); }
 #custom-forge-batteries.low { color: #ef7a7a; }
 
 #custom-forge-game {
-    color: @wb-act-bg;
+    color: alpha(@wb-act-bg, 2.5);
 }
 
 #custom-forge-system {

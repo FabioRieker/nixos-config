@@ -18,6 +18,7 @@ my %glyph = (
   "\x{1F310}" => "\x{F0AC}",    # globe
   "\x{1F4CC}" => "\x{F08D}",    # pin
   "\x{2699}"  => "\x{F013}",    # gear
+  "\x{2328}"  => "\x{F11C}",    # keyboard
   "\x{1F4DC}" => "\x{F1DA}",    # history
   "\x{1F3DE}" => "\x{F03E}",    # image
   "\x{1F5D1}" => "\x{F1F8}",    # trash
