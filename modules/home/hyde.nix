@@ -391,7 +391,7 @@ let
     (forgeTool "forge-games" [ gnugrep findutils jq curl imagemagick libnotify procps xdg-utils ])
     (forgeTool "forge-eq" [ pulseaudio pipewire systemd coreutils gnugrep ])
     forgeUpdates
-    (forgeTool "forge-dock" [ nwg-dock-hyprland procps coreutils ])
+    (forgeTool "forge-dock" [ nwg-dock-hyprland systemd coreutils ])
   ];
 in
 {

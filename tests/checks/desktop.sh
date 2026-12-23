@@ -114,7 +114,7 @@ check "one-bar" asuser bash -c "test \$(pgrep -cx .waybar-wrapped || pgrep -cx w
 check "gamemode-tool" asuser bash -lc "forge-gamemode status | grep -qx off"
 check "gamemode-hooks" grep -q 'forge-gamemode auto-on' /etc/gamemode.ini
 check "gamemode-watch" asuser bash -c "pgrep -f 'forge-gamemode watch' >/dev/null"
-check "dock-running" asuser bash -c "kill -0 \$(cat \$XDG_RUNTIME_DIR/forge-dock.pid)"
+check "dock-running" asuser systemctl --user -q is-active forge-dock.service
 check "spotlight-bound" grep -rq 'forge-spotlight' "$H/.config/hypr/"
 check "shots-tools" asuser bash -lc "command -v forge-shot satty wf-recorder"
 check "games-tool" asuser bash -lc "command -v forge-games"

@@ -67,7 +67,7 @@ context.modules = [
 ]
 CONF
   systemd-run --user --quiet --collect --unit=forge-eq --description="Equaliser preset" \
-    pipewire -c "$dir/eq.conf"
+    "$(command -v pipewire)" -c "$dir/eq.conf"
   for _ in $(seq 40); do pactl list short sinks | grep -q $'\tforge_eq\t' && break; sleep 0.05; done
   pactl set-default-sink forge_eq
   echo "$p" >"$cur"
