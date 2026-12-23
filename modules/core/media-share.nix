@@ -1,24 +1,58 @@
-{ ... }:
-# Movies folder shared by the hypervisor over virtiofs (tag "movies").
+{ pkgs, ... }:
+# Movies folder from the media server, over SFTP (sshfs).
 #
-# Anything copied here lands straight in the media server's library. Everything
-# else (browser downloads, game files...) stays local: ~/Downloads is untouched.
+# The server side is a small container that only offers SFTP to one user, jailed
+# in the media folder (movies/ and series/). Anything copied here lands straight
+# in the media server's library; everything else stays local.
 #
-# Ownership: the guest kernel cannot remap uids on a virtiofs mount, so files are
-# written with the guest user's uid/gid (1000:100) as seen by the hypervisor. The
-# shared folder on the host side must therefore be writable by that uid (or by a
-# group it belongs to) - that is configured on the hypervisor, not here.
+# Nothing about the server lives in this repo. The private part is in
+# /var/lib/forge/media-share (root only):
+#   id_ed25519   key for the SFTP user (created on this machine, never copied)
+#   known_hosts  the server's host key
+#   ssh_config   "Host media-share" with HostName, User, IdentityFile,
+#                UserKnownHostsFile and IdentitiesOnly yes
+# Without those files the mount is simply skipped.
+let
+  dir = "/var/lib/forge/media-share";
+in
 {
-  # A plain mount unit instead of fileSystems: it can be skipped, rather than
-  # fail, when the hypervisor does not offer a share.
+  system.fsPackages = [ pkgs.sshfs ];
+  environment.systemPackages = [ pkgs.sshfs ];
+
+  # A missing include file is ignored by ssh, so this is harmless without it.
+  programs.ssh.extraConfig = ''
+    Include ${dir}/ssh_config
+  '';
+
+  systemd.tmpfiles.rules = [ "d ${dir} 0700 root root -" ];
+
+  # Mounted on first access and released when idle, so a server that is off or
+  # unreachable never delays boot or login.
   systemd.mounts = [
     {
-      what = "movies"; # virtiofs tag offered by the hypervisor
+      what = "media-share:/peliculas";
       where = "/mnt/movies";
-      type = "virtiofs";
-      options = "noatime";
+      type = "fuse.sshfs";
+      options = builtins.concatStringsSep "," [
+        "_netdev"
+        "allow_other"
+        "uid=1000"
+        "gid=100"
+        "reconnect"
+        "ServerAliveInterval=15"
+        "ServerAliveCountMax=3"
+        "ConnectTimeout=5"
+        "noatime"
+      ];
+      unitConfig.ConditionPathExists = "${dir}/ssh_config";
+    }
+  ];
+  systemd.automounts = [
+    {
+      where = "/mnt/movies";
       wantedBy = [ "multi-user.target" ];
-      unitConfig.ConditionPathExistsGlob = "/sys/fs/virtiofs/*/tag";
+      automountConfig.TimeoutIdleSec = "10min";
+      unitConfig.ConditionPathExists = "${dir}/ssh_config";
     }
   ];
 }
