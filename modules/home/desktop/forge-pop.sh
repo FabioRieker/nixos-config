@@ -9,7 +9,9 @@
 # behind them closes them on any click outside, and a Hyprland submap closes
 # them on Escape. The x position follows the pointer, in logical pixels.
 
-GAP=6 # below the bar; layer-shell already offsets past its exclusive zone
+GAP=0  # window top below the bar (layer-shell already skips its exclusive zone);
+       # the bubble sits 10 px lower, inside the window's shadow margin
+SIDE=34 # transparent margin left and right of the bubble, for its shadow
 EDGE=12
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/eww"
 e() { eww -c "$cfg" "$@"; }
@@ -42,7 +44,8 @@ toggle() {
   [ $((x + w)) -gt $((mw - EDGE)) ] && x=$((mw - EDGE - w))
   e update pop="$name" audio="$(audio)" bt="$(bt)" net="$(net)"
   e open closer
-  e open "$name" --pos "${x}x${GAP}"
+  wx=$((x - SIDE)); [ "$wx" -lt 0 ] && wx=0
+  e open "$name" --pos "${wx}x${GAP}"
   hyprctl dispatch 'hl.dsp.submap("forgepop")' >/dev/null 2>&1
 }
 
