@@ -5,7 +5,6 @@
 #   forge-dock start     start it unless it runs
 #   forge-dock restart   restart it if it runs (new wallpaper colours)
 
-cfg="${XDG_CONFIG_HOME:-$HOME/.config}/nwg-dock-hyprland"
 pinned="${XDG_CACHE_HOME:-$HOME/.cache}/nwg-dock-pinned"
 # runs as the transient user unit forge-dock, like HyDE's own helpers
 running() { systemctl --user -q is-active forge-dock.service; }

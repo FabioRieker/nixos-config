@@ -15,7 +15,7 @@ if [ -z "${ROFI_RETV:-}" ]; then
   # Started by hand or from the key: index files in the background (fresh
   # for 10 minutes), then open rofi on this script.
   if [ ! -s "$files" ] || [ -n "$(find "$files" -mmin +10 2>/dev/null)" ]; then
-    (fd --type f --hidden --follow --max-depth 6 --max-results 20000 \
+    (fd --type f --follow --max-depth 6 --max-results 20000 \
       --exclude .git --exclude .cache --exclude node_modules --exclude .local/share/Steam \
       --exclude .local/share/Trash --exclude .mozilla --exclude .zen --exclude .var \
       --exclude .npm --exclude .cargo --exclude .rustup --exclude .gradle --exclude .m2 \
@@ -42,7 +42,7 @@ apps() {
       main && /^(NoDisplay|Hidden)=true/ { skip = 1 }
       main && /^Type=/ && $2 != "Application" { skip = 1 }
       END { if (n != "" && !skip) printf "%s\0icon\x1f%s\x1finfo\x1fapp:%s\n", n, i, id }' "$f"
-  done | sort -u -t $'\0' -k1,1
+  done | awk '!seen[$0]++'
 }
 
 home_files() {

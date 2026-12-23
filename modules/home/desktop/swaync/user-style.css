@@ -212,3 +212,18 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
   background: @forge-accent;
   color: @forge-accent-fg;
 }
+
+/* HyDE's theme.css fills single ("collapsed") groups with its own colour */
+.notification-group.collapsed .notification-row .notification,
+.notification-group .notification-row .notification {
+  background-color: alpha(@forge-bg, 0.90);
+}
+
+.notification-group.collapsed:hover .notification-row:not(:only-child) .notification,
+.notification-group:hover .notification-row .notification {
+  background-color: alpha(@forge-bg, 0.97);
+}
+
+.notification-content, .notification-default-action, .text-box {
+  background: transparent;
+}
