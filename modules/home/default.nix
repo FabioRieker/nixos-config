@@ -9,6 +9,14 @@
     ./webapps.nix
     ./extra-apps.nix
     ./theming.nix
+    ./icons.nix
+    ./files.nix
+    ./spotify.nix
+    ./media.nix
+    ./game-library.nix
+    ./passwords.nix
+    ./lazygit.nix
+    ./restore.nix
   ];
 
   home.username = user;
