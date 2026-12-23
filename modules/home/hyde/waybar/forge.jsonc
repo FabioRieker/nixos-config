@@ -134,7 +134,8 @@
       "on-scroll": 1
     },
     "on-click": "forge-pop toggle calendar",
-    "tooltip": false
+    "tooltip": false,
+    "format-alt": "{:%a %d %b  %H:%M}"
   },
   "custom/forge-power": {
     "format": "<span font_family='Symbols Nerd Font Mono'>󰐥</span>",

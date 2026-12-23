@@ -276,13 +276,13 @@
 (defwidget ccpop []
   (box :class "pop cc" :orientation "v" :space-evenly false :spacing 12
     (box :class "tiles" :spacing 8 :space-evenly true
-      (tile :icon {cc.wifi ? "󰖩" : "󰖪"} :label "Wi-Fi" :on {cc.wifi ?: false} :cmd "forge-pop wifi")
+      (box :visible {cc.wifihw ?: false} :hexpand true (tile :icon {cc.wifi ? "󰖩" : "󰖪"} :label "Wi-Fi" :on {cc.wifi ?: false} :cmd "forge-pop wifi"))
       (tile :icon {cc.bt ? "󰂯" : "󰂲"} :label "Bluetooth" :on {cc.bt ?: false} :cmd "forge-pop bt-toggle")
       (tile :icon {cc.dnd ? "󰂛" : "󰂚"} :label "Focus" :on {cc.dnd ?: false} :cmd "forge-pop dnd"))
     (box :class "tiles" :spacing 8 :space-evenly true
       (tile :icon "󰊗" :label "Game mode" :on {cc.game ?: false} :cmd "forge-pop game")
       (tile :icon "󰖔" :label "Night light" :on {cc.night ?: false} :cmd "forge-pop night")
-      (tile :icon "󰽿" :label {(cc.notifications ?: 0) > 0 ? "${cc.notifications} new" : "Notifications"} :on false :cmd "forge-pop notifications"))
+      (tile :icon "󰂞" :label {(cc.notifications ?: 0) > 0 ? "${cc.notifications} new" : "Notifications"} :on false :cmd "forge-pop notifications"))
     (box :class "card" :orientation "v" :space-evenly false :spacing 8
       (box :class "row" :space-evenly false :spacing 12
         (button :class "round ${audio.muted ? 'off' : 'on'}" :onclick "forge-pop mute" (label :text "󰕾"))
@@ -292,7 +292,7 @@
         (scale :class "slider" :hexpand true :min 0 :max 101 :value {audio.mic ?: 0} :onchange "forge-pop set-mic {}"))
       (box :class "ccline" :space-evenly false
         (label :class "dim" :xalign 0 :hexpand true :limit-width 30
-          :text {arraylength(jq(audio.sinks ?: [], "[.[] | select(.active)]")) > 0 ? jq(audio.sinks, "[.[] | select(.active)][0].desc") : ""})
+          :text {audio.outdesc ?: ""})
         (button :class "link" :onclick "forge-pop toggle sound" (label :text "Output and EQ"))))
     (box :visible {(media.status ?: "") != ""} :class "card media-card" :space-evenly false :spacing 12
       (image :class "cc-cover" :path {media.cover ?: ""} :image-width 52 :image-height 52)

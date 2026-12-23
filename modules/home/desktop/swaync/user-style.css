@@ -10,6 +10,14 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
   background: transparent;
 }
 
+/* GTK paints rows and groups grey by default; only the cards have a fill */
+.notification-group, .notification-row, .notification-background,
+.control-center-list row, .control-center-list > * {
+  background: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
 /* one card per notification */
 .notification-row {
   outline: none;
@@ -21,7 +29,8 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
   padding: 6px 10px;
 }
 
-.notification-row .notification-background .notification {
+.notification-row .notification-background .notification,
+.control-center .notification {
   background: alpha(@forge-bg, 0.90);
   color: @forge-fg;
   border: 1px solid alpha(@forge-fg, 0.12);

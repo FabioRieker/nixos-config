@@ -75,6 +75,7 @@ audio() {
       micmuted: ($m.mute // false),
       hasmic: ($m.name != null),
       sinks: [$sinks[] | select(.name != "forge_eq") | {name, desc: .description, active: (.name == $sink)}],
+      outdesc: (($sinks | map(select(.name == $sink))[0].description) // ""),
       eq: $eq
     }'
 }
