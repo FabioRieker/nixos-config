@@ -121,12 +121,14 @@ cc() {
   game=$(forge-gamemode status 2>/dev/null)
   night=$(hyprctl hyprsunset temperature 2>/dev/null | tr -dc 0-9)
   session=$(forge-session status 2>/dev/null)
-  jq -cn --arg wh "$wifihw" --arg w "$wifi" --arg d "$dnd" --arg g "$game" --arg n "${night:-6500}" --arg s "$session" \
+  rec=off
+  [ -s "${XDG_RUNTIME_DIR:-/tmp}/forge-record" ] && rec=on
+  jq -cn --arg wh "$wifihw" --arg w "$wifi" --arg d "$dnd" --arg g "$game" --arg n "${night:-6500}" --arg s "$session" --arg r "$rec" \
     --argjson bt "$(bt)" --argjson ncount "$(swaync-client -c 2>/dev/null || echo 0)" '{
       wifihw: ($wh != "missing" and $wh != ""), wifi: ($w == "enabled"),
       bt: ($bt.powered // false), btavail: ($bt.available // false),
       dnd: ($d == "true"), game: ($g == "on"), night: (($n | tonumber) < 5500),
-      notifications: $ncount, session: ($s == "on")
+      notifications: $ncount, session: ($s == "on"), rec: ($r == "on")
     }'
 }
 

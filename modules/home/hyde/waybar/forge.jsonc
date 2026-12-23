@@ -175,7 +175,7 @@
     "format": "{}",
     "restart-interval": 10,
     "tooltip": false,
-    "on-click": "obs"
+    "on-click": "forge-shot click"
   },
   "custom/forge-system": {
     "exec": "forge-status system",

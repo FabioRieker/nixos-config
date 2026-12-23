@@ -311,7 +311,8 @@
           (label :class "${b.level < 20 ? 'low' : 'dim'}" :text "${b.level}%"))))
     (box :class "actions" :spacing 8 :space-evenly true
       (button :class "action" :onclick "forge-pop launch forge-shot area" :tooltip "Screenshot" (label :text "󰄀"))
-      (button :class "action" :onclick "forge-pop launch forge-shot record" :tooltip "Record the screen" (label :text "󰑊"))
+      (button :class "action ${cc.rec ?: false ? 'stop' : ''}" :onclick "forge-pop launch forge-shot ${cc.rec ?: false ? 'stop' : 'record'}"
+        :tooltip {cc.rec ?: false ? "Stop recording" : "Record the screen"} (label :text {cc.rec ?: false ? "󰓛" : "󰑊"}))
       (button :class "action" :onclick "forge-pop launch loginctl lock-session" :tooltip "Lock" (label :text "󰌾"))
       (button :class "action" :onclick "forge-pop launch hyde-shell logoutlaunch" :tooltip "Power" (label :text "󰐥")))))
 

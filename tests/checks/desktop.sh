@@ -115,20 +115,20 @@ check "gamemode-tool" asuser bash -lc "forge-gamemode status | grep -qx off"
 check "gamemode-hooks" grep -q 'forge-gamemode auto-on' /etc/gamemode.ini
 check "gamemode-watch" asuser bash -c "pgrep -f 'forge-gamemode watch' >/dev/null"
 check "dock-running" asuser systemctl --user -q is-active forge-dock.service
-check "spotlight-bound" grep -rq 'forge-spotlight' "$H/.config/hypr/"
+check "spotlight-bound" grep -rRq 'forge-spotlight' "$H/.config/hypr/"
 check "shots-tools" asuser bash -lc "command -v forge-shot satty wf-recorder"
 check "games-tool" asuser bash -lc "command -v forge-games"
 check "eq-tool" asuser bash -lc "forge-eq get | grep -Eqx 'flat|music|movies|games'"
 check "updates-timer" asuser systemctl --user is-enabled forge-updates.timer
 check "upower" systemctl is-active upower.service
-check "raise-keys" grep -rq "open or focus" "$H/.config/hypr/"
-check "dropterm-rule" grep -rq 'forge-dropterm' "$H/.config/hypr/"
+check "raise-keys" grep -rRq "open or focus" "$H/.config/hypr/"
+check "dropterm-rule" grep -rRq 'forge-dropterm' "$H/.config/hypr/"
 check "awww-transitions" grep -q 'xtrans=wipe xangle=0' "$H/.local/lib/hyde/wallpaper.awww.sh"
 check "hyprlock-anim" grep -q 'animation = fadeIn, 1, 4, forgeOut' "$H/.local/share/hypr/hyprlock.conf"
 check "services-paused-field" grep -q 'paused_when_pc' "$H/.config/forge/services.example.toml"
-check "clock-one-format" bash -c "jq -e '.clock[\"format-alt\"] == .clock.format' <(grep -v '^//' '$H/.config/waybar/config.jsonc') >/dev/null"
+check "clock-one-format" bash -c "PATH=/run/current-system/sw/bin:/etc/profiles/per-user/$U/bin:$PATH; jq -e '.clock[\"format-alt\"] == .clock.format' <(grep -v '^//' '$H/.config/waybar/config.jsonc') >/dev/null"
 check "osd-running" asuser systemctl --user -q is-active forge-osd.service
-check "osd-keys" grep -rq 'forge-osd up' "$H/.config/hypr/"
+check "osd-keys" grep -rRq 'forge-osd up' "$H/.config/hypr/"
 check "wall-settings" asuser bash -lc "forge-wallsettings get transition | grep -Eqx 'auto|grow|wipe|fade|random'"
 check "wall-picker-settings" bash -c "grep -q forge-wallsettings \$(readlink -f \$(command -v forge-wallpicker 2>/dev/null || echo /etc/profiles/per-user/$U/bin/forge-wallpicker))"
 check "slideshow-timer" asuser systemctl --user is-enabled forge-slideshow.timer

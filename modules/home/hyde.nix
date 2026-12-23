@@ -385,7 +385,7 @@ let
   forgeTools = with pkgs; [
     (forgeTool "forge-raise" [ jq ])
     (forgeTool "forge-dropterm" [ jq coreutils ])
-    (forgeTool "forge-shot" [ grim slurp satty wl-clipboard wf-recorder ffmpeg libnotify xdg-user-dirs procps coreutils ])
+    (forgeTool "forge-shot" [ grim slurp satty wl-clipboard wf-recorder ffmpeg libnotify xdg-user-dirs procps coreutils glib xdg-utils ])
     (forgeTool "forge-gamemode" [ jq socat util-linux procps swaynotificationcenter eww ])
     (forgeTool "forge-spotlight" [ fd gawk gnused findutils coreutils jq libqalculate wl-clipboard gtk3 xdg-utils ])
     (forgeTool "forge-games" [ gnugrep findutils jq curl imagemagick libnotify procps xdg-utils ])

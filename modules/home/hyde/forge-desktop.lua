@@ -106,7 +106,6 @@ hl.bind("SUPER + N", hl.dsp.exec_cmd("swaync-client -t -sw"), {
 --   SUPER+ALT+1..0   move window silently -> SUPER+CTRL+1..0
 --   SUPER+G          toggle group         -> SUPER+CTRL+G
 --   SUPER+SHIFT+S    move to scratchpad   -> SUPER+CTRL+SHIFT+S
---   SUPER+SHIFT+R    wallbash mode menu   -> SUPER+CTRL+SHIFT+R
 --   F12              volume up            -> SUPER+F12 (the media keys still work)
 for i = 1, 10 do
 	hl.bind("SUPER + CONTROL + " .. ((i == 10) and 0 or i), hl.dsp.window.move({ workspace = i, follow = false }), {
@@ -116,9 +115,6 @@ end
 hl.bind("SUPER + CONTROL + G", hl.dsp.group.toggle(), { description = "[Window Management] toggle group" })
 hl.bind("SUPER + CONTROL + SHIFT + S", hl.dsp.window.move({ workspace = "special" }), {
 	description = "[Workspaces|Navigation|Special workspace] move focused window to scratchpad",
-})
-hl.bind("SUPER + CONTROL + SHIFT + R", hl.dsp.exec_cmd(hyde.sh.menu.wallbash()), {
-	description = "[Theming and Wallpaper] wallbash mode selector",
 })
 hl.bind("SUPER + F12", hl.dsp.exec_cmd("forge-osd up"), {
 	description = "[Hardware Controls|Audio] increase volume",
@@ -165,9 +161,15 @@ hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("forge-shot area"), {
 	description = "[Utilities] screenshot an area and annotate it",
 })
 hl.bind("Print", hl.dsp.exec_cmd("forge-shot full"), { description = "[Utilities] screenshot the whole screen" })
-hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd("forge-shot record"), {
+-- Recording: SUPER+ALT+R starts (after a 3-2-1 count that Escape cancels)
+-- and stops; it also stops from the bar's red dot, the notification and the
+-- control centre. SUPER+SHIFT+R stays HyDE's wallbash mode menu.
+hl.bind("SUPER + ALT + R", hl.dsp.exec_cmd("forge-shot record"), {
 	description = "[Utilities] start or stop screen recording",
 })
+hl.define_submap("forgerec", function()
+	hl.bind("Escape", hl.dsp.exec_cmd("forge-shot cancel"))
+end)
 
 -- Game mode: SUPER+F1, HyDE's SUPER+ALT+G, the control centre, or on its
 -- own when a game goes fullscreen (forge-gamemode watch).
