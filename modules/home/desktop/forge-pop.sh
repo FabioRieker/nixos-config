@@ -22,9 +22,13 @@ width_of() {
   esac
 }
 
+# every popover window; the media pill (window "media") stays open
+POPOVERS="sound network bluetooth calendar mediapop closer"
+close_popovers() { for w in $POPOVERS; do e close "$w" >/dev/null 2>&1; done; }
+
 close_all() {
   e update pop=""
-  e close-all >/dev/null 2>&1
+  close_popovers
   hyprctl dispatch 'hl.dsp.submap("reset")' >/dev/null 2>&1
 }
 
@@ -35,7 +39,7 @@ toggle() {
     return
   fi
   e ping >/dev/null 2>&1 || { e daemon >/dev/null 2>&1 && for _ in $(seq 50); do e ping >/dev/null 2>&1 && break; sleep 0.05; done; }
-  e close-all >/dev/null 2>&1
+  close_popovers
   w=$(width_of "$name")
   cx=$(hyprctl -j cursorpos | jq '.x | floor')
   mw=$(hyprctl -j monitors | jq '[.[] | select(.focused)][0] | (.width / .scale) | floor')

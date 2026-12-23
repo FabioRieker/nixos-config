@@ -86,3 +86,9 @@ check "popover-sound-bound" grep -q 'forge-pop toggle sound' "$H/.config/waybar/
 check "popover-audio-state" asuser bash -lc "XDG_RUNTIME_DIR=/run/user/\$(id -u) forge-pop audio | jq -e 'has(\"vol\") and has(\"sinks\")'"
 check "popover-transparent-window" grep -q 'background-color: transparent' "$H/.config/eww/eww.scss"
 check "popover-blur-ignore-alpha" grep -q 'forge_pop_blur.*ignore_alpha' "$H/.config/hypr/forge/desktop.lua"
+
+# Mini-player: installed, reserved in the bar, no Sunshine tray icon
+check "media-installed" asuser bash -lc "command -v forge-media && command -v playerctl"
+check "media-slot" grep -q 'forge-media watch' "$H/.config/waybar/config.jsonc"
+check "media-watcher-single" test "$(pgrep -u "$U" -fc 'forge-media watch')" -le 2
+check "sunshine-no-tray" asuser bash -c 'f=$(systemctl --user cat sunshine.service | grep -oE "/nix/store/[^\" ]*sunshine.conf" | head -1); grep -qx "system_tray=disabled" "$f"'

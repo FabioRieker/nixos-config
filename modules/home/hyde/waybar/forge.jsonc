@@ -5,6 +5,8 @@
 // of them share one size and sit on the same centre line.
 // Sound, network, Bluetooth and the clock open popovers under the bar
 // (forge-pop); right-click on the volume still opens pavucontrol.
+// custom/forge-media only reserves room: the mini-player drawn there is an
+// eww layer (forge-media), shown while a player is playing or paused.
 {
   "layer": "top",
   "output": [
@@ -24,6 +26,7 @@
   ],
   "modules-left": [
     "custom/forge-launcher",
+    "custom/forge-media",
     "hyprland/workspaces"
   ],
   "modules-center": [
@@ -136,5 +139,12 @@
     "format-no-controller": "",
     "tooltip": false,
     "on-click": "forge-pop toggle bluetooth"
+  },
+  "custom/forge-media": {
+    "exec": "forge-media watch",
+    "return-type": "json",
+    "format": "{}",
+    "tooltip": false,
+    "restart-interval": 5
   }
 }

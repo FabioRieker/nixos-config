@@ -354,6 +354,11 @@ let
     PATH="${lib.makeBinPath (with pkgs; [ coreutils gnugrep gawk jq pulseaudio bluez networkmanager util-linux eww ])}:$PATH"
     ${builtins.readFile ./desktop/forge-pop.sh}
   '';
+  # The bar's mini-player (MPRIS); see desktop/forge-media.sh.
+  forgeMedia = pkgs.writeShellScriptBin "forge-media" ''
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils gnused jq playerctl imagemagick curl eww ])}:$PATH"
+    ${builtins.readFile ./desktop/forge-media.sh}
+  '';
 in
 {
   home.packages = runtimePackages ++ [
@@ -367,6 +372,7 @@ in
     forgeContrast
     forgeWallpicker
     forgePop
+    forgeMedia
     pkgs.eww
   ];
 

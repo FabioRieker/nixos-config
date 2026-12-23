@@ -127,6 +127,21 @@ window#waybar.empty #window {
     padding: 0 12px;
 }
 
+/* no tray items: no empty pill */
+#tray.empty {
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+}
+
+/* room for the mini-player pill (an eww layer drawn on top, 300 px wide) */
+#custom-forge-media {
+    min-width: 300px;
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+}
+
 #tray > .needs-attention {
     background: alpha(@wb-hvr-bg, 0.4);
     border-radius: 8px;
