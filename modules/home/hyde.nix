@@ -36,6 +36,12 @@ let
     pkgs.playerctl
   ];
 
+  # GSettings schemas (org.gnome.desktop.interface...) for the scripts that set
+  # GTK preferences through Gio. NixOS keeps schemas per package; without this
+  # path Gio aborts ("No GSettings schemas are installed") and the script dumps
+  # core on every theme change.
+  schemas = "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}";
+
   # HyDE runs its Python helpers from ~/.local/state/hyde/python_env, a uv
   # venv. This store path stands in for it: same layout, same `activate`.
   hydePython =
@@ -54,7 +60,8 @@ let
     pkgs.runCommand "hyde-python-env" { nativeBuildInputs = [ pkgs.makeBinaryWrapper ]; } ''
       mkdir -p $out/bin
       makeBinaryWrapper ${env}/bin/python3 $out/bin/python \
-        --prefix GI_TYPELIB_PATH : ${typelibs}
+        --prefix GI_TYPELIB_PATH : ${typelibs} \
+        --suffix XDG_DATA_DIRS : ${schemas}
       ln -s python $out/bin/python3
       cat > $out/bin/activate <<EOF
       # Sourced by hyde-shell like a venv activate script.
@@ -83,7 +90,8 @@ let
       mkdir -p $out/bin
       ln -s ${env}/lib ${env}/share $out/
       makeBinaryWrapper ${env}/bin/lua $out/bin/lua \
-        --prefix GI_TYPELIB_PATH : ${typelibs}
+        --prefix GI_TYPELIB_PATH : ${typelibs} \
+        --suffix XDG_DATA_DIRS : ${schemas}
       ln -s ${env}/bin/luac $out/bin/luac
     '';
 
