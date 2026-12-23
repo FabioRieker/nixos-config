@@ -9,6 +9,7 @@
 (defpoll audio :interval "1s" :run-while {pop == "sound"} :initial "{}" "forge-pop audio")
 (defpoll bt :interval "2s" :run-while {pop == "bluetooth"} :initial "{}" "forge-pop bt")
 (defpoll net :interval "3s" :run-while {pop == "network"} :initial "{}" "forge-pop net")
+(defpoll netspeed :interval "2s" :run-while {pop == "network"} :initial "{}" "forge-pop speed")
 
 (defwidget section [title]
   (label :class "section" :xalign 0 :text title))
@@ -58,6 +59,13 @@
       (box :orientation "v" :space-evenly false :hexpand true
         (label :xalign 0 :class "strong" :limit-width 30 :text {net.up ? net.name : "Not connected"})
         (label :xalign 0 :class "dim" :text {net.up ? (net.type == "wifi" ? "Wi-Fi" : "Ethernet") + " - " + net.device : "No active connection"})))
+    (box :visible {net.up ?: false} :class "speeds" :space-evenly true
+      (box :space-evenly false :spacing 8 :halign "start"
+        (label :class "icon" :text "󰇚")
+        (label :class "speed" :xalign 0 :text {netspeed.down ?: "-"}))
+      (box :space-evenly false :spacing 8 :halign "start"
+        (label :class "icon" :text "󰕒")
+        (label :class "speed" :xalign 0 :text {netspeed.up ?: "-"})))
     (box :class "sep")
     (footer :text "Network Settings..." :cmd "nm-connection-editor")))
 
@@ -209,7 +217,7 @@
           (box :space-evenly false :spacing 10
             (label :class "dot ${s.state}" :text "󰝥")
             (label :xalign 0 :hexpand true :text {s.name})
-            (label :class "dim" :text {s.state == "down" ? "down" : "${s.ms} ms"})
+            (label :class "dim" :text {s.state == "down" ? "down" : s.state == "paused" ? "paused (PC mode)" : "${s.ms} ms"})
             (label :class "chev" :text "󰏌")))))))
 
 (defwidget sunshinepop []

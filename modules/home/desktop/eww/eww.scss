@@ -318,6 +318,20 @@ window,
   color: #e6c36a;
 }
 
+.dot.paused {
+  color: rgba($fg, 0.35);
+}
+
 .dot.down {
   color: #ef7a7a;
+}
+
+// network throughput: fixed width so the popover does not jump
+.speeds {
+  padding: 2px 8px;
+}
+
+.speed {
+  min-width: 96px;
+  font-feature-settings: "tnum";
 }

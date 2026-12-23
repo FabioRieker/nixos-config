@@ -93,3 +93,11 @@ end)
 -- cached, so after a config reload its hl.animation calls would be skipped
 -- and Hyprland's defaults would come back.
 pcall(dofile, (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/hyde/lua_state/animations.lua")
+
+-- Notifications: swaync (a panel with history, click or swipe to dismiss)
+-- instead of dunst, started the same way under HyDE's unit name.
+hyde.config.start.notifications = (hyde.config.start.notifications or ""):gsub("%-%- dunst$", "-- swaync")
+hl.layer_rule({ name = "forge_swaync_blur", match = { namespace = "^swaync-control-center$" }, blur = true, ignore_alpha = 0.5 })
+hl.bind("SUPER + N", hl.dsp.exec_cmd("swaync-client -t -sw"), {
+	description = "[Utilities] notification centre",
+})

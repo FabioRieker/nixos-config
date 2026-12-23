@@ -215,7 +215,8 @@ let
     playerctl
     udiskie
     # window manager companions
-    dunst
+    dunst # kept for HyDE scripts that call dunstctl; the daemon is swaync
+    swaynotificationcenter
     rofi
     waybar
     awww
@@ -352,7 +353,7 @@ let
   '';
   # The bar's popovers (sound, network, Bluetooth, calendar); see desktop/eww.
   forgePop = pkgs.writeShellScriptBin "forge-pop" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils gnugrep gawk jq pulseaudio bluez networkmanager util-linux eww ])}:$PATH"
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils gnugrep gawk jq pulseaudio bluez networkmanager util-linux iproute2 eww ])}:$PATH"
     ${builtins.readFile ./desktop/forge-pop.sh}
   '';
   # The bar's mini-player (MPRIS); see desktop/forge-media.sh.
@@ -362,7 +363,7 @@ let
   '';
   # The bar's status modules and their popovers; see desktop/forge-status.sh.
   forgeStatus = pkgs.writeShellScriptBin "forge-status" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils gawk gnugrep jq curl procps findutils iproute2 eww ])}:$PATH"
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils gawk gnugrep jq curl procps findutils iproute2 eww python3 ])}:$PATH"
     ${builtins.readFile ./desktop/forge-status.sh}
   '';
 
@@ -571,8 +572,8 @@ in
           ! cmp -s "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"; then
           install -m 644 "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"
         fi
-        if [ ! -s "$XDG_CONFIG_HOME/eww/colors.scss" ] && [ -f "$XDG_CONFIG_HOME/waybar/theme.css" ]; then
-          ${forgeContrast}/bin/forge-contrast --eww "$XDG_CONFIG_HOME/eww/colors.scss" "$XDG_CONFIG_HOME/waybar/theme.css" || true
+        if { [ ! -s "$XDG_CONFIG_HOME/eww/colors.scss" ] || [ ! -s "$XDG_CONFIG_HOME/swaync/forge-colors.css" ]; } && [ -f "$XDG_CONFIG_HOME/waybar/theme.css" ]; then
+          ${forgeContrast}/bin/forge-contrast --eww "$XDG_CONFIG_HOME/eww/colors.scss" --gtk "$XDG_CONFIG_HOME/swaync/forge-colors.css" "$XDG_CONFIG_HOME/waybar/theme.css" || true
         fi
 
         # 4. Themes, then the colour state HyDE builds from the wallpaper.
@@ -582,8 +583,10 @@ in
         fi
         if [ "$regenerate" = 1 ]; then
           echo "hyde: generating wallpaper cache and theme colours"
+          # XDG_SESSION_DESKTOP names waybar.py's unit: without it the bar is
+          # started a second time as hyde-unknown-bar next to the session's.
           if ! timeout 240 bash -c '
-            export HYDE_SHELL_INIT=1 LIB_DIR="$HOME/.local/lib" SHARE_DIR="$XDG_DATA_HOME"
+            export XDG_SESSION_DESKTOP=Hyprland HYDE_SHELL_INIT=1 LIB_DIR="$HOME/.local/lib" SHARE_DIR="$XDG_DATA_HOME"
             source "$HOME/.local/lib/hyde/globalcontrol.sh" &&
               "$HOME/.local/lib/hyde/wallpaper/cache.sh" commence -t "" &&
               "$HOME/.local/lib/hyde/theme.switch.sh" -q &&

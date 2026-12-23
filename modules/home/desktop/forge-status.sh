@@ -72,22 +72,32 @@ system() {
 
 services_file="$cfg/forge/services.toml"
 probe_all() {
-  # name = "url" lines under [services]; 2xx, 3xx and 401 count as up
-  local rows=() name url code t ms worst=ok
-  while IFS='=' read -r name url; do
-    name="$(echo "$name" | xargs)"
-    url="$(echo "$url" | xargs)"
+  # Each [services] entry is  Name = "url"  or
+  #   Name = { url = "https://...", paused_when_pc = true }
+  # 2xx, 3xx and 401 count as up. A service marked paused_when_pc is parked
+  # by the host while this PC runs, so when it does not answer it is shown
+  # as paused (grey) and left out of the summary.
+  local rows=() name url paused code t ms st worst=ok
+  while IFS=$'\t' read -r name url paused; do
     [ -n "$name" ] && [ -n "$url" ] || continue
     read -r code t < <(curl -s -o /dev/null -m 4 -w '%{http_code} %{time_total}' "$url" 2>/dev/null)
     ms=$(awk -v t="${t:-0}" 'BEGIN{printf "%d", t*1000}')
     case "$code" in
       2* | 3* | 401) st=up; [ "$ms" -gt 1500 ] && st=slow ;;
-      *) st=down ;;
+      *) st=down; [ "$paused" = 1 ] && st=paused ;;
     esac
     [ "$st" = slow ] && [ "$worst" = ok ] && worst=warn
     [ "$st" = down ] && worst=down
     rows+=("$(jq -cn --arg n "$name" --arg u "$url" --arg s "$st" --argjson ms "$ms" --arg c "${code:-000}" '{name: $n, url: $u, state: $s, ms: $ms, code: $c}')")
-  done < <(awk '/^\[services\]/{f=1; next} /^\[/{f=0} f && /=/' "$services_file" 2>/dev/null)
+  done < <(python3 -c '
+import sys, tomllib
+with open(sys.argv[1], "rb") as f:
+    services = tomllib.load(f).get("services", {})
+for name, v in services.items():
+    if isinstance(v, str):
+        v = {"url": v}
+    print(name, v.get("url", ""), 1 if v.get("paused_when_pc") else 0, sep="\t")
+' "$services_file" 2>/dev/null)
   printf '%s\n' "${rows[@]}" | jq -cs --arg w "$worst" '{worst: $w, list: .}' >"$state/services.json"
 }
 

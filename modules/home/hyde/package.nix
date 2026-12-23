@@ -124,9 +124,14 @@ stdenvNoCC.mkDerivation {
     # waybar and rofi palettes, forge-contrast clamps the panel lightness and
     # lifts the text to WCAG contrast (modules/home/desktop/forge-contrast.py).
     substituteInPlace Configs/.local/share/wallbash/theme/waybar.dcol \
-      --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.config/waybar/theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" "$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; '
+      --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.config/waybar/theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" "$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; '
     substituteInPlace Configs/.local/share/wallbash/theme/rofi.dcol \
       --replace-fail '$HOME/.config/rofi/theme.rasi' '$HOME/.config/rofi/theme.rasi|forge-contrast "$HOME/.config/rofi/theme.rasi"'
+
+    # Notifications: swaync instead of dunst, drawn like the bar's popovers
+    # (forge-desktop.lua starts it; the files are ../desktop/swaync).
+    cp ${../desktop/swaync/config.json} Configs/.config/swaync/config.json
+    cp ${../desktop/swaync/user-style.css} Configs/.config/swaync/user-style.css
 
     # udiskie still mounts drives and notifies, but draws no coloured tray icon.
     substituteInPlace Configs/.local/share/hypr/lua/variables.lua \

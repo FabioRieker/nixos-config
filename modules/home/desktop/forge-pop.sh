@@ -92,6 +92,21 @@ net() {
     grep . || echo '{"up": false, "name": "", "type": "ethernet", "device": ""}'
 }
 
+# live throughput of the active device, from the kernel counters: the rate
+# since the previous call (the popover polls every 2 s while open)
+human() { awk -v b="$1" 'BEGIN { split("B/s KB/s MB/s GB/s", u, " "); i = 1; while (b >= 1000 && i < 4) { b /= 1000; i++ } printf (i == 1 ? "%.0f %s" : "%.1f %s"), b, u[i] }'; }
+speed() {
+  local dev rx tx now f="${XDG_RUNTIME_DIR:-/tmp}/forge-netspeed" prx ptx pnow drx dtx
+  dev=$(ip route show default 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit }}')
+  [ -n "$dev" ] && [ -r "/sys/class/net/$dev/statistics/rx_bytes" ] || { echo '{"down": "-", "up": "-"}'; return; }
+  rx=$(<"/sys/class/net/$dev/statistics/rx_bytes") tx=$(<"/sys/class/net/$dev/statistics/tx_bytes") now=$(date +%s%N)
+  read -r prx ptx pnow 2>/dev/null <"$f"
+  echo "$rx $tx $now" >"$f"
+  if [ -z "$pnow" ] || [ "$now" -le "$pnow" ]; then echo '{"down": "0 B/s", "up": "0 B/s"}'; return; fi
+  drx=$(((rx - prx) * 1000000000 / (now - pnow))) dtx=$(((tx - ptx) * 1000000000 / (now - pnow)))
+  jq -cn --arg d "$(human "$drx")" --arg u "$(human "$dtx")" '{down: $d, up: $u}'
+}
+
 refresh() { e update audio="$(audio)" bt="$(bt)" net="$(net)"; }
 
 case "${1:-}" in
@@ -100,6 +115,7 @@ case "${1:-}" in
   audio) audio ;;
   bt) bt ;;
   net) net ;;
+  speed) speed ;;
   set-volume) pactl set-sink-volume @DEFAULT_SINK@ "$(printf '%.0f' "$2")%"; e update audio="$(audio)" ;;
   mute) pactl set-sink-mute @DEFAULT_SINK@ toggle; e update audio="$(audio)" ;;
   set-mic) pactl set-source-volume @DEFAULT_SOURCE@ "$(printf '%.0f' "$2")%"; e update audio="$(audio)" ;;

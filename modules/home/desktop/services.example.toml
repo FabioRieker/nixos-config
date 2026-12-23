@@ -1,6 +1,12 @@
 # ~/.config/forge/services.toml: the services the bar's server dot checks.
 # Private: this file stays on the machine and never goes into the repo.
-# Each line is  Name = "https://url" ; 2xx, 3xx and 401 answers count as up.
+# 2xx, 3xx and 401 answers count as up.
+#
+#   Name = "https://url"
+#   Name = { url = "https://url", paused_when_pc = true }
+#
+# paused_when_pc: the host stops this service while this PC is running (it
+# needs the GPU), so a missing answer is shown grey as paused, not red.
 [services]
 Panel = "https://panel.example"
-Media = "https://media.example"
+Media = { url = "https://media.example", paused_when_pc = true }

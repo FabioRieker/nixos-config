@@ -13,7 +13,10 @@ image. After wallbash writes ~/.config/waybar/theme.css or
 With --eww OUT, the fixed bar palette is also written as SCSS variables
 for the bar's popovers (eww).
 
-Usage: forge-contrast [--eww OUT] FILE...
+With --gtk OUT, the same palette is written as GTK @define-color lines
+(the notification centre, swaync).
+
+Usage: forge-contrast [--eww OUT] [--gtk OUT] FILE...
 """
 
 import colorsys
@@ -143,10 +146,22 @@ def eww_scss(cols):
     return "// written by forge-contrast from the bar palette\n" + "\n".join(lines) + "\n"
 
 
+def gtk_css(cols):
+    out = ["/* written by forge-contrast from the bar palette */"]
+    for line in eww_scss(cols).splitlines()[1:]:
+        name, value = line[1:].rstrip(";").split(": ", 1)
+        out.append(f"@define-color forge-{name} {value};")
+    return "\n".join(out) + "\n"
+
+
 def main(args):
-    eww = None
-    if len(args) >= 2 and args[0] == "--eww":
-        eww, args = args[1], args[2:]
+    eww = gtk = None
+    while len(args) >= 2 and args[0] in ("--eww", "--gtk"):
+        if args[0] == "--eww":
+            eww = args[1]
+        else:
+            gtk = args[1]
+        args = args[2:]
     for p in args:
         try:
             with open(p) as f:
@@ -163,6 +178,10 @@ def main(args):
             os.makedirs(os.path.dirname(eww), exist_ok=True)
             with open(eww, "w") as f:
                 f.write(eww_scss(cols))
+        if gtk and "main-bg" in cols and "main-fg" in cols:
+            os.makedirs(os.path.dirname(gtk), exist_ok=True)
+            with open(gtk, "w") as f:
+                f.write(gtk_css(cols))
 
 
 if __name__ == "__main__":

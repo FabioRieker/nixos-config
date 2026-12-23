@@ -88,7 +88,9 @@
     "tooltip-format-disconnected": "Disconnected",
     "interval": 5,
     "on-click": "forge-pop toggle network",
-    "tooltip": false
+    "tooltip": false,
+    "format": "<span font_family='Symbols Nerd Font Mono'>󰈀</span>",
+    "format-alt": "<span font_family='Symbols Nerd Font Mono'>󰈀</span>"
   },
   "pulseaudio": {
     "format": "{icon}  {volume}",
