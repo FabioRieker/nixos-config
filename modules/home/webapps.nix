@@ -22,6 +22,13 @@ let
       urlFile = "dashboard-url";
       key = "D";
     };
+    assistant = {
+      name = "Asistente";
+      comment = "Assistant web app";
+      icon = "system-help";
+      urlFile = "assistant-url";
+      key = "C";
+    };
   };
 
   mkLauncher =
