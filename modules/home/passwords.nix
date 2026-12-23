@@ -5,7 +5,7 @@
 # copies the password; the menu's own shortcuts copy the user name or the
 # TOTP code. The clipboard is cleared after 30 seconds.
 #
-# The server address and the account are set by the owner, never here:
+# The server address and the account are set locally, never here:
 #   rbw config set base_url https://<server>
 #   rbw config set email <address>
 #   rbw login

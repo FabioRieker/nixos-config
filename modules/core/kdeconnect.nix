@@ -12,13 +12,9 @@ let
   lan = [ "en+" "eth+" ];
 in
 {
-  programs.kdeconnect = {
-    enable = true;
-    package = pkgs.kdePackages.kdeconnect-kde;
-  };
-  # programs.kdeconnect opens the ports everywhere; keep them per interface
-  networking.firewall.allowedTCPPortRanges = lib.mkForce [ ];
-  networking.firewall.allowedUDPPortRanges = lib.mkForce [ ];
+  # Installed directly instead of through programs.kdeconnect, which opens
+  # the ports on every interface.
+  environment.systemPackages = [ pkgs.kdePackages.kdeconnect-kde ];
   networking.firewall.interfaces = lib.genAttrs ([ "tailscale0" ] ++ lan) (_: {
     allowedTCPPortRanges = ports;
     allowedUDPPortRanges = ports;

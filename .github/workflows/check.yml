@@ -12,27 +12,26 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write # used by the Nix cache action, no secrets involved
 
 jobs:
   build:
-    name: flake check & build forge
+    name: flake check & build plan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      # The full system closure is large; make room on the runner first.
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force || true
-          df -h /
-
+      # A free runner cannot build this system (an LTO kernel and the NVIDIA
+      # driver, many gigabytes): CI evaluates everything and plans the build,
+      # which catches broken options, missing files and bad references. The
+      # real build runs on the machine itself before every switch.
       - uses: DeterminateSystems/nix-installer-action@main
-      - uses: DeterminateSystems/magic-nix-cache-action@main
+        with:
+          extra-conf: |
+            extra-substituters = https://cache.lantian.pub/lantian
+            extra-trusted-public-keys = lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=
 
       - name: nix flake check
-        run: nix flake check --show-trace
+        run: nix flake check --no-build --show-trace
 
-      - name: Build forge
-        run: nix build --print-build-logs .#nixosConfigurations.forge.config.system.build.toplevel
+      - name: Plan the forge build
+        run: nix build --dry-run .#nixosConfigurations.forge.config.system.build.toplevel

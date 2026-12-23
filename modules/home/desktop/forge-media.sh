@@ -57,10 +57,10 @@ covers() {
   local name="${src%-src}"
   name="${name%.png}"
   # disc: round cover with a small spindle hole, like a record
-  magick "$src[0]" -resize 96x96^ -gravity center -extent 96x96 \
+  magick "${src}[0]" -resize 96x96^ -gravity center -extent 96x96 \
     \( -size 96x96 xc:none -fill white -draw "circle 48,48 48,1" -fill black -draw "circle 48,48 48,41" \) \
     -alpha set -compose DstIn -composite "$name-disc.png" 2>/dev/null
-  magick "$src[0]" -resize 480x480^ -gravity center -extent 480x480 \
+  magick "${src}[0]" -resize 480x480^ -gravity center -extent 480x480 \
     \( -size 480x480 xc:none -fill white -draw "roundrectangle 0,0 479,479 44,44" \) \
     -alpha set -compose DstIn -composite "$name-big.png" 2>/dev/null
   rm -f "$cache"/*-src

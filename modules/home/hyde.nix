@@ -387,6 +387,7 @@ let
     (forgeTool "forge-dropterm" [ jq coreutils ])
     (forgeTool "forge-shot" [ grim slurp satty wl-clipboard wf-recorder ffmpeg libnotify xdg-user-dirs procps coreutils glib xdg-utils ])
     (forgeTool "forge-gamemode" [ jq socat util-linux procps swaynotificationcenter eww ])
+    (forgeTool "forge-focus" [ coreutils procps swaynotificationcenter libnotify eww pipewire systemd ])
     (let
       py = python3.withPackages (p: [ p.pygobject3 ]);
       gi = [ gtk4 gtk4-layer-shell glib.out gobject-introspection pango.out gdk-pixbuf graphene harfbuzz ];
@@ -540,6 +541,8 @@ in
     Unit = {
       Description = "Plug and unplug sounds";
       PartOf = [ "graphical-session.target" ];
+      StartLimitIntervalSec = 300;
+      StartLimitBurst = 5;
     };
     Service = {
       ExecStart = "/etc/profiles/per-user/%u/bin/forge-sound watch";
@@ -556,6 +559,8 @@ in
     Unit = {
       Description = "Hot corners";
       PartOf = [ "graphical-session.target" ];
+      StartLimitIntervalSec = 300;
+      StartLimitBurst = 5;
       After = [ "graphical-session.target" ];
     };
     Service = {
@@ -597,6 +602,16 @@ in
     Name=KDE Connect SMS
     NoDisplay=true
   '';
+
+  # Study mode's clock (forge-focus tick): switches work and rest, chimes.
+  systemd.user.services.forge-focus-timer = {
+    Unit.Description = "Study mode timer";
+    Service = {
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-focus tick";
+      Environment = [ "PATH=/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin" ];
+    };
+  };
+  xdg.configFile."forge/focus-block.example.txt".source = ./desktop/focus-block.example.txt;
 
   # Screen-sized copies of every wallpaper (forge-wallscale), made at idle
   # priority after login and once a day, so a new wallpaper is ready the

@@ -14,8 +14,26 @@ import time
 DWELL = 0.30  # seconds in the corner before it fires
 EDGE = 2  # pixels that count as the corner
 runtime = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
-sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
-sock_path = f"{runtime}/hypr/{sig}/.socket.sock"
+POLL = 0.15  # seconds between cursor checks
+sock_path = ""
+
+
+def find_socket():
+    """The running Hyprland's socket; re-read after a compositor restart."""
+    global sock_path
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+    path = f"{runtime}/hypr/{sig}/.socket.sock"
+    if not (sig and os.path.exists(path)):
+        try:
+            base = f"{runtime}/hypr"
+            dirs = [d for d in os.listdir(base) if os.path.exists(f"{base}/{d}/.socket.sock")]
+            dirs.sort(key=lambda d: os.path.getmtime(f"{base}/{d}"))
+            path = f"{base}/{dirs[-1]}/.socket.sock" if dirs else path
+        except OSError:
+            pass
+    sock_path = path
+
+
 flag = os.path.expanduser("~/.config/forge/hotcorners")
 game = f"{runtime}/forge/gamemode"
 
@@ -64,23 +82,29 @@ def fire(which):
 def main():
     monitors, refreshed = [], 0
     inside, since, done = None, 0.0, False
+    find_socket()
     while True:
-        time.sleep(0.08)
+        time.sleep(POLL)
+        # Nothing to do in game mode or with the corners off: no requests,
+        # just a slower look at the flags.
+        if os.path.exists(game) or not enabled():
+            inside = None
+            time.sleep(1)
+            continue
         try:
             if time.time() - refreshed > 10:
                 monitors, refreshed = ask("j/monitors"), time.time()
             pos = ask("j/cursorpos")
         except (OSError, ValueError):
             time.sleep(2)
+            find_socket()
             continue
-        c = corner(pos["x"], pos["y"], monitors) if enabled() else None
+        c = corner(pos["x"], pos["y"], monitors)
         if c != inside:
             inside, since, done = c, time.time(), False
             continue
         if c and not done and time.time() - since >= DWELL:
             done = True
-            if os.path.exists(game):
-                continue
             try:
                 if (ask("j/activewindow") or {}).get("fullscreen", 0):
                     continue

@@ -92,9 +92,9 @@ services_file="$cfg/forge/services.toml"
 probe_all() {
   # Each [services] entry is  Name = "url"  or
   #   Name = { url = "https://...", paused_when_pc = true }
-  # 2xx, 3xx and 401 count as up. A service marked paused_when_pc is parked
-  # by the host while this PC runs, so when it does not answer it is shown
-  # as paused (grey) and left out of the summary.
+  # 2xx, 3xx and 401 count as up. A service marked paused_when_pc is stopped
+  # on purpose while this PC runs: no answer is shown as paused (grey) and
+  # left out of the summary.
   local rows=() name url paused code t ms st worst=ok
   while IFS=$'\t' read -r name url paused; do
     [ -n "$name" ] && [ -n "$url" ] || continue

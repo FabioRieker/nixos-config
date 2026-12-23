@@ -93,6 +93,13 @@ in
     ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x03*", RUN{builtin}+="kmod load nvidia nvidia_modeset nvidia_drm"
   '';
 
+  # Do not zero every system-memory allocation the driver makes (it only
+  # costs time), and take the interrupt lock per GPU instead of globally,
+  # which smooths frame pacing. Both apply from the next boot.
+  boot.extraModprobeConfig = ''
+    options nvidia NVreg_InitializeSystemMemoryAllocations=0 NVreg_RegistryDwords="RMIntrLockingMode=1"
+  '';
+
   systemd.services.hyprland-gpu-env = {
     description = "Pick Hyprland GPU environment for the attached graphics card";
     wantedBy = [ "multi-user.target" ];

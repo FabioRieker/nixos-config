@@ -1,0 +1,16 @@
+# Sites blocked while study mode is on (forge-focus, SUPER+F2).
+# Copy to ~/.config/forge/focus-block.txt and edit: one site per line;
+# its "www." name is blocked with it. Lines starting with # are ignored.
+youtube.com
+m.youtube.com
+reddit.com
+old.reddit.com
+x.com
+twitter.com
+instagram.com
+facebook.com
+tiktok.com
+twitch.tv
+netflix.com
+9gag.com
+news.ycombinator.com

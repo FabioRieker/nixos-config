@@ -4,7 +4,9 @@
   users.users.${user} = {
     isNormalUser = true;
     shell = pkgs.zsh;
-    extraGroups = [ "wheel" "networkmanager" "video" "audio" "input" "kvm" ];
+    # No "input": raw access to every keyboard and mouse is not needed.
+    # Controllers reach Steam through uaccess (hardware.steam-hardware).
+    extraGroups = [ "wheel" "networkmanager" "video" "audio" "kvm" ];
   };
 
   # /etc/nixos points to the repo checkout in the user's home

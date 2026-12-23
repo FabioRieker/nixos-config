@@ -5,8 +5,8 @@
 #   Name = "https://url"
 #   Name = { url = "https://url", paused_when_pc = true }
 #
-# paused_when_pc: the host stops this service while this PC is running (it
-# needs the GPU), so a missing answer is shown grey as paused, not red.
+# paused_when_pc: a service that is stopped on purpose while this PC runs;
+# a missing answer is shown grey as paused, not red.
 [services]
 Panel = "https://panel.example"
 Media = { url = "https://media.example", paused_when_pc = true }

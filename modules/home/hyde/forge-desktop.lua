@@ -196,6 +196,10 @@ end)
 -- Game mode: SUPER+F1, HyDE's SUPER+ALT+G, the control centre, or on its
 -- own when a game goes fullscreen (forge-gamemode watch).
 hl.bind("SUPER + F1", hl.dsp.exec_cmd("forge-gamemode toggle"), { description = "[Utilities] game mode" })
+hl.bind("SUPER + SHIFT + F1", hl.dsp.exec_cmd("forge-gamemode hud"), {
+	description = "[Utilities] in-game performance overlay (MangoHud)",
+})
+hl.bind("SUPER + F2", hl.dsp.exec_cmd("forge-focus toggle"), { description = "[Utilities] study mode (timer, no distractions)" })
 hl.bind("SUPER + ALT + G", hl.dsp.exec_cmd("forge-gamemode toggle"), { description = "[Utilities] game mode" })
 
 -- Volume, microphone and lock keys show an on-screen indicator (forge-osd).
@@ -277,6 +281,17 @@ hl.window_rule({
 	size = "900 640",
 	center = true,
 })
+
+-- Games: fullscreen games go straight to the screen (no compositing copy),
+-- may tear instead of waiting a frame (lowest latency), and variable refresh
+-- is used for fullscreen games when the monitor offers it (this one reports
+-- no VRR through the virtual machine, so that setting is idle for now).
+hl.config({
+	render = { direct_scanout = 2 },
+	general = { allow_tearing = true },
+	misc = { vrr = 2 },
+})
+hl.window_rule({ name = "forge_games_tearing", match = { class = "^(steam_app_[0-9]+|gamescope)$" }, immediate = true })
 
 -- Video is never see-through (HyDE's inactive opacity would dim a film).
 hl.window_rule({ name = "forge_video", match = { class = "^(vlc|mpv|umpv)$" }, opaque = true })

@@ -50,7 +50,7 @@ in
             format = "ext4";
             extraArgs = [ "-L" "games" ];
             mountpoint = "/games";
-            mountOptions = [ "noatime" "discard" ];
+            mountOptions = [ "noatime" ]; # trimmed weekly by fstrim.timer
           };
         };
       };

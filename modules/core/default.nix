@@ -20,5 +20,6 @@
     ./containers.nix
     ./snapshots.nix
     ./kdeconnect.nix
+    ./focus.nix
   ];
 }

@@ -20,11 +20,14 @@ save() {
     [.[] | select(.mapped and (.class | test($skip) | not) and (.workspace.id > 0) and (.title != ""))
       | {class, pid, ws: .workspace.id, floating, at, size}]
     | group_by(.class) | map(min_by(.ws))' >"$file.tmp" && [ -s "$file.tmp" ] && mv "$file.tmp" "$file"
-  # the command that started each one, from its process
+  # the program each one runs, from its process: only the program's name,
+  # never its arguments (they can hold tokens, URLs or file names)
   local tmp
   tmp=$(jq -c '.[]' "$file" | while read -r w; do
     pid=$(jq -r .pid <<<"$w")
-    cmd=$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null | sed 's/ *$//')
+    cmd=$(tr '\0' '\n' <"/proc/$pid/cmdline" 2>/dev/null | head -1)
+    cmd=$(basename "${cmd:-}" 2>/dev/null)
+    cmd=${cmd#.} cmd=${cmd%-wrapped} # Nix wrappers: .kitty-wrapped -> kitty
     jq -c --arg c "$cmd" '. + {cmd: $c}' <<<"$w"
   done | jq -cs .)
   [ -n "$tmp" ] && echo "$tmp" >"$file"
@@ -34,12 +37,13 @@ launch_cmd() {
   # prefer the app's desktop entry (it survives updates); else its command
   local class="$1" cmd="$2" d id
   for d in ${XDG_DATA_DIRS//:/ } "$HOME/.local/share"; do
-    id=$(grep -lisE "^StartupWMClass=$class\$" "$d"/applications/*.desktop 2>/dev/null | head -1)
+    id=$(grep -lixF "StartupWMClass=$class" "$d"/applications/*.desktop 2>/dev/null | head -1)
     [ -z "$id" ] && [ -f "$d/applications/$class.desktop" ] && id="$d/applications/$class.desktop"
     [ -n "$id" ] && { echo "gtk-launch $(basename "$id" .desktop)"; return; }
   done
-  [[ "$cmd" == /nix/store/* ]] && cmd="$(basename "${cmd%% *}") ${cmd#* }"
-  echo "$cmd"
+  # a saved command from before is cut down to its program name too
+  cmd="${cmd%% *}"
+  echo "${cmd##*/}"
 }
 
 restore() {

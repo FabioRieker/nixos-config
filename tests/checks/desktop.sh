@@ -146,7 +146,7 @@ check "kdeconnect-not-global" bash -c "! iptables -S nixos-fw 2>/dev/null | grep
 check "switcher-service" asuser systemctl --user is-enabled forge-switcher.service
 check "hyprshell-notices-hidden" grep -q '"hyprshell"' "$H/.config/swaync/config.json"
 check "alerts-service" asuser systemctl --user is-enabled forge-alerts.service
-check "alerts-private-file-not-in-repo" bash -c "! git ls-files 2>/dev/null | grep -qx 'ntfy.env'"
+check "alerts-private-file-not-in-repo" bash -c "! git -C '$(cd "$(dirname "$0")/.." && pwd)' ls-files 2>/dev/null | grep -q '/ntfy.env$\|^ntfy.env$'"
 check "calendar-timer" asuser systemctl --user is-enabled forge-calendar.timer
 check "calendar-json" asuser bash -lc "forge-calendar --no-fetch && jq -e 'type == \"array\"' ~/.cache/forge/calendar.json"
 check "ocr-tool" asuser bash -lc "command -v forge-ocr && grep -q spa \$(readlink -f \$(command -v forge-ocr))"

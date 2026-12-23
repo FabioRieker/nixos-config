@@ -5,8 +5,8 @@ let
   sunshineTcp = [
     47984 # HTTPS (pairing)
     47989 # HTTP
-    47990 # web UI
     48010 # RTSP
+    # 47990 (the web UI) stays closed: it is only used from this PC.
   ];
   sunshineUdp = [
     47998 # video
@@ -54,6 +54,8 @@ in
       # No tray icon: it only links to the web UI, which is reachable at
       # https://localhost:47990 anyway. Streaming itself is unaffected.
       system_tray = "disabled";
+      # The web UI answers only on this PC, not to other tailnet devices.
+      origin_web_ui_allowed = "pc";
     };
   };
 

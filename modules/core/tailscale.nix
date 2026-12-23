@@ -12,10 +12,12 @@
     useRoutingFeatures = "client";
 
     # `extraUpFlags` only apply with an auth key, so use `tailscale set`,
-    # which a oneshot unit runs on every boot. Accept advertised subnet
-    # routes and the tailnet's DNS (MagicDNS).
+    # which a oneshot unit runs on every boot. Use the tailnet's DNS
+    # (MagicDNS) but not routes other nodes advertise: this PC is already on
+    # its own network, and a subnet route would send local traffic through
+    # another machine. Set explicitly so an earlier "on" is turned off.
     extraSetFlags = [
-      "--accept-routes"
+      "--accept-routes=false"
       "--accept-dns"
     ];
   };

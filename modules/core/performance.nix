@@ -20,6 +20,9 @@
   ];
   systemd.tmpfiles.rules = [
     "w /sys/kernel/mm/transparent_hugepage/defrag - - - - defer+madvise"
+    # Under memory pressure, keep pages used in the last second (the game's
+    # working set) instead of evicting them: avoids stutter from thrashing.
+    "w /sys/kernel/mm/lru_gen/min_ttl_ms - - - - 1000"
   ];
 
   boot.kernelModules = [
