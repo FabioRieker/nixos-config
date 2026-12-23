@@ -11,8 +11,16 @@ if ! hyprctl -j clients | jq -e '.[] | select(.class == "forge-dropterm")' >/dev
   # the window rule in forge-desktop.lua puts it in special:dropterm
   setsid -f kitty --class forge-dropterm >/dev/null 2>&1
   for _ in $(seq 40); do
-    hyprctl -j clients | jq -e '.[] | select(.class == "forge-dropterm")' >/dev/null && break
+    addr=$(hyprctl -j clients | jq -r '.[] | select(.class == "forge-dropterm") | .address')
+    [ -n "$addr" ] && break
     sleep 0.05
   done
+  # full width minus the gaps, 60 % high, under the bar (logical pixels);
+  # set here because kitty's own initial size wins over a size rule
+  read -r mw mh < <(hyprctl -j monitors | jq -r '[.[] | select(.focused)][0] | "\((.width / .scale) | floor) \((.height / .scale) | floor)"')
+  if [ -n "$addr" ] && [ -n "$mw" ]; then
+    hyprctl dispatch "hl.dsp.window.resize({x = $((mw - 24)), y = $((mh * 60 / 100)), relative = false, window = \"address:$addr\"})" >/dev/null
+    hyprctl dispatch "hl.dsp.window.move({x = 12, y = 50, relative = false, window = \"address:$addr\"})" >/dev/null
+  fi
 fi
 hyprctl dispatch 'hl.dsp.workspace.toggle_special("dropterm")' >/dev/null

@@ -149,8 +149,6 @@ hl.window_rule({
 	name = "forge_dropterm",
 	match = { class = "^forge-dropterm$" },
 	float = true,
-	size = "(monitor_w-24) (monitor_h*0.6)",
-	move = "12 50",
 	workspace = "special:dropterm silent",
 })
 hl.bind("F12", hl.dsp.exec_cmd("forge-dropterm"), { description = "[Launcher|Apps] drop-down terminal" })
