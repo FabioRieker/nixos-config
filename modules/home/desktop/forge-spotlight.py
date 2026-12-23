@@ -36,7 +36,7 @@ CSS = """
 @import url("file://%s");
 window.spotlight { background: transparent; }
 .bar {
-  background-color: alpha(@forge-bg, 0.93);
+  background-color: alpha(@forge-bg, 0.97);
   border: 1px solid alpha(@forge-fg, 0.14);
   border-radius: 22px;
   box-shadow: 0 18px 40px -12px alpha(black, 0.6);

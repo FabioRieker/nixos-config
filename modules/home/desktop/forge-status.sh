@@ -53,22 +53,38 @@ sunshine() {
 }
 
 system() {
-  local u1 t1 u2 t2 cpu mem gpu temp vu vt
+  # One long-running nvidia-smi reports every 3 s (instead of a new process
+  # per tick). The last 40 samples (2 minutes) of each meter are kept so the
+  # popover's charts are full the moment it opens. Paused in game mode.
+  local u1 t1 u2 t2 cpu gpu temp vu vt mem vram hc="" hm="" hg="" hv="" ht="" line last=""
+  local lock="${XDG_RUNTIME_DIR:-/tmp}/forge/gamemode"
+  push() { local h="$1 $2"; set -- $h; [ $# -gt 40 ] && shift $(($# - 40)); echo "$*"; }
   read -r u1 t1 < <(awk '/^cpu /{print $2+$3+$4+$7+$8, $2+$3+$4+$5+$6+$7+$8}' /proc/stat)
-  while :; do
-    sleep 3
+  {
+    nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total \
+      --format=csv,noheader,nounits -lms 3000 2>/dev/null ||
+      while sleep 3; do echo "0, 0, 0, 1"; done
+  } | while IFS=', ' read -r gpu temp vu vt; do
+    [ -e "$lock" ] && continue
     read -r u2 t2 < <(awk '/^cpu /{print $2+$3+$4+$7+$8, $2+$3+$4+$5+$6+$7+$8}' /proc/stat)
     cpu=$(((u2 - u1) * 100 / ((t2 - t1) > 0 ? (t2 - t1) : 1)))
     u1=$u2 t1=$t2
     mem=$(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{printf "%d %.1f %.1f", (t-a)*100/t, (t-a)/1048576, t/1048576}' /proc/meminfo)
-    IFS=', ' read -r gpu temp vu vt < <(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total \
-      --format=csv,noheader,nounits 2>/dev/null | head -1)
-    gpu=${gpu:-0} temp=${temp%.*}
-    set -- $mem
-    out "$(g "󰻠") ${cpu}%  $(g "󰢮") ${gpu}%" "$([ "${temp:-0}" -ge 80 ] && echo hot || echo ok)" ""
-    live && e update system="$(jq -cn --argjson c "$cpu" --argjson m "$1" --arg mu "$2" --arg mt "$3" \
-      --argjson gp "$gpu" --argjson gt "${temp:-0}" --argjson vu "${vu:-0}" --argjson vt "${vt:-1}" \
-      '{cpu: $c, mem: $m, memtxt: "\($mu) / \($mt) GB", gpu: $gp, temp: $gt, vram: (($vu * 100 / $vt) | floor), vramtxt: "\(($vu / 1024 * 10 | floor) / 10) / \(($vt / 1024 * 10 | floor) / 10) GB"}')"
+    gpu=${gpu:-0} temp=${temp%.*} vt=${vt:-1}
+    [ "$vt" -gt 0 ] 2>/dev/null || vt=1
+    vram=$((${vu:-0} * 100 / vt))
+    read -r -a m <<<"$mem"
+    hc=$(push "$hc" "$cpu") hm=$(push "$hm" "${m[0]}") hg=$(push "$hg" "$gpu")
+    hv=$(push "$hv" "$vram") ht=$(push "$ht" "${temp:-0}")
+    line=$(out "$(g "󰻠") $(printf '%2d' "$cpu")%  $(g "󰢮") $(printf '%2d' "$gpu")%" "$([ "${temp:-0}" -ge 80 ] && echo hot || echo ok)" "")
+    [ "$line" != "$last" ] && echo "$line" && last=$line
+    live && e update system="$(jq -cn --argjson c "$cpu" --argjson m "${m[0]}" --arg mu "${m[1]}" --arg mt "${m[2]}" \
+      --argjson gp "$gpu" --argjson gt "${temp:-0}" --argjson vu "${vu:-0}" --argjson vt "$vt" --argjson vr "$vram" \
+      --arg hc "$hc" --arg hm "$hm" --arg hg "$hg" --arg hv "$hv" --arg ht "$ht" '
+      def h: split(" ") | map(select(. != "") | tonumber);
+      {cpu: $c, mem: $m, memtxt: "\($mu) / \($mt) GB", gpu: $gp, temp: $gt, vram: $vr,
+       vramtxt: "\(($vu / 1024 * 10 | floor) / 10) / \(($vt / 1024 * 10 | floor) / 10) GB",
+       h: {cpu: ($hc | h), mem: ($hm | h), gpu: ($hg | h), vram: ($hv | h), temp: ($ht | h)}}')"
   done
 }
 

@@ -47,7 +47,7 @@ env_file() {
   } >"$dir/wallpaper.env"
 }
 
-menu() { rofi -dmenu -i -p "$1" -theme "$theme" -theme-str 'window { width: 34em; } listview { lines: 9; } inputbar { children: [ "entry" ]; }' ${2:+-mesg "$2"}; }
+menu() { rofi -dmenu -i -p "$1" -theme "$theme" -theme-str 'window { width: 34em; } listview { lines: 9; } inputbar { children: [ "entry" ]; } element-icon { enabled: false; }' ${2:+-mesg "$2"}; }
 
 colours() {
   case "$(grep -oP 'enableWallDcol="\K[0-9]' "${XDG_STATE_HOME:-$HOME/.local/state}/hyde/staterc" 2>/dev/null)" in

@@ -78,11 +78,65 @@ in
     -- until the palette exists.
     local file = vim.fn.expand("${cache}/nvim-base16.lua")
 
+    -- Colour helpers: the wallpaper's four colours are often close in hue,
+    -- which made every syntax colour the same pale tint. The syntax slots
+    -- (base08-0F) get fixed hues instead, with the palette's lightness and a
+    -- touch of the accent, so code stays readable on any wallpaper.
+    local function rgb(h)
+      return tonumber(h:sub(2, 3), 16) / 255, tonumber(h:sub(4, 5), 16) / 255, tonumber(h:sub(6, 7), 16) / 255
+    end
+    local function hex(r, g, b)
+      local c = function(x) return math.floor(math.max(0, math.min(1, x)) * 255 + 0.5) end
+      return string.format("#%02x%02x%02x", c(r), c(g), c(b))
+    end
+    local function hsl(h)
+      local r, g, b = rgb(h)
+      local mx, mn = math.max(r, g, b), math.min(r, g, b)
+      local l = (mx + mn) / 2
+      if mx == mn then return 0, 0, l end
+      local d = mx - mn
+      local s = l > 0.5 and d / (2 - mx - mn) or d / (mx + mn)
+      local hue
+      if mx == r then hue = (g - b) / d + (g < b and 6 or 0)
+      elseif mx == g then hue = (b - r) / d + 2
+      else hue = (r - g) / d + 4 end
+      return hue * 60, s, l
+    end
+    local function from_hsl(h, s, l)
+      local function f(n)
+        local k = (n + h / 30) % 12
+        local a = s * math.min(l, 1 - l)
+        return l - a * math.max(-1, math.min(k - 3, 9 - k, 1))
+      end
+      return hex(f(0), f(8), f(4))
+    end
+    local function mix(a, b, t)
+      local r1, g1, b1 = rgb(a)
+      local r2, g2, b2 = rgb(b)
+      return hex(r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t)
+    end
+    local function spread(p)
+      local ah = hsl(p.base0D)
+      local hues = { base08 = 355, base09 = 25, base0A = 45, base0B = 110, base0C = 175, base0D = 215, base0E = 285, base0F = 15 }
+      for k, hue in pairs(hues) do
+        local _, _, l = hsl(p[k])
+        -- a fifth of the way towards the accent hue, the shorter way round
+        local d = ((ah - hue + 540) % 360) - 180
+        p[k] = from_hsl((hue + d * 0.2) % 360, 0.55, math.max(0.62, math.min(0.78, l)))
+      end
+      p.base01 = mix(p.base00, p.base05, 0.06) -- cursor line, gutter: just above the background
+      p.base02 = mix(p.base00, p.base05, 0.16) -- selection
+      return p
+    end
+
     local function apply()
       local ok, palette = pcall(dofile, file)
       if ok and type(palette) == "table" then
-        require("mini.base16").setup({ palette = palette })
+        require("mini.base16").setup({ palette = spread(palette) })
         vim.g.colors_name = "wallbash"
+        for _, g in ipairs({ "LineNr", "SignColumn", "FoldColumn", "CursorLineNr", "CursorLineSign" }) do
+          vim.api.nvim_set_hl(0, g, vim.tbl_extend("force", vim.api.nvim_get_hl(0, { name = g }), { bg = "NONE" }))
+        end
       else
         vim.cmd.colorscheme("tokyonight")
       end

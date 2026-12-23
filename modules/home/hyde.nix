@@ -584,6 +584,20 @@ in
     };
     Install.WantedBy = [ "timers.target" ];
   };
+  # Launcher entries that only duplicate KDE Connect's main app.
+  xdg.dataFile."applications/org.kde.kdeconnect.nonplasma.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=KDE Connect Indicator
+    NoDisplay=true
+  '';
+  xdg.dataFile."applications/org.kde.kdeconnect.sms.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=KDE Connect SMS
+    NoDisplay=true
+  '';
+
   # Screen-sized copies of every wallpaper (forge-wallscale), made at idle
   # priority after login and once a day, so a new wallpaper is ready the
   # first time it is picked.

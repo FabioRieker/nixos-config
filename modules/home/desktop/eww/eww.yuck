@@ -29,12 +29,12 @@
     (box :class "row" :space-evenly false :spacing 12
       (button :class "round ${audio.muted ? 'off' : 'on'}" :onclick "forge-pop mute"
         (label :text {audio.muted ? "󰝟" : audio.vol > 66 ? "󰕾" : audio.vol > 33 ? "󰖀" : "󰕿"}))
-      (scale :class "slider" :hexpand true :min 0 :max 101 :value {audio.vol ?: 0}
+      (scale :class "slider ${audio.muted ? 'muted' : ''}" :hexpand true :min 0 :max 101 :value {audio.vol ?: 0}
         :onchange "forge-pop set-volume {}"))
     (box :visible {audio.hasmic ?: false} :class "row" :space-evenly false :spacing 12
       (button :class "round ${audio.micmuted ? 'off' : 'on'}" :onclick "forge-pop mic-mute"
         (label :text {audio.micmuted ? "󰍭" : "󰍬"}))
-      (scale :class "slider" :hexpand true :min 0 :max 101 :value {audio.mic ?: 0}
+      (scale :class "slider ${audio.micmuted ? 'muted' : ''}" :hexpand true :min 0 :max 101 :value {audio.mic ?: 0}
         :onchange "forge-pop set-mic {}"))
     (box :class "sep")
     (section :title "Output")
@@ -103,14 +103,15 @@
 
 ; ---------------------------------------------------------------- calendar
 (defwidget cal []
-  (box :class "pop" :orientation "v" :space-evenly false :spacing 8
+  (box :class "pop cal" :orientation "v" :space-evenly false :spacing 8
     (box :class "head" :orientation "v" :space-evenly false
       (label :class "dim" :xalign 0 :text {formattime(EWW_TIME, "%A")})
       (label :class "title big" :xalign 0 :text {formattime(EWW_TIME, "%d %B %Y")}))
     (calendar :class "calendar" :show-week-numbers false)
-    (box :class "events" :orientation "v" :space-evenly false :spacing 4 :visible {arraylength(events) > 0}
+    (box :class "events" :orientation "v" :space-evenly false :spacing 4
       (box :class "sep")
       (label :class "dim" :xalign 0 :text "Next 7 days")
+      (label :class "empty" :xalign 0 :visible {arraylength(events) == 0} :text "Nothing planned")
       (for e in events
         (box :class "event" :space-evenly false :spacing 10
           (label :class "when" :xalign 0 :text "${e.day}  ${e.time}")
@@ -175,7 +176,7 @@
     (box :class "pop media" :orientation "v" :space-evenly false :spacing 12
       (image :class "cover" :path {media.cover ?: ""} :image-width 236 :image-height 236 :halign "center")
       (box :orientation "v" :space-evenly false :spacing 2
-        (label :class "title" :xalign 0 :limit-width 30 :text {media.title ?: ""})
+        (label :class "title" :xalign 0 :limit-width 30 :text {(media.title ?: "") == "" ? "Nothing playing" : media.title})
         (label :class "artist" :xalign 0 :limit-width 34 :text {media.artist ?: ""})
         (label :class "dim" :xalign 0 :limit-width 34 :visible {(media.album ?: "") != ""} :text {media.album ?: ""}))
       (box :orientation "v" :space-evenly false :visible {(media.len ?: 0) > 0}
@@ -203,25 +204,27 @@
 (defvar servers "{}")
 (defvar sunshine "{}")
 
-(defwidget meter [icon label value text]
-  (box :class "meter" :orientation "v" :space-evenly false :spacing 4
+(defwidget meter [icon label value text hist]
+  (box :class "meter" :orientation "v" :space-evenly false :spacing 6
     (box :space-evenly false :spacing 8
       (label :class "icon" :text icon)
       (label :xalign 0 :hexpand true :text label)
       (label :class "dim" :text text))
-    (graph :class "graph" :hexpand true :value {value ?: 0} :min 0 :max 100 :time-range "20s" :thickness 2
-      :line-style "round" :height 30 :dynamic false)))
+    ; the last two minutes, one bar per sample (forge-status keeps them)
+    (box :class "spark" :space-evenly true :spacing 2 :height 30
+      (for v in {hist ?: []}
+        (box :class "spark-bar" :valign "end" :style "min-height: ${round(max(v, 2) * 0.3, 0)}px;")))))
 
 (defwidget systempop []
   (box :class "pop" :orientation "v" :space-evenly false :spacing 10
     (box :class "head" :space-evenly false
       (label :class "title" :xalign 0 :hexpand true :text "System")
-      (label :class "value" :text "live, while open"))
-    (meter :icon "󰻠" :label "CPU" :value {system.cpu} :text "${system.cpu ?: 0}%")
-    (meter :icon "󰍛" :label "Memory" :value {system.mem} :text {system.memtxt ?: ""})
-    (meter :icon "󰢮" :label "GPU" :value {system.gpu} :text "${system.gpu ?: 0}%")
-    (meter :icon "󰾲" :label "Video memory" :value {system.vram} :text {system.vramtxt ?: ""})
-    (meter :icon "󰔏" :label "GPU temperature" :value {system.temp} :text "${system.temp ?: 0} °C")
+      (label :class "value" :text "last 2 minutes"))
+    (meter :icon "󰻠" :label "CPU" :value {system.cpu} :text "${system.cpu ?: 0}%" :hist {system.h.cpu})
+    (meter :icon "󰍛" :label "Memory" :value {system.mem} :text {system.memtxt ?: ""} :hist {system.h.mem})
+    (meter :icon "󰢮" :label "GPU" :value {system.gpu} :text "${system.gpu ?: 0}%" :hist {system.h.gpu})
+    (meter :icon "󰾲" :label "Video memory" :value {system.vram} :text {system.vramtxt ?: ""} :hist {system.h.vram})
+    (meter :icon "󰔏" :label "GPU temperature" :value {system.temp} :text "${system.temp ?: 0} °C" :hist {system.h.temp})
     (box :class "sep")
     (footer :text "System Monitor..." :cmd "kitty -e btop")))
 
@@ -303,11 +306,11 @@
       (tile :icon "󰸉" :label "Wallpaper" :on false :cmd "forge-pop launch forge-wallsettings"))
     (box :class "card" :orientation "v" :space-evenly false :spacing 8
       (box :class "row" :space-evenly false :spacing 12
-        (button :class "round ${audio.muted ? 'off' : 'on'}" :onclick "forge-pop mute" (label :text "󰕾"))
-        (scale :class "slider" :hexpand true :min 0 :max 101 :value {audio.vol ?: 0} :onchange "forge-pop set-volume {}"))
+        (button :class "round ${audio.muted ? 'off' : 'on'}" :onclick "forge-pop mute" (label :text {audio.muted ? "󰝟" : "󰕾"}))
+        (scale :class "slider ${audio.muted ? 'muted' : ''}" :hexpand true :min 0 :max 101 :value {audio.vol ?: 0} :onchange "forge-pop set-volume {}"))
       (box :visible {audio.hasmic ?: false} :class "row" :space-evenly false :spacing 12
-        (button :class "round ${audio.micmuted ? 'off' : 'on'}" :onclick "forge-pop mic-mute" (label :text "󰍬"))
-        (scale :class "slider" :hexpand true :min 0 :max 101 :value {audio.mic ?: 0} :onchange "forge-pop set-mic {}"))
+        (button :class "round ${audio.micmuted ? 'off' : 'on'}" :onclick "forge-pop mic-mute" (label :text {audio.micmuted ? "󰍭" : "󰍬"}))
+        (scale :class "slider ${audio.micmuted ? 'muted' : ''}" :hexpand true :min 0 :max 101 :value {audio.mic ?: 0} :onchange "forge-pop set-mic {}"))
       (box :class "ccline" :space-evenly false
         (label :class "dim" :xalign 0 :hexpand true :limit-width 30
           :text {audio.outdesc ?: ""})

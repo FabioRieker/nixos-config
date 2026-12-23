@@ -215,7 +215,7 @@ window#waybar.empty #window {
     color: alpha(@wb-act-bg, 2.5);
 }
 
-#custom-forge-servers.ok { color: #7fd18b; }
+#custom-forge-servers.ok { color: mix(alpha(@wb-act-bg, 2.5), #7fd18b, 0.6); }
 #custom-forge-servers.warn { color: #e6c36a; }
 #custom-forge-servers.down { color: #ef7a7a; }
 
@@ -236,6 +236,9 @@ window#waybar.empty #window {
 
 #custom-forge-system {
     font-feature-settings: "tnum";
+    /* the numbers are padded to two digits; a fixed width keeps the pill
+       from jumping when the bar's font has no tabular digits */
+    min-width: 104px;
 }
 
 #custom-forge-system.hot {

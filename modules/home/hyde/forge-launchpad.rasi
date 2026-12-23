@@ -62,7 +62,7 @@ inputbar {
     padding:                0.6em 1.1em;
     spacing:                0.6em;
     border:                 1px;
-    border-radius:          14px;
+    border-radius:          10px; /* the radius HyDE gives the elements */
     border-color:           @main-br;
     background-color:       @main-bg;
     children:               [ "prompt", "entry" ];
@@ -108,11 +108,12 @@ element alternate.normal {
     text-color:             @main-fg;
 }
 
+/* the same selection as every other menu: accent fill, its own text colour */
 element selected.normal {
-    background-color:       @main-br;
-    text-color:             @main-fg;
+    background-color:       @select-bg;
+    text-color:             @select-fg;
     border:                 1px;
-    border-color:           @select-bg;
+    border-color:           @main-br;
 }
 
 element-icon {

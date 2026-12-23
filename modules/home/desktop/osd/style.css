@@ -6,12 +6,13 @@ window#osd {
 }
 
 #container {
-  margin: 16px;
+  margin: 24px;
   padding: 12px 20px;
   border-radius: 22px;
   background-color: alpha(@forge-bg, 0.92);
   border: 1px solid alpha(@forge-fg, 0.14);
-  box-shadow: 0 3px 8px -3px alpha(black, 0.40);
+  /* no shadow: swayosd's window clips it into a hard line under the pill */
+  box-shadow: none;
 }
 
 image, label {

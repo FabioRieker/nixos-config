@@ -71,6 +71,10 @@ hl.config({
 -- may point directories at an IDE.
 hyde.config.app.explorer = "hyde-shell app -- dolphin"
 
+-- The keybinding hint (SUPER+H) lines keys and descriptions up in columns,
+-- which only works in a monospaced font.
+hl.env("ROFI_KEYBIND_HINT_FONT", "JetBrainsMono Nerd Font")
+
 -- Wallpaper changes: a cross-fade at a steady 60 fps (awww draws on the
 -- CPU; 144 at 3440x1440 dropped frames and looked choppy).
 hl.env("wallFramerate", "60")
@@ -265,6 +269,15 @@ hl.window_rule({
 	size = "(monitor_w*0.22) (monitor_w*0.22*0.5625)",
 	move = "(monitor_w-monitor_w*0.22-24) (monitor_h-monitor_w*0.22*0.5625-24)",
 })
+-- Small settings windows open centred at a usable size, not in a corner.
+hl.window_rule({
+	name = "forge_settings_dialogs",
+	match = { class = "^(org.pulseaudio.pavucontrol|pavucontrol|nm-connection-editor|blueman-manager|nwg-look)$" },
+	float = true,
+	size = "900 640",
+	center = true,
+})
+
 -- Video is never see-through (HyDE's inactive opacity would dim a film).
 hl.window_rule({ name = "forge_video", match = { class = "^(vlc|mpv|umpv)$" }, opaque = true })
 

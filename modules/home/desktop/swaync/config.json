@@ -51,6 +51,11 @@
     "hyprshell": {
       "app-name": "^[Hh]yprshell$",
       "state": "ignored"
+    },
+    "hyde-style-applied": {
+      "app-name": "^HyD[Ee] Alert$",
+      "summary": "(?i)style .*applied",
+      "state": "ignored"
     }
   },
   "scripts": {

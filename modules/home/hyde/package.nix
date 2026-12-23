@@ -138,6 +138,12 @@ stdenvNoCC.mkDerivation {
     substituteInPlace Configs/.local/share/wallbash/theme/rofi.dcol \
       --replace-fail '$HOME/.config/rofi/theme.rasi' '$HOME/.config/rofi/theme.rasi|forge-contrast "$HOME/.config/rofi/theme.rasi"'
 
+    # Terminal: color8 ("bright black") was the same near-black as the
+    # background, so dim text (fastfetch labels, shell suggestions) vanished.
+    # A mid tone of the accent instead.
+    substituteInPlace Configs/.local/share/wallbash/theme/kitty.dcol \
+      --replace-fail 'color8      #<wallbash_ansi_black>' 'color8      #<wallbash_1xa5>'
+
     # Notifications: swaync instead of dunst, drawn like the bar's popovers
     # (forge-desktop.lua starts it; the files are ../desktop/swaync).
     cp ${../desktop/swaync/config.json} Configs/.config/swaync/config.json
@@ -221,6 +227,16 @@ RASI
       -draw 'roundrectangle 176,212 576,252 10,10' -draw 'roundrectangle 176,264 576,304 10,10' \
       -fill '#cdd6f4' -draw 'rectangle 200,52 340,68' \
       Configs/.local/share/hyde/rofi/assets/forge-launcher.png
+
+    # The menus ask gsettings for the icon theme, which fails without the
+    # GNOME schemas installed; rofi then fell back to another icon set than
+    # the rest of the desktop. Read the same key from dconf directly.
+    grep -rl "gsettings get org.gnome.desktop.interface icon-theme" Configs | while read -r f; do
+      sed -i "s|gsettings get org.gnome.desktop.interface icon-theme|dconf read /org/gnome/desktop/interface/icon-theme|g" "$f"
+    done
+    substituteInPlace Configs/.local/lib/hyde/rofilaunch.sh \
+      --replace-fail 'i_override="$(get_hyprConf "ICON_THEME")"' 'i_override="$(dconf read /org/gnome/desktop/interface/icon-theme 2>/dev/null | tr -d "\047")"
+[ -n "$i_override" ] || i_override="$(get_hyprConf "ICON_THEME")"'
 
     # Colour emoji in menus, prompts and notifications -> Nerd Font glyphs.
     perl ${./no-emoji.pl} Configs

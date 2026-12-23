@@ -95,6 +95,11 @@ window,
   background-color: rgba($fg, 0.12);
 }
 
+// a muted channel: the slider stays usable but greyed out
+.slider.muted {
+  opacity: 0.4;
+}
+
 .slider trough {
   min-height: 8px;
   border-radius: 4px;
@@ -178,8 +183,17 @@ window,
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
+.pop.cal {
+  padding: 20px 22px;
+}
+
 .calendar {
-  padding: 4px;
+  padding: 4px 0;
+}
+
+.events .empty {
+  padding: 4px 0;
+  color: rgba($fg, 0.5);
 }
 
 .calendar.header {
@@ -311,7 +325,7 @@ window,
 }
 
 .dot.up {
-  color: #7fd18b;
+  color: mix(#7fd18b, $accent, 60%);
 }
 
 .dot.slow {
@@ -438,3 +452,14 @@ window,
 
 .events .event { padding: 2px 4px; }
 .events .when { min-width: 118px; opacity: 0.7; font-feature-settings: "tnum"; }
+
+/* system popover: a small bar chart per meter */
+.spark {
+  min-height: 30px;
+}
+
+.spark-bar {
+  min-width: 3px;
+  border-radius: 2px;
+  background-color: rgba($accent, 0.75);
+}
