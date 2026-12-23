@@ -1,0 +1,156 @@
+/**
+ * forge launcher: a search field on top, results below, the wallpaper as a
+ * narrow side panel. Colours come from wallbash (~/.config/rofi/theme.rasi),
+ * so it follows every theme. Unlike most of HyDE's styles, the text being
+ * typed is always visible.
+ *
+ * Attribute: rofilaunch,launcher
+ */
+
+configuration {
+    modi:                   "drun,filebrowser,window,run";
+    show-icons:             true;
+    display-drun:           "";
+    display-run:            "";
+    display-filebrowser:    "";
+    display-window:         "";
+    drun-display-format:    "{name}";
+    window-format:          "{w}  {c}  {t}";
+    font:                   "Cantarell 11";
+}
+
+@theme "~/.config/rofi/theme.rasi"
+
+* {
+    spacing:                0;
+    background-color:       transparent;
+    text-color:             @main-fg;
+}
+
+window {
+    width:                  46em;
+    transparency:           "real";
+    fullscreen:             false;
+    location:               center;
+    anchor:                 center;
+    cursor:                 "default";
+    border:                 2px;
+    border-radius:          18px;
+    border-color:           @main-br;
+    background-color:       @main-bg;
+}
+
+mainbox {
+    orientation:            horizontal;
+    children:               [ "sidepanel", "content" ];
+}
+
+sidepanel {
+    width:                  12em;
+    expand:                 false;
+    background-image:       url("~/.cache/hyde/wall.sqre", height);
+}
+
+content {
+    orientation:            vertical;
+    padding:                1.4em 1.4em 1.2em 1.4em;
+    spacing:                1em;
+    children:               [ "inputbar", "listview", "mode-switcher" ];
+}
+
+inputbar {
+    padding:                0.75em 1em;
+    spacing:                0.8em;
+    border:                 1px;
+    border-radius:          12px;
+    border-color:           @main-br;
+    background-color:       @main-bg;
+    children:               [ "prompt", "entry" ];
+}
+
+prompt {
+    text-color:             @main-br;
+    vertical-align:         0.5;
+}
+
+entry {
+    enabled:                true;
+    cursor:                 text;
+    placeholder:            "Search";
+    placeholder-color:      @main-ex;
+    text-color:             @main-fg;
+    vertical-align:         0.5;
+}
+
+listview {
+    columns:                1;
+    lines:                  8;
+    cycle:                  true;
+    dynamic:                true;
+    scrollbar:              false;
+    fixed-height:           true;
+    spacing:                0.2em;
+}
+
+element {
+    padding:                0.55em 0.9em;
+    spacing:                0.9em;
+    border-radius:          10px;
+    cursor:                 pointer;
+}
+
+element normal.normal,
+element alternate.normal {
+    background-color:       transparent;
+    text-color:             @main-fg;
+}
+
+element selected.normal {
+    background-color:       @select-bg;
+    text-color:             @select-fg;
+}
+
+element-icon {
+    size:                   1.7em;
+    cursor:                 inherit;
+    text-color:             inherit;
+}
+
+element-text {
+    vertical-align:         0.5;
+    cursor:                 inherit;
+    text-color:             inherit;
+}
+
+mode-switcher {
+    spacing:                0.6em;
+}
+
+button {
+    padding:                0.4em;
+    border-radius:          10px;
+    cursor:                 pointer;
+    text-color:             @main-fg;
+}
+
+button selected {
+    background-color:       @select-bg;
+    text-color:             @select-fg;
+}
+
+message {
+    padding:                0.6em 1em;
+    border-radius:          10px;
+    background-color:       @main-bg;
+}
+
+textbox {
+    text-color:             @main-fg;
+    vertical-align:         0.5;
+}
+
+error-message {
+    padding:                1em;
+    background-color:       @main-bg;
+    text-color:             @main-fg;
+}

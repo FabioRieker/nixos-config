@@ -39,3 +39,19 @@ check "zshrc-hyde" test -f "$H/.config/zsh/.zshrc"
 for bin in starship eza bat fzf zoxide rg fd btop fastfetch duf; do
   check "bin-$bin" asuser bash -lc "command -v $bin"
 done
+
+# Never sleep: a VM with a passed-through GPU does not come back from suspend
+check "suspend-masked" test "$(systemctl is-enabled suspend.target 2>&1)" = masked
+check "no-suspend-sleep-conf" bash -c "systemd-analyze cat-config systemd/sleep.conf | grep -qx 'AllowSuspend=no'"
+check "single-idle-daemon" test "$(pgrep -u "$U" -c -f '(^|/)\.?hypridle(-wrapped)?( |$)')" = 1
+check "hypridle-no-suspend" bash -c "! grep -E '^[^#]*systemctl suspend' '$H/.config/hypr/hypridle.conf'"
+
+# Desktop polish: scaling, default apps, launcher, motion, HyDE patches
+check "monitor-scale" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j monitors | jq -e "all(.scale == 1.25)"'
+check "xwayland-zero-scaling" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j getoption xwayland:force_zero_scaling | jq -e ".int == 1"'
+check "explorer-is-dolphin" test "$(asuser xdg-mime query default inode/directory)" = org.kde.dolphin.desktop
+check "launcher-entry-visible" grep -q 'enabled:[[:space:]]*true' "$H/.config/rofi/themes/forge-launcher.rasi"
+check "launcher-selected" grep -q 'forge-launcher' "$H/.config/hyde/config.toml"
+check "animation-preset" grep -q forge-motion "$H/.local/state/hyde/lua_state/animations.lua"
+check "dcol-cache-fixed" grep -qF -- '-lt 89 ]' "$H/.local/lib/hyde/wallpaper/cache.sh"
+check "no-colour-emoji-ui" bash -c "! grep -rlP '[\x{1F300}-\x{1FAFF}]' '$H/.local/lib/hyde' '$H/.config/hypr' '$H/.config/waybar' --exclude=emoji-picker.sh --exclude=glyph-picker.sh 2>/dev/null | grep -q ."

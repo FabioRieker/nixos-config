@@ -7,6 +7,7 @@
   lib,
   stdenvNoCC,
   autoPatchelfHook,
+  perl,
   src,
   python,
   lua,
@@ -37,7 +38,10 @@ stdenvNoCC.mkDerivation {
   version = src.shortRev or "unknown";
   inherit src;
 
-  nativeBuildInputs = [ autoPatchelfHook ];
+  nativeBuildInputs = [
+    autoPatchelfHook
+    perl
+  ];
 
   dontConfigure = true;
   dontBuild = true;
@@ -64,6 +68,16 @@ stdenvNoCC.mkDerivation {
       --replace-fail '"/usr/libexec/hyprpolkitagent"' '"${hyprpolkitagent}/libexec/hyprpolkitagent"'
     substituteInPlace Configs/.config/uwsm/env.d/01-gpu.sh \
       --replace-fail '"/usr/lib/dri/nvidia_drv_video.so"' '"/run/opengl-driver/lib/dri/nvidia_drv_video.so"'
+
+    # The wallpaper cache treats a colour file as stale unless it has exactly
+    # 89 lines, but wallbash now writes 91 (two ANSI colours were added). Every
+    # theme or wallpaper change re-ran the colour extraction (~2 s) because of
+    # it. Only a truncated file is stale.
+    substituteInPlace Configs/.local/lib/hyde/wallpaper/cache.sh \
+      --replace-fail '"$dcolDir/$x_hash.dcol")" -ne 89 ]' '"$dcolDir/$x_hash.dcol")" -lt 89 ]'
+
+    # Colour emoji in menus, prompts and notifications -> Nerd Font glyphs.
+    perl ${./no-emoji.pl} Configs
 
     # GTK themes are extracted into ~/.local/share/themes, not into the
     # read-only system profile, so keep themesDir pointing at the former.
