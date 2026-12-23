@@ -11,6 +11,10 @@ Hyprland · HyDE · CachyOS kernel · NVIDIA · fully declarative · tested on e
 ![License](https://img.shields.io/badge/license-MIT-informational)
 ![CI](https://img.shields.io/badge/CI-full%20system%20build-success)
 
+<br>
+
+<img src="docs/media/hero.png" alt="The forge desktop: bar, a floating terminal with system information" width="100%">
+
 </div>
 
 ---
@@ -25,6 +29,24 @@ keeps serving everything else on my home server.
 The goal is a desktop that looks and feels finished: colours that follow the
 wallpaper everywhere, macOS-style popovers instead of floating dialogs, quick and
 consistent motion, and no visual noise.
+
+<p align="center">
+  <img src="docs/media/demo.gif" alt="Wallpaper grid, launchpad, spotlight sum and the sound popover" width="100%">
+  <br><sub>Picking a wallpaper repaints the whole desktop. <a href="docs/media/demo.mp4">MP4 version</a></sub>
+</p>
+
+## Gallery
+
+| | |
+|:---:|:---:|
+| <img src="docs/media/launchpad.png" alt="Launchpad"> | <img src="docs/media/wallgrid.png" alt="Wallpaper grid"> |
+| **Launchpad**: every app in a searchable grid | **Wallpapers** by category, as a grid |
+| <img src="docs/media/spotlight-calc.png" alt="Spotlight calculator"> | <img src="docs/media/spotlight-app.png" alt="Spotlight app search"> |
+| **Spotlight**: sums and unit conversions as you type | **Spotlight**: apps, files, folders and the web |
+| <img src="docs/media/sound.png" alt="Sound popover"> | <img src="docs/media/cc.png" alt="Control centre"> |
+| **Sound** popover: volume, outputs, equaliser | **Control centre**: toggles, sliders, devices |
+| <img src="docs/media/media.png" alt="Media popover"> | <img src="docs/media/power.png" alt="Power menu"> |
+| **Media** controls under the bar | **Power menu** over a blurred desktop |
 
 ## Highlights
 
@@ -104,10 +126,18 @@ Day to day:
 
 | Keys | Action |
 |---|---|
-| `SUPER` + `A` | app launcher |
+| `SUPER` + `Space` | spotlight: apps, files, sums, web |
+| `SUPER` + `A` | launchpad (all apps) |
 | `SUPER` + `SHIFT` + `A` | launcher style |
+| `SUPER` + `TAB` | overview of every window |
+| `ALT` + `TAB` | window switcher |
 | `SUPER` + `SHIFT` + `W` | wallpaper picker |
 | `SUPER` + `ALT` + `←/→` | previous / next wallpaper |
+| `SUPER` + `ALT` + `1…9` | open or focus a pinned app |
+| `F12` | drop-down terminal |
+| `SUPER` + `G` | game library |
+| `SUPER` + `ALT` + `R` | start / stop screen recording |
+| `SUPER` + `SHIFT` + `O` | copy the text in an area (OCR) |
 | `SUPER` + `E` | files |
 | `SUPER` + `L` | lock |
 | `SUPER` + `H` | all keybindings |

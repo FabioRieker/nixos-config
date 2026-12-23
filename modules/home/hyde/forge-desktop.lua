@@ -148,6 +148,7 @@ hl.window_rule({
 	float = true,
 	workspace = "special:dropterm silent",
 })
+hl.unbind("F12")
 hl.bind("F12", hl.dsp.exec_cmd("forge-dropterm"), { description = "[Launcher|Apps] drop-down terminal" })
 hl.bind("SUPER + ALT + T", hl.dsp.exec_cmd("forge-dropterm --force"), {
 	description = "[Launcher|Apps] drop-down terminal",
