@@ -749,15 +749,16 @@ in
 
         # 3g. Launcher style: older seeds pinned rofi.launch.style, which
         #     blocks HyDE's style picker. Drop that one key, and make
-        #     forge-launcher the default once through staterc.
+        #     forge-launchpad (the app grid; SUPER+Space is the search) the
+        #     default once through staterc. SUPER+SHIFT+A still changes it.
         toml="$XDG_CONFIG_HOME/hyde/config.toml"
         if [ -f "$toml" ] && grep -qx 'style = "forge-launcher"' "$toml"; then
           sed -i '/^\[rofi\.launch\]/,/^\[/{/^style = "forge-launcher"$/d}' "$toml"
           "$HOME/.local/lib/hyde/config.lua" --no-daemon >>"$log_dir/config.log" 2>&1 || true
         fi
-        launcher_marker="$XDG_STATE_HOME/hyde/.forge-launcher-default"
+        launcher_marker="$XDG_STATE_HOME/hyde/.forge-launchpad-default"
         if [ ! -e "$launcher_marker" ]; then
-          "$HOME/.local/lib/hyde/staterc.sh" set rofiStyle forge-launcher
+          "$HOME/.local/lib/hyde/staterc.sh" set rofiStyle forge-launchpad
           touch "$launcher_marker"
         fi
 
