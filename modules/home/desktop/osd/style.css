@@ -11,7 +11,7 @@ window#osd {
   border-radius: 22px;
   background-color: alpha(@forge-bg, 0.92);
   border: 1px solid alpha(@forge-fg, 0.14);
-  box-shadow: 0 8px 18px -6px alpha(black, 0.45);
+  box-shadow: 0 3px 8px -3px alpha(black, 0.40);
 }
 
 image, label {

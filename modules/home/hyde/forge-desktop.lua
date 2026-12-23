@@ -188,6 +188,7 @@ osd("XF86AudioMute", "mute", "un/mute output")
 osd("XF86AudioMicMute", "mic", "un/mute microphone")
 osd("F11", "down", "decrease volume", { repeating = true })
 osd("F10", "mute", "un/mute output")
+hl.layer_rule({ name = "forge_osd", match = { namespace = "^swayosd$" }, animation = "popin 90%" })
 hl.bind("Caps_Lock", hl.dsp.exec_cmd("forge-osd caps"), { release = true, non_consuming = true, locked = true })
 hl.bind("Num_Lock", hl.dsp.exec_cmd("forge-osd num"), { release = true, non_consuming = true, locked = true })
 
