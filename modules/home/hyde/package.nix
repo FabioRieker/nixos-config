@@ -76,6 +76,16 @@ stdenvNoCC.mkDerivation {
     substituteInPlace Configs/.local/lib/hyde/wallpaper/cache.sh \
       --replace-fail '"$dcolDir/$x_hash.dcol")" -ne 89 ]' '"$dcolDir/$x_hash.dcol")" -lt 89 ]'
 
+    # Kitty and rofi at the sizes this desktop is designed for: a readable
+    # terminal at the 1.25 monitor scale, and launcher corners that match the
+    # window rounding instead of tripling it.
+    substituteInPlace Configs/.config/kitty/hyde.conf \
+      --replace-fail 'font_size 9.0' 'font_size 11.0' \
+      --replace-fail 'window_padding_width 25' 'window_padding_width 18'
+    substituteInPlace Configs/.local/lib/hyde/rofilaunch.sh \
+      --replace-fail 'wind_border=$((hypr_border * 3))' 'wind_border=$((hypr_border * 3 / 2))' \
+      --replace-fail 'elem_border=$((hypr_border * 2))' 'elem_border=$((hypr_border * 5 / 6))'
+
     # Colour emoji in menus, prompts and notifications -> Nerd Font glyphs.
     perl ${./no-emoji.pl} Configs
 

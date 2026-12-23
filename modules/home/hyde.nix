@@ -181,6 +181,7 @@ let
       "https://raw.githubusercontent.com/HyDE-Project/HyDE/refs/heads/master/Configs/.local/share/hyde/schema/config.toml.json";
     # Launcher with a visible search field (hyde/forge-launcher.rasi).
     rofi = {
+      font = "Cantarell";
       scale = 11;
       launch = {
         style = "forge-launcher";
@@ -189,8 +190,8 @@ let
     };
     # Bar text and icons sized for the 1.25 monitor scale.
     waybar = {
-      scale = 11;
-      icon_size = 14;
+      scale = 13;
+      icon_size = 16;
     };
     notification = {
       font = "Cantarell";
@@ -369,6 +370,11 @@ in
   # HyDE's own launcher styles hide what is being typed.
   xdg.configFile."rofi/themes/forge-launcher.rasi".source = ./hyde/forge-launcher.rasi;
 
+  # Default bar: floating pills, workspace dots, the window title as a
+  # centred notch (listed with HyDE's own layouts, so it stays switchable).
+  xdg.configFile."waybar/layouts/forge.jsonc".source = ./hyde/waybar/forge.jsonc;
+  xdg.configFile."waybar/styles/forge.css".source = ./hyde/waybar/forge.css;
+
   # SUPER+E and "open folder" go to Dolphin, never to whichever app last
   # claimed inode/directory (an IDE did).
   xdg.mimeApps = {
@@ -390,6 +396,9 @@ in
         export XDG_STATE_HOME="''${XDG_STATE_HOME:-$HOME/.local/state}"
         export XDG_CACHE_HOME="''${XDG_CACHE_HOME:-$HOME/.cache}"
         export HYPRLAND_CONFIG="$XDG_DATA_HOME/hypr/hyde.lua"
+        # HyDE names its session units after this (hyde-Hyprland-bar.service);
+        # unset, a theme refresh started a second bar as hyde-unknown-bar.
+        export XDG_SESSION_DESKTOP="''${XDG_SESSION_DESKTOP:-Hyprland}"
         # At boot this runs before the user's session exists, so there is no
         # /run/user/<uid> yet; HyDE's scripts only keep locks and caches there.
         if [ ! -w "''${XDG_RUNTIME_DIR:-/nonexistent}" ]; then
@@ -452,9 +461,17 @@ in
           "$HOME/.local/lib/hyde/config.lua" --no-daemon >>"$log_dir/config.log" 2>&1 || true
         fi
 
-        # 3d. Default animation preset, unless one was already picked.
-        anim_state="$XDG_STATE_HOME/hyde/lua_state/animations.lua"
-        if [ ! -e "$anim_state" ]; then
+        # 3d. This machine's defaults, applied once per version of this list
+        #     (bump defaults_version to apply a changed list again); anything
+        #     the user picks afterwards in HyDE's menus is kept.
+        defaults_version=1
+        defaults_marker="$XDG_STATE_HOME/hyde/.forge-defaults"
+        if [ "$(cat "$defaults_marker" 2>/dev/null)" != "$defaults_version" ]; then
+          staterc="$HOME/.local/lib/hyde/staterc.sh"
+          # Colours follow the wallpaper, always as a dark palette.
+          "$staterc" set enableWallDcol 2
+          # Animation preset (hyde/forge-motion.lua).
+          anim_state="$XDG_STATE_HOME/hyde/lua_state/animations.lua"
           mkdir -p "$(dirname "$anim_state")"
           cat > "$anim_state" <<EOF
     local _dir = "$XDG_CONFIG_HOME/hypr/lua/animations"
@@ -467,7 +484,14 @@ in
     _t.key = "forge-motion"
     return _t
     EOF
-          "$HOME/.local/lib/hyde/staterc.sh" set HYPR_ANIMATION forge-motion || true
+          "$staterc" set HYPR_ANIMATION forge-motion
+          # Bar layout (hyde/waybar/forge.jsonc); applied by waybar.py below.
+          "$staterc" set WAYBAR_LAYOUT_PATH "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc"
+          "$staterc" set WAYBAR_LAYOUT_NAME forge
+          "$staterc" set WAYBAR_STYLE_PATH "$XDG_CONFIG_HOME/waybar/styles/forge.css"
+          install -m 644 "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"
+          regenerate=1
+          echo "$defaults_version" > "$defaults_marker"
         fi
 
         # 4. Themes, then the colour state HyDE builds from the wallpaper.

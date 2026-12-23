@@ -10,10 +10,10 @@
 configuration {
     modi:                   "drun,filebrowser,window,run";
     show-icons:             true;
-    display-drun:           "";
-    display-run:            "";
-    display-filebrowser:    "";
-    display-window:         "";
+    display-drun:           "";
+    display-run:            "";
+    display-filebrowser:    "";
+    display-window:         "";
     drun-display-format:    "{name}";
     window-format:          "{w}  {c}  {t}";
     font:                   "Cantarell 11";
@@ -55,7 +55,7 @@ content {
     orientation:            vertical;
     padding:                1.4em 1.4em 1.2em 1.4em;
     spacing:                1em;
-    children:               [ "inputbar", "listview", "mode-switcher" ];
+    children:               [ "inputbar", "listview" ];
 }
 
 inputbar {
@@ -123,19 +123,7 @@ element-text {
 }
 
 mode-switcher {
-    spacing:                0.6em;
-}
-
-button {
-    padding:                0.4em;
-    border-radius:          10px;
-    cursor:                 pointer;
-    text-color:             @main-fg;
-}
-
-button selected {
-    background-color:       @select-bg;
-    text-color:             @select-fg;
+    enabled:                false;
 }
 
 message {
