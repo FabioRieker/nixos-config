@@ -94,6 +94,20 @@ stdenvNoCC.mkDerivation {
             "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?
         fi'
 
+    # Session menu (CTRL+ALT+DEL, the bar's power button): a centred row of
+    # four cards over the blurred wallpaper. Suspend and hibernate are gone:
+    # this machine never sleeps. The card size follows the logical monitor.
+    cp ${./wlogout/layout} Configs/.config/wlogout/layout_1
+    cp ${./wlogout/style.css} Configs/.config/wlogout/style_1.css
+    substituteInPlace Configs/.local/lib/hyde/logoutlaunch.sh \
+      --replace-fail 'wlColms=6' 'wlColms=4
+        lw=$((x_mon * 100 / hypr_scale)) lh=$((y_mon * 100 / hypr_scale))
+        card=$((lh / 4)) && export gap=$((card / 12))
+        side=$(((lw - 4 * card - 8 * gap) / 2)) top=$(((lh - card * 6 / 5) / 2))
+        wlMargins="-L $side -R $side -T $top -B $top"' \
+      --replace-fail 'export fntSize=$((y_mon * 2 / 100))' 'export fntSize=$((y_mon * 100 / hypr_scale / 64))' \
+      --replace-fail '-c 0 -r 0 -m 0 --layout' '-c 0 -r 0 -m 0 ''${wlMargins:-} --layout'
+
     # Kitty and rofi at the sizes this desktop is designed for: a readable
     # terminal at the 1.25 monitor scale, and launcher corners that match the
     # window rounding instead of tripling it.

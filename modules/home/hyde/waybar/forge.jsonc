@@ -1,6 +1,8 @@
 // forge: floating pills over the wallpaper. Launcher and workspace dots on
 // the left, the focused window's title as a centred notch, status, clock
 // and power on the right. Styled by ../styles/forge.css.
+// Every icon is a Material Design glyph from Symbols Nerd Font Mono, so all
+// of them share one size and sit on the same centre line.
 {
   "layer": "top",
   "output": [
@@ -32,7 +34,7 @@
     "custom/forge-power"
   ],
   "custom/forge-launcher": {
-    "format": "",
+    "format": "<span font_family='Symbols Nerd Font Mono'>󱄅</span>",
     "tooltip": false,
     "on-click": "hyde-shell rofilaunch d",
     "on-click-right": "hyde-shell keybinds_hint"
@@ -67,22 +69,22 @@
     ]
   },
   "network": {
-    "format-ethernet": "󰈀",
-    "format-wifi": "",
-    "format-linked": "󰈀",
-    "format-disconnected": "󰖪",
+    "format-ethernet": "<span font_family='Symbols Nerd Font Mono'>󰈀</span>",
+    "format-wifi": "<span font_family='Symbols Nerd Font Mono'>󰖩</span>",
+    "format-linked": "<span font_family='Symbols Nerd Font Mono'>󰈀</span>",
+    "format-disconnected": "<span font_family='Symbols Nerd Font Mono'>󰌘</span>",
     "tooltip-format": "{ifname}  {ipaddr}/{cidr}",
     "tooltip-format-disconnected": "Disconnected",
     "interval": 5
   },
   "pulseaudio": {
     "format": "{icon}  {volume}",
-    "format-muted": "󰝟",
+    "format-muted": "<span font_family='Symbols Nerd Font Mono'>󰝟</span>",
     "format-icons": {
       "default": [
-        "",
-        "",
-        ""
+        "<span font_family='Symbols Nerd Font Mono'>󰕿</span>",
+        "<span font_family='Symbols Nerd Font Mono'>󰖀</span>",
+        "<span font_family='Symbols Nerd Font Mono'>󰕾</span>"
       ]
     },
     "on-click": "pavucontrol -t 3",
@@ -94,8 +96,8 @@
   },
   "pulseaudio#microphone": {
     "format": "{format_source}",
-    "format-source": "",
-    "format-source-muted": "",
+    "format-source": "<span font_family='Symbols Nerd Font Mono'>󰍬</span>",
+    "format-source-muted": "<span font_family='Symbols Nerd Font Mono'>󰍭</span>",
     "on-click": "hyde-shell volumecontrol -i m",
     "tooltip-format": "{source_desc}"
   },
@@ -113,7 +115,7 @@
     }
   },
   "custom/forge-power": {
-    "format": "",
+    "format": "<span font_family='Symbols Nerd Font Mono'>󰐥</span>",
     "tooltip": false,
     "on-click": "hyde-shell logoutlaunch 1"
   }

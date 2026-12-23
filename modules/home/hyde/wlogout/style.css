@@ -1,0 +1,62 @@
+/*
+ * forge session menu: the blurred wallpaper, dimmed, behind a centred row of
+ * four cards. The outer margins and ${gap} come from logoutlaunch.sh (sized from
+ * the logical monitor), colours from the wallbash palette (waybar/theme.css).
+ */
+
+* {
+    background-image: none;
+    font-family: "Cantarell", sans-serif;
+    font-size: ${fntSize}px;
+    font-weight: 600;
+    box-shadow: none;
+    text-shadow: none;
+    outline-style: none;
+}
+
+@import "$HOME/.config/waybar/theme.css";
+
+window {
+    background-color: @main-bg;
+    background-image: linear-gradient(rgba(8, 8, 12, 0.55), rgba(8, 8, 12, 0.55)),
+        url("$HOME/.cache/hyde/wall.blur");
+    background-size: cover;
+    background-position: center;
+}
+
+button {
+    color: alpha(@main-fg, 0.85);
+    background-color: alpha(@main-bg, 0.72);
+    background-repeat: no-repeat;
+    background-position: center 42%;
+    background-size: 26%;
+    border: 1px solid alpha(@main-fg, 0.10);
+    border-radius: 28px;
+    margin: 0 ${gap}px;
+    transition: background-color 160ms ease-out, border-color 160ms ease-out,
+        background-size 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:focus,
+button:hover {
+    color: @main-fg;
+    background-color: alpha(@main-bg, 0.9);
+    background-size: 30%;
+    border: 2px solid @wb-act-bg;
+}
+
+#lock {
+    background-image: url("$HOME/.config/wlogout/icons/lock_white.png");
+}
+
+#logout {
+    background-image: url("$HOME/.config/wlogout/icons/logout_white.png");
+}
+
+#reboot {
+    background-image: url("$HOME/.config/wlogout/icons/reboot_white.png");
+}
+
+#shutdown {
+    background-image: url("$HOME/.config/wlogout/icons/shutdown_white.png");
+}

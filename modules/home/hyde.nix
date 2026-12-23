@@ -255,6 +255,7 @@ let
     lua5_5.pkgs.luarocks
     # script dependencies
     bc
+    gettext # envsubst: the session menu and dunst templates are rendered with it
     fd
     ffmpeg
     file

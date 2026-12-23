@@ -134,6 +134,7 @@ in
       nerd-fonts.jetbrains-mono
       nerd-fonts.caskaydia-cove
       nerd-fonts.mononoki
+      nerd-fonts.symbols-only # one icon font for the bar, menus and notifications
       maple-mono.truetype-autohint
       noto-fonts
       noto-fonts-cjk-sans
