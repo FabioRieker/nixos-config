@@ -13,6 +13,7 @@
   python,
   lua,
   wlogout,
+  nerd-fonts,
   hyprpolkitagent,
   wrappedPrograms,
 }:
@@ -124,11 +125,17 @@ stdenvNoCC.mkDerivation {
         # four cards over the blurred wallpaper. Suspend and hibernate are gone:
         # this machine never sleeps. The card size follows the logical monitor.
         cp ${./wlogout/layout} Configs/.config/wlogout/layout_1
+        # one icon set for the four cards: the bar's Material glyphs, white
+        symbols=$(find ${nerd-fonts.symbols-only}/share/fonts -name 'SymbolsNerdFontMono-Regular.ttf' | head -1)
+        for pair in lock:󰌾 logout:󰍃 reboot:󰜉 shutdown:󰐥; do
+          magick -background none -fill white -font "$symbols" -pointsize 190 label:"''${pair#*:}" \
+            -gravity center -extent 256x256 "Configs/.config/wlogout/icons/''${pair%%:*}_white.png"
+        done
         cp ${./wlogout/style.css} Configs/.config/wlogout/style_1.css
         substituteInPlace Configs/.local/lib/hyde/logoutlaunch.sh \
           --replace-fail 'wlColms=6' 'wlColms=4
             lw=$((x_mon * 100 / hypr_scale)) lh=$((y_mon * 100 / hypr_scale))
-            card=$((lh / 4)) && export gap=$((card / 12))
+            export card=$((lh / 4)) && export gap=$((card / 12))
             side=$(((lw - 4 * card - 8 * gap) / 2)) top=$(((lh - card * 6 / 5) / 2))
             wlMargins="-L $side -R $side -T $top -B $top"' \
           --replace-fail 'export fntSize=$((y_mon * 2 / 100))' 'export fntSize=$((y_mon * 100 / hypr_scale / 64))' \
