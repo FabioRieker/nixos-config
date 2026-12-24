@@ -101,6 +101,7 @@ in
         (old: {
           postInstall = (old.postInstall or "") + ''
             for d in "$out"/lib/zen-bin-*; do
+              chmod u+w "$d" "$d/defaults" "$d/defaults/pref"
               install -Dm644 ${autoconfigPrefs} "$d/defaults/pref/autoconfig.js"
               install -Dm644 ${themeScript} "$d/mozilla.cfg"
             done
