@@ -232,14 +232,17 @@
     (box :class "head" :space-evenly false
       (label :class "title small-title" :xalign 0 :hexpand true :text "Health")
       (label :class "value ${health.attention ?: false ? 'warn' : ''}" :text {health.attention ?: false ? "Needs a look" : "All good"}))
-    (for d in {health.disks ?: []}
+    ; the list sits in a box of its own: a bare `for` puts its rows after
+    ; the popover's last child when the list arrives
+    (box :orientation "v" :space-evenly false :spacing 6
+     (for d in {health.disks ?: []}
       (box :class "hrow" :orientation "v" :space-evenly false :spacing 4
         (box :space-evenly false :spacing 8
-          (label :class "icon" :text "󰋊")
+          (label :class "icon" :text "")
           (label :xalign 0 :hexpand true :text {d.mount})
           (label :class "dim ${d.warn ? 'warn' : ''}" :text "${d.used} / ${d.size} GB · ${d.pct}%"))
         (box :class "hbar ${d.warn ? 'warn' : ''}" :space-evenly false
-          (box :class "hfill" :style "min-width: ${round(d.pct * 3.3, 0)}px;"))))
+          (box :class "hfill" :style "min-width: ${round(d.pct * 3.3, 0)}px;")))))
     (box :class "hrow" :space-evenly false :spacing 8
       (label :class "icon" :text "󰔏")
       (label :xalign 0 :hexpand true :text "Temperatures")
