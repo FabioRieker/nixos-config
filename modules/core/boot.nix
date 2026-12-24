@@ -52,7 +52,7 @@ in
   boot.loader = {
     systemd-boot = {
       enable = true;
-      configurationLimit = 10; # last 10 generations stay bootable
+      configurationLimit = 5; # last 5 generations stay bootable
       editor = false;
     };
     efi.canTouchEfiVariables = true;

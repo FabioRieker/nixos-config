@@ -21,9 +21,12 @@ _: {
   nix.gc = {
     automatic = true;
     dates = "weekly";
-    options = "--delete-older-than 14d";
+    options = "--delete-older-than 7d";
     randomizedDelaySec = "1h";
     persistent = false;
   };
+  # identical files in the store become one (weekly, on top of the check
+  # done while building)
+  nix.optimise.automatic = true;
   nixpkgs.config.allowUnfree = true;
 }

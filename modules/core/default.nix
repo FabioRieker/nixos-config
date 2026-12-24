@@ -21,5 +21,6 @@
     ./snapshots.nix
     ./kdeconnect.nix
     ./focus.nix
+    ./autoupdate.nix
   ];
 }
