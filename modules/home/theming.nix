@@ -29,12 +29,6 @@ let
       cp -f "${cache}/Wallbash.icls" "$dir/colors/Wallbash.icls"
     done
   '';
-  # HyDE's VS Code theme extension. It watches the code.json palette that
-  # wallbash renders and rewrites its own theme file, so colours change live.
-  codeWallbash = pkgs.fetchurl {
-    url = "https://github.com/HyDE-Project/code-wallbash/raw/152977b6a9623f3c647c29af3a75e622cfb5c1c2/release/Code_Wallbash.vsix";
-    hash = "sha256-7OWxnfp7mtRaB+r4f5qiDEzPr2sP6YzJYIwniN9yuo8=";
-  };
 in
 {
   # --- Discord (Vesktop) ---------------------------------------------------

@@ -3,3 +3,5 @@ result-*
 .direnv/
 __pycache__/
 *.pyc
+# optional machine-only modules, see README
+/local/

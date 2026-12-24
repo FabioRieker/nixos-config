@@ -223,6 +223,8 @@ export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 export MANROFFOPT=-c
 export LESS='-R --mouse --wheel-lines=3 -F'
 export NH_FLAKE=/etc/nixos
+# `nh os` builds from a plain path, so the untracked local/ modules are seen
+export NH_OS_FLAKE="path:${${:-/etc/nixos}:A}"
 export DIRENV_LOG_FORMAT=$'\e[90mdirenv: %s\e[0m'
 
 # ---------------------------------------------------------------- aliases --

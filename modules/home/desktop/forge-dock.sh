@@ -12,9 +12,16 @@ running() { systemctl --user -q is-active forge-dock.service; }
 
 start() {
   running && return
-  # pinned apps, in order; managed here so the list stays the same
-  printf '%s\n' zen-beta kitty org.kde.dolphin intellij-idea \
-    steam vesktop com.obsproject.Studio >"$pinned"
+  # pinned apps, in order; managed here so the list stays the same.
+  # ~/.config/forge/dock-pins (one desktop id per line), when present,
+  # replaces the list: a machine's own apps stay out of this repo.
+  local pins="${XDG_CONFIG_HOME:-$HOME/.config}/forge/dock-pins"
+  if [ -s "$pins" ]; then
+    grep -v '^[[:space:]]*\(#\|$\)' "$pins" >"$pinned"
+  else
+    printf '%s\n' zen-beta kitty org.kde.dolphin intellij-idea \
+      steam vesktop com.obsproject.Studio >"$pinned"
+  fi
   systemd-run --user --quiet --collect --unit=forge-dock --slice=app-graphical.slice \
     --description="Dock" "$(command -v nwg-dock-hyprland)" -d -hd 300 -p bottom -l top -i 48 -mb 11 -nolauncher \
     -s style.css

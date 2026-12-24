@@ -6,7 +6,11 @@
     ./disko.nix
     ./hardware.nix
     ../../modules/core
-  ];
+  ]
+  # Optional, untracked modules for this machine (see README). Only a `path:`
+  # flake sees untracked files, which is how `rebuild` builds; a fresh clone
+  # without local/ builds the published system.
+  ++ (if builtins.pathExists ../../local/default.nix then [ ../../local/default.nix ] else [ ]);
 
   home-manager = {
     useGlobalPkgs = true;

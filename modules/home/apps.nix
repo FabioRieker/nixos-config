@@ -14,6 +14,5 @@
 
     pkgs.android-studio
     pkgs.android-tools # adb / fastboot for real devices
-
   ];
 }

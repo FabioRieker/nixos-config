@@ -153,6 +153,20 @@ hl.bind("SUPER + F12", hl.dsp.exec_cmd("forge-osd up"), {
 	repeating = true,
 })
 
+-- Optional, untracked additions for this machine (README, "Optional local
+-- modules"): ~/.config/hypr/forge/local.lua may return { apps = fn, homes = fn },
+-- each called with the table below so it can add or reorder entries.
+local extra = {}
+do
+	local f = loadfile((os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/hypr/forge/local.lua")
+	if f then
+		local ok, t = pcall(f)
+		if ok and type(t) == "table" then
+			extra = t
+		end
+	end
+end
+
 -- SUPER+ALT+1..9: your apps. Focus the app's window if it has one (on any
 -- workspace), start it if not.
 local apps = {
@@ -164,6 +178,9 @@ local apps = {
 	{ "Steam", "^steam$", "steam" },
 	{ "OBS", "obs", "obs" },
 }
+if extra.apps then
+	pcall(extra.apps, apps)
+end
 for i, app in ipairs(apps) do
 	hl.bind("SUPER + ALT + " .. i, hl.dsp.exec_cmd("forge-raise '" .. app[2] .. "' " .. app[3]), {
 		description = "[Launcher|Apps] open or focus " .. app[1],
@@ -288,6 +305,9 @@ local homes = {
 	{ "notes", "^(obsidian|md\\.obsidian\\.Obsidian)$", 9 },
 	{ "torrents", "^(org\\.qbittorrent\\.qBittorrent|qbittorrent)$", 10 },
 }
+if extra.homes then
+	pcall(extra.homes, homes)
+end
 for _, h in ipairs(homes) do
 	hl.window_rule({ name = "forge_home_" .. h[1], match = { class = h[2] }, workspace = tostring(h[3]) })
 end
