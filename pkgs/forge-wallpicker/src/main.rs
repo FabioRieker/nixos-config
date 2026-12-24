@@ -35,7 +35,7 @@ use gtk4_layer_shell::{KeyboardMode, Layer, LayerShell};
 use data::{Category, Settings, Source, Wallpaper};
 
 const PINK: (f64, f64, f64) = (1.0, 0.36, 0.576); // #ff5c93
-const TILE: i32 = 196; // thumbnail size, logical pixels
+const TILE: i32 = 212; // thumbnail size, logical pixels
 const GAP: i32 = 20;
 
 const SPEED_ENV: [(&str, &str); 2] = [("GDK_DEBUG", "no-portals"), ("GSK_RENDERER", "cairo")];
