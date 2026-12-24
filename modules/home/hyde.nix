@@ -1085,6 +1085,10 @@ in
           "$HOME/.local/lib/hyde/config.lua" --no-daemon >>"$log_dir/config.log" 2>&1 || true
         fi
         launcher_marker="$XDG_STATE_HOME/hyde/.forge-launchpad-default"
+        # forge-launcher is no longer a launcher style; move it to the grid
+        if grep -qx 'rofiStyle="forge-launcher"' "$XDG_STATE_HOME/hyde/staterc" 2>/dev/null; then
+          rm -f "$launcher_marker"
+        fi
         if [ ! -e "$launcher_marker" ]; then
           "$HOME/.local/lib/hyde/staterc.sh" set rofiStyle forge-launchpad
           touch "$launcher_marker"

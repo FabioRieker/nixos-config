@@ -161,7 +161,8 @@ check "overview-socket" asuser bash -c "export HYPRLAND_INSTANCE_SIGNATURE=\$(ls
 hypr() { asuser bash -c "export HYPRLAND_INSTANCE_SIGNATURE=\$(ls -t \"\$XDG_RUNTIME_DIR/hypr\" | head -1); $1"; }
 check "main-screen-at-origin" hypr "hyprctl -j monitors | jq -e '.[] | select(.name == \"DP-1\") | .x == 0 and .y == 0' | grep -qx true"
 check "f12-single-bind" hypr "[ \"\$(hyprctl -j binds | jq '[.[] | select(.key == \"F12\" and .modmask == 0)] | length')\" = 1 ]"
-check "super-a-launchpad" hypr "hyprctl -j binds | jq -e '.[] | select(.key == \"A\" and .modmask == 64) | .description | test(\"launchpad\")' | grep -qx true"
+check "super-a-follows-style" hypr "hyprctl -j binds | jq -e '.[] | select(.key == \"A\" and .modmask == 64) | .description | test(\"SUPER\\\\+SHIFT\\\\+A\")' | grep -qx true"
+check "launcher-list-style-not-offered" test ! -e "$H/.local/share/hyde/rofi/themes/forge-launcher.rasi"
 check "super-v-clipboard" hypr "hyprctl -j binds | jq -e '.[] | select(.key == \"V\" and .modmask == 64) | .description | test(\"clipboard\")' | grep -qx true"
 check "one-bar" asuser bash -c "[ \"\$(pgrep -c -x .waybar-wrapped)\" = 1 ]"
 check "gtk-theme-wallbash" grep -qx 'gtk-theme-name=Wallbash-Gtk' "$H/.config/gtk-3.0/settings.ini"

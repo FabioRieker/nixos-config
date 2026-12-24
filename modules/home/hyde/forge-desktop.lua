@@ -176,11 +176,11 @@ hl.bind("SUPER + ALT + T", hl.dsp.exec_cmd("forge-dropterm --force"), {
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("forge-spotlight"), {
 	description = "[Launcher|Rofi menus] search apps, files, sums and the web",
 })
--- SUPER+A is always the Launchpad grid, whatever style SUPER+SHIFT+A last
--- picked for HyDE's other menus (it rewrites the shared rofiStyle).
+-- SUPER+A opens the app menu in the style picked with SUPER+SHIFT+A
+-- (Launchpad grid by default).
 hl.unbind("SUPER + A")
-hl.bind("SUPER + A", hl.dsp.exec_cmd("env ROFI_LAUNCH_DRUN_STYLE=forge-launchpad hyde-shell rofilaunch d"), {
-	description = "[Launcher|Rofi menus] launchpad (every app in a grid)",
+hl.bind("SUPER + A", hl.dsp.exec_cmd("hyde-shell rofilaunch d"), {
+	description = "[Launcher|Rofi menus] app menu (style: SUPER+SHIFT+A)",
 })
 -- SUPER+V: clipboard history with previews and image thumbnails.
 hl.unbind("SUPER + V")
