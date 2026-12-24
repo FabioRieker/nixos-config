@@ -29,8 +29,16 @@ WORDCHARS='*?_[]~&;!#$%^(){}<>'
 # /etc/zshrc sets small limits and ~/.zsh_history; replace both.
 HISTFILE=${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history
 [[ -d ${HISTFILE:h} ]] || mkdir -p ${HISTFILE:h}
-if [[ -s $HOME/.zsh_history && ! -e $HISTFILE ]]; then
-  mv $HOME/.zsh_history $HISTFILE
+# An old ~/.zsh_history is moved here (or merged, if both exist) and an empty
+# one removed: while it exists, HyDE's terminal.zsh warns in every new shell.
+if [[ -e $HOME/.zsh_history && ! -L $HOME/.zsh_history ]]; then
+  if [[ ! -s $HOME/.zsh_history ]]; then
+    rm -f $HOME/.zsh_history
+  elif [[ ! -e $HISTFILE ]]; then
+    mv $HOME/.zsh_history $HISTFILE
+  else
+    cat $HOME/.zsh_history >>$HISTFILE && rm -f $HOME/.zsh_history
+  fi
 fi
 HISTSIZE=200000
 SAVEHIST=100000

@@ -23,15 +23,24 @@ window#waybar {
     color: @main-fg;
 }
 
-tooltip {
+/* tooltips: the window itself stays clear (the GTK theme painted it as a
+   square frame around the rounded card); the card is the box inside */
+tooltip,
+tooltip.background {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+tooltip > box {
     background: alpha(@main-bg, 0.96);
     border: 1px solid alpha(@main-fg, 0.12);
     border-radius: 12px;
+    padding: 4px 6px;
 }
 
 tooltip label {
     color: @main-fg;
-    padding: 4px 6px;
 }
 
 /* every top-level module is its own pill */

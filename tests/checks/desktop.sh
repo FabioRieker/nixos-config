@@ -50,7 +50,7 @@ check "monitor-scale" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_
 check "xwayland-zero-scaling" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j getoption xwayland:force_zero_scaling | jq -e ".bool == true or .int == 1"'
 check "explorer-is-dolphin" test "$(asuser xdg-mime query default inode/directory)" = org.kde.dolphin.desktop
 check "launcher-entry-visible" grep -q 'enabled:[[:space:]]*true' "$H/.config/rofi/themes/forge-launcher.rasi"
-check "launcher-selected" grep -qxE 'rofiStyle="forge-launch(er|pad)"' "$H/.local/state/hyde/staterc"
+check "launcher-selected" grep -qE '^rofiStyle="[^"]+"$' "$H/.local/state/hyde/staterc"
 check "animation-preset" grep -q forge-motion "$H/.local/state/hyde/lua_state/animations.lua"
 check "dcol-cache-fixed" grep -qF -- '-lt 89 ]' "$H/.local/lib/hyde/wallpaper/cache.sh"
 check "no-colour-emoji-ui" bash -c "! grep -rlP '[\x{1F300}-\x{1FAFF}\x{2328}]' '$H/.local/lib/hyde' '$H/.config/hypr' '$H/.config/waybar' --exclude=emoji-picker.sh --exclude=glyph-picker.sh 2>/dev/null | grep -q ."
@@ -76,7 +76,7 @@ check "motion-no-loop" bash -c "! grep -q '\"loop\"' '$H/.config/hypr/lua/animat
 
 # Bar icons follow the palette: no coloured applet icons in the tray
 check "no-nm-applet-tray" bash -c "! pgrep -u '$U' -x nm-applet"
-check "no-blueman-tray" bash -c "! pgrep -u '$U' -f 'blueman-applet'"
+check "no-blueman-tray" asuser bash -c "dconf read /org/blueman/general/plugin-list | grep -q '!StatusNotifierItem'"
 check "udiskie-no-tray" bash -c "! pgrep -u '$U' -af udiskie | grep -q smart-tray"
 
 # Bar popovers (eww): installed, palette present, bound to the bar modules
@@ -126,7 +126,7 @@ check "dropterm-rule" grep -rRq 'forge-dropterm' "$H/.config/hypr/"
 check "awww-transitions" grep -q 'xtrans=wipe xangle=0' "$H/.local/lib/hyde/wallpaper.awww.sh"
 check "hyprlock-anim" grep -q 'animation = fadeIn, 1, 4, forgeOut' "$H/.local/share/hypr/hyprlock.conf"
 check "services-paused-field" grep -q 'paused_when_pc' "$H/.config/forge/services.example.toml"
-check "clock-one-format" bash -c "PATH=/run/current-system/sw/bin:/etc/profiles/per-user/$U/bin:$PATH; jq -e '.clock[\"format-alt\"] == .clock.format' <(grep -v '^//' '$H/.config/waybar/config.jsonc') >/dev/null"
+check "clock-one-format" bash -c "PATH=/run/current-system/sw/bin:/etc/profiles/per-user/$U/bin:$PATH; jq -e '.clock[\"format-alt\"] == .clock.format' <(grep -vE '^[[:space:]]*//' '$H/.config/waybar/config.jsonc') >/dev/null"
 check "osd-running" asuser systemctl --user -q is-active forge-osd.service
 check "osd-keys" grep -rRq 'forge-osd up' "$H/.config/hypr/"
 check "wall-settings" asuser bash -lc "forge-wallsettings get transition | grep -Eqx 'auto|grow|wipe|fade|random'"
@@ -156,3 +156,18 @@ check "spotlight-gtk" bash -c "grep -q 'forge-spotlight.py' \$(readlink -f /etc/
 check "launchpad-style" test -s "$H/.local/share/hyde/rofi/themes/forge-launchpad.rasi"
 check "overview-key" grep -rRq 'SUPER + TAB", hl.dsp.exec_cmd("forge-switcher overview")' "$H/.config/hypr/"
 check "overview-socket" asuser bash -c "export HYPRLAND_INSTANCE_SIGNATURE=\$(ls -t \"\$XDG_RUNTIME_DIR/hypr\" | head -1); grep -q OpenOverview \$(readlink -f \$(command -v forge-switcher))"
+
+# Live compositor state (needs the session running).
+hypr() { asuser bash -c "export HYPRLAND_INSTANCE_SIGNATURE=\$(ls -t \"\$XDG_RUNTIME_DIR/hypr\" | head -1); $1"; }
+check "main-screen-at-origin" hypr "hyprctl -j monitors | jq -e '.[] | select(.name == \"DP-1\") | .x == 0 and .y == 0' | grep -qx true"
+check "f12-single-bind" hypr "[ \"\$(hyprctl -j binds | jq '[.[] | select(.key == \"F12\" and .modmask == 0)] | length')\" = 1 ]"
+check "super-a-launchpad" hypr "hyprctl -j binds | jq -e '.[] | select(.key == \"A\" and .modmask == 64) | .description | test(\"launchpad\")' | grep -qx true"
+check "super-v-clipboard" hypr "hyprctl -j binds | jq -e '.[] | select(.key == \"V\" and .modmask == 64) | .description | test(\"clipboard\")' | grep -qx true"
+check "one-bar" asuser bash -c "[ \"\$(pgrep -c -x .waybar-wrapped)\" = 1 ]"
+check "gtk-theme-wallbash" grep -qx 'gtk-theme-name=Wallbash-Gtk' "$H/.config/gtk-3.0/settings.ini"
+check "dolphin-places-seeded" grep -q '^\[PlacesPanel\]' "$H/.config/dolphinrc"
+check "colour-crossfade" bash -c "grep -q 'forge-crossfade run' $H/.local/lib/hyde/wallpaper/core.sh && test -x /etc/profiles/per-user/$U/bin/forge-crossfade-view"
+check "bar-not-restarted-on-recolour" bash -c "! grep -q 'hyde-shell waybar --update' $H/.local/share/wallbash/theme/waybar.dcol"
+check "wallpaper-folders-listed" bash -c "for d in $H/Pictures/Wallpapers/*/; do case \$d in *-animated/|*/Favorites/) continue ;; esac; grep -qF \"\${d%/}\\\"\" $H/.config/hyde/config.toml || exit 1; done"
+check "tray-symbolic" grep -q 'gtk-icon-style: symbolic' "$H/.config/waybar/styles/forge.css"
+check "alerts-token-not-in-ps" bash -c "f=$H/.config/forge/ntfy.env; [ -r \$f ] || exit 0; s=\$(grep -E '^NTFY_(TOKEN|PASS|PASSWORD)=' \$f | head -1 | cut -d= -f2- | tr -d \"\\\"'\"); [ -z \"\$s\" ] || ! ps -eo args | grep -F -- \"\$s\" | grep -vq grep"

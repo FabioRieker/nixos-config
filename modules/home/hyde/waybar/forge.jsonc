@@ -132,7 +132,10 @@
     // the bar colour (-gtk-icon-style in forge.css); the recording state is
     // shown by the bar's own pill
     "icons": {
-      "obs": "obs-tray-symbolic"
+      "obs": "obs-tray-symbolic",
+      "kdeconnect*": "phone-symbolic",
+      "wine-*": "applications-games-symbolic",
+      "steam": "input-gaming-symbolic"
     }
   },
   "clock": {

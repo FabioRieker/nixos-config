@@ -66,7 +66,7 @@ check "lutris-game-path" bash -c "grep -qs 'game_path: /games/Lutris' $H/.local/
 
 # Passwords picker, lazygit
 check "bin-rbw" asuser bash -lc "command -v rbw && command -v forge-passwords"
-check "bind-passwords" grep -q '^bind = SUPER SHIFT, B, exec, .*forge-passwords' "$H/.config/hypr/forge/passwords.conf"
+check "bind-passwords" grep -qE '^bindd? = SUPER SHIFT, B, (.*, )?exec, .*forge-passwords' "$H/.config/hypr/forge/passwords.conf"
 check "bin-lg" asuser bash -lc "command -v lg"
 check "lazygit-theme-file" test -e "$H/.cache/hyde/wallbash/lazygit.yml"
 

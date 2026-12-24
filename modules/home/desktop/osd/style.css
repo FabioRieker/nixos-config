@@ -1,8 +1,14 @@
 /* forge OSD (swayosd): a small pill near the bottom, in the bar's colours */
 @import url("../swaync/forge-colors.css");
 
+/* every window layer swayosd draws stays clear: the GTK theme's window
+   background showed as a faint box (and a line) around the pill */
+window,
+window.background,
 window#osd {
   background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 #container {
