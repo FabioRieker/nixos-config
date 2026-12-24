@@ -52,5 +52,30 @@
       };
 
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-rfc-style;
+
+      # Project dev shells: `nix flake init -t ~/nixos-config#rust`, then
+      # `direnv allow` loads the tools on entering the folder.
+      templates = {
+        java = {
+          path = ./templates/java;
+          description = "Java: JDK 21 with JavaFX, Maven, Gradle";
+        };
+        python-uv = {
+          path = ./templates/python-uv;
+          description = "Python with uv, ruff and pyright";
+        };
+        rust = {
+          path = ./templates/rust;
+          description = "Rust: cargo, clippy, rustfmt, rust-analyzer";
+        };
+        node = {
+          path = ./templates/node;
+          description = "Node.js LTS with pnpm";
+        };
+        android = {
+          path = ./templates/android;
+          description = "Android: JDK 21, Gradle, adb (SDK from Android Studio)";
+        };
+      };
     };
 }
