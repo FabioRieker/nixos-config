@@ -113,19 +113,31 @@ class Spotlight(Gtk.Application):
         self.pending = 0
         self.files = []
         self.items = []
+        self.styled = None
+        # started at login with --preload: stay loaded, open on the first
+        # SUPER+Space (the launcher wakes this instance over D-Bus)
+        self.preload = "--preload" in sys.argv
 
     # ---------------------------------------------------------------- window
     def do_activate(self):
+        if self.preload:  # resident from now on; nothing to show yet
+            self.preload = False
+            self.hold()
+            return
         if self.win:  # a second SUPER+Space closes it
-            self.quit()
+            self.dismiss()
             return
         refresh_index()
         self.files = load_index()
         self.apps = [a for a in Gio.AppInfo.get_all() if a.should_show()]
 
-        prov = Gtk.CssProvider()
-        prov.load_from_string(CSS % COLORS)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+        # re-read the colours on every open: the wallpaper may have changed
+        display = Gdk.Display.get_default()
+        if self.styled:
+            Gtk.StyleContext.remove_provider_for_display(display, self.styled)
+        self.styled = Gtk.CssProvider()
+        self.styled.load_from_string(CSS % COLORS)
+        Gtk.StyleContext.add_provider_for_display(display, self.styled, Gtk.STYLE_PROVIDER_PRIORITY_USER)
 
         win = Gtk.ApplicationWindow(application=self)
         win.add_css_class("spotlight")
@@ -302,6 +314,16 @@ class Spotlight(Gtk.Application):
         if first:
             self.list.select_row(first)
 
+    def dismiss(self):
+        if self.calc_proc:
+            self.calc_proc.force_exit()
+            self.calc_proc = None
+        if self.win:
+            self.win.destroy()
+            self.win = None
+        self.pending += 1  # drop results that arrive after closing
+        self.items = []
+
     def header(self, row, before):
         if before is None or before.section != row.section:
             h = Gtk.Label(label=row.section.upper(), xalign=0)
@@ -312,7 +334,7 @@ class Spotlight(Gtk.Application):
 
     def on_key(self, _ctl, keyval, _code, state):
         if keyval == Gdk.KEY_Escape:
-            self.quit()
+            self.dismiss()
             return True
         if keyval in (Gdk.KEY_Down, Gdk.KEY_Up, Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab):
             cur = self.list.get_selected_row()
@@ -341,8 +363,8 @@ class Spotlight(Gtk.Application):
             subprocess.Popen(["notify-send", "-a", "Search", "-i", "accessories-calculator", "Copied", val])
         elif kind == "web":
             subprocess.Popen(["xdg-open", "https://duckduckgo.com/?q=" + urllib.parse.quote(val)], start_new_session=True)
-        self.quit()
+        self.dismiss()
 
 
 if __name__ == "__main__":
-    sys.exit(Spotlight().run([]))
+    sys.exit(Spotlight().run([a for a in sys.argv if a != "--preload"][:1]))

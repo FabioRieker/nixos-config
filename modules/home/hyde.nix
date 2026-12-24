@@ -535,6 +535,11 @@ let
             libnotify
           ]
         }:$PATH"
+        # wake the resident copy (started at login) instead of starting Python
+        if [ "''${1:-}" != --preload ] && ${pkgs.glib}/bin/gdbus call --session --dest org.forge.spotlight \
+          --object-path /org/forge/spotlight --method org.freedesktop.Application.Activate '{}' >/dev/null 2>&1; then
+          exit 0
+        fi
         exec ${py}/bin/python3 ${./desktop/forge-spotlight.py} "$@"
       ''
     )
@@ -824,6 +829,25 @@ in
 
   # Hot corners (forge-corners): top-left shows every window, bottom-right
   # locks; off with the control centre switch.
+  # SUPER+Space search kept loaded, so it opens at once (Python and GTK
+  # take ~0.6 s to start)
+  systemd.user.services.forge-spotlight = {
+    Unit = {
+      Description = "Search panel, kept ready";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+      StartLimitIntervalSec = 300;
+      StartLimitBurst = 5;
+    };
+    Service = {
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-spotlight --preload";
+      Restart = "on-failure";
+      RestartSec = 3;
+      Environment = [ "PATH=/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin" ];
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
   systemd.user.services.forge-corners = {
     Unit = {
       Description = "Hot corners";

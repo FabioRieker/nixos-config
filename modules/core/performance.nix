@@ -73,4 +73,8 @@
     package = pkgs.ananicy-cpp;
     rulesProvider = pkgs.ananicy-rules-cachyos;
   };
+
+  # Text-to-speech daemon: nothing here reads text aloud, but Electron apps
+  # (Vesktop) start it on launch and it then stays up with its voice modules.
+  services.speechd.enable = false;
 }

@@ -1,8 +1,9 @@
 -- forge motion: short, decelerating animations that never bounce.
---   windows    open 280 ms (scale from 88 % + fade), close 180 ms, move 250 ms
---   workspaces slide with a fade, 320 ms; the special workspace (the drop-down
+--   windows    open 200 ms (scale from 88 % + fade), close 140 ms, move 200 ms
+--   workspaces slide with a fade, 250 ms; the special workspace (the drop-down
 --   terminal) slides down from the top
---   menus, notifications, popovers, the power menu: fade + a slight scale
+--   menus, notifications, popovers, the power menu: fade + a slight scale,
+--   150 ms in, 120 ms out
 --   borders: colour cross-fade and one sweep of the gradient on focus
 -- Nothing loops, so a fullscreen game draws no animation frames.
 local animation = {
@@ -35,25 +36,25 @@ local function anim(leaf, speed, bezier, style)
 end
 
 -- speed is in tenths of a second
-anim("windowsIn", 2.8, "forge_out", "popin 88%")
-anim("windowsOut", 1.8, "forge_in", "popin 90%")
-anim("windowsMove", 2.5, "forge_out", "slide")
-anim("layersIn", 2.0, "forge_out", "popin 94%")
-anim("layersOut", 1.5, "forge_in", "popin 96%")
-anim("fadeIn", 2.2, "forge_soft")
-anim("fadeOut", 1.6, "forge_in")
-anim("fadeSwitch", 2.0, "forge_soft")
-anim("fadeShadow", 2.0, "forge_soft")
-anim("fadeDim", 2.5, "forge_soft")
-anim("fadeLayersIn", 2.0, "forge_soft")
-anim("fadeLayersOut", 1.4, "forge_in")
-anim("fadePopupsIn", 1.5, "forge_soft")
-anim("fadePopupsOut", 1.2, "forge_in")
+anim("windowsIn", 2.0, "forge_out", "popin 88%")
+anim("windowsOut", 1.4, "forge_in", "popin 90%")
+anim("windowsMove", 2.0, "forge_out", "slide")
+anim("layersIn", 1.5, "forge_out", "popin 94%")
+anim("layersOut", 1.2, "forge_in", "popin 96%")
+anim("fadeIn", 1.8, "forge_soft")
+anim("fadeOut", 1.3, "forge_in")
+anim("fadeSwitch", 1.6, "forge_soft")
+anim("fadeShadow", 1.6, "forge_soft")
+anim("fadeDim", 2.0, "forge_soft")
+anim("fadeLayersIn", 1.5, "forge_soft")
+anim("fadeLayersOut", 1.2, "forge_in")
+anim("fadePopupsIn", 1.2, "forge_soft")
+anim("fadePopupsOut", 1.0, "forge_in")
 anim("fadeDpms", 3.0, "forge_inout")
-anim("border", 3.0, "forge_soft")
+anim("border", 2.5, "forge_soft")
 anim("borderangle", 6.0, "forge_inout", "once")
-anim("workspaces", 3.2, "forge_out", "slidefade 20%")
-anim("specialWorkspace", 3.0, "forge_out", "slidevert")
+anim("workspaces", 2.5, "forge_out", "slidefade 20%")
+anim("specialWorkspace", 2.5, "forge_out", "slidevert")
 anim("zoomFactor", 3.0, "forge_out")
 anim("monitorAdded", 3.0, "forge_out")
 

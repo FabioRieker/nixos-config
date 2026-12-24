@@ -25,7 +25,15 @@ width_of() {
 
 # every popover window; the media pill (window "media") stays open
 POPOVERS="sound network bluetooth calendar system servers sunshine cc updates mediapop closer"
-close_popovers() { for w in $POPOVERS; do e close "$w" >/dev/null 2>&1; done; }
+# close only the open ones, in one call (closing each by name took ~200 ms)
+close_popovers() {
+  local open=() w
+  for w in $(e active-windows 2>/dev/null | cut -d: -f1); do
+    case " $POPOVERS " in *" $w "*) open+=("$w") ;; esac
+  done
+  [ ${#open[@]} -gt 0 ] && e close "${open[@]}" >/dev/null 2>&1
+  return 0
+}
 
 close_all() {
   e update pop=""
@@ -50,14 +58,23 @@ toggle() {
   x=$((cx - w / 2))
   [ "$x" -lt "$EDGE" ] && x=$EDGE
   [ $((x + w)) -gt $((mw - EDGE)) ] && x=$((mw - EDGE - w))
-  e update pop="$name" audio="$(audio)" bt="$(bt)" net="$(net)"
-  [ "$name" = cc ] && e update cc="$(cc)"
-  [ "$name" = updates ] && e update updates="$(forge-updates show)"
-  [ "$name" = servers ] && [ -s "$HOME/.cache/forge/services.json" ] && e update servers="$(cat "$HOME/.cache/forge/services.json")"
-  e open closer --screen "$mon"
+  # Show the bubble first with the values from last time, then refresh them:
+  # gathering them takes ~250 ms, which made every click feel slow.
+  # pop is set after opening: it starts the popover's polls, which would
+  # otherwise run before the window appears
   wx=$((x - SIDE)); [ "$wx" -lt 0 ] && wx=0
   e open "$name" --screen "$mon" --pos "${wx}x${GAP}"
+  e open closer --screen "$mon"
+  e update pop="$name"
   hyprctl dispatch 'hl.dsp.submap("forgepop")' >/dev/null 2>&1
+  case "$name" in
+    cc) e update cc="$(cc)" audio="$(audio)" ;;
+    sound) e update audio="$(audio)" ;;
+    bluetooth) e update bt="$(bt)" ;;
+    network) e update net="$(net)" ;;
+    updates) e update updates="$(forge-updates show)" ;;
+    servers) [ -s "$HOME/.cache/forge/services.json" ] && e update servers="$(cat "$HOME/.cache/forge/services.json")" ;;
+  esac
 }
 
 audio() {

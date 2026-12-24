@@ -102,25 +102,32 @@ tick() {
 }
 
 bar() {
+  # Ticks every second only while a timer runs; when off or paused it waits
+  # for the RTMIN+9 nudge that start/stop/pause send, and prints only changes.
+  local last="" line nap sp
   while :; do
     read_state
+    nap=3600
     if [ -z "$phase" ]; then
-      echo '{"text": "", "class": "off"}'
+      line='{"text": "", "class": "off"}'
     else
       local now s cls icon tip
       now=$(date +%s)
-      if [ "$end" = 0 ]; then s=$left cls=paused; else s=$((end - now)) cls=$phase; fi
+      if [ "$end" = 0 ]; then s=$left cls=paused; else s=$((end - now)) cls=$phase nap=1; fi
       [ "$s" -lt 0 ] && s=0
       case "$cls" in
         work) icon="󱎫" tip="Studying, round $round" ;;
         break) icon="󰾪" tip="Break" ;;
         *) icon="󰏤" tip="Paused" ;;
       esac
-      printf '{"text": "<span font_family=\\"Symbols Nerd Font Mono\\">%s</span> %02d:%02d", "class": "%s", "tooltip": "%s. Click: pause or resume. Right click: stop."}\n' \
-        "$icon" $((s / 60)) $((s % 60)) "$cls" "$tip"
+      line=$(printf '{"text": "<span font_family=\\"Symbols Nerd Font Mono\\">%s</span> %02d:%02d", "class": "%s", "tooltip": "%s. Click: pause or resume. Right click: stop."}' \
+        "$icon" $((s / 60)) $((s % 60)) "$cls" "$tip")
     fi
-    sleep 1 &
-    wait $!
+    [ "$line" != "$last" ] && printf '%s\n' "$line" && last=$line
+    sleep "$nap" &
+    sp=$!
+    wait "$sp"
+    kill "$sp" 2>/dev/null
   done
 }
 
