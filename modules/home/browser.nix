@@ -6,18 +6,72 @@
 # replacing <wallbash_*> placeholders with the current colours. We ship one
 # template that writes a tiny CSS file of variables to ~/.cache/hyde/wallbash/,
 # and userChrome.css imports it. Every variable has a dark fallback, so Zen
-# still looks right before wallbash has run once. userChrome is read at
-# startup: restart Zen to pick up a new theme.
+# still looks right before wallbash has run once.
+#
+# Live: userChrome is only read at startup, so the colours also go through
+# the browser's theme API. A second template writes the palette in pywal's
+# colors.json format, the Pywalfox add-on gets it from its native host, and
+# every wallpaper change runs `pywalfox update`: toolbar, tabs, URL bar,
+# menus and the new tab page change at once, without a restart. userChrome
+# maps Zen's own surfaces (vertical tabs, sidebar) onto the theme colours.
 {
   config,
   inputs,
+  lib,
+  pkgs,
   ...
 }:
 
 let
   paletteCss = "${config.xdg.cacheHome}/hyde/wallbash/zen.css";
+  # pywalfox's own host manifest, pointed at the packaged program
+  pywalfoxHost = pkgs.runCommand "pywalfox-host" { } ''
+    mkdir -p $out/lib/mozilla/native-messaging-hosts
+    sed 's|<path>|${pkgs.pywalfox-native}/bin/pywalfox|' \
+      ${pkgs.pywalfox-native}/${pkgs.python3.sitePackages}/pywalfox/assets/manifest.json \
+      > $out/lib/mozilla/native-messaging-hosts/pywalfox.json
+  '';
 in
 {
+  home.packages = [ pkgs.pywalfox-native ];
+  # Zen looks for native hosts in the per-user Mozilla folder (the module's
+  # nativeMessagingHosts option does not reach this wrapped build)
+  home.file.".mozilla/native-messaging-hosts/pywalfox.json".source =
+    "${pywalfoxHost}/lib/mozilla/native-messaging-hosts/pywalfox.json";
+  # wallbash skips a template whose target folder does not exist
+  home.activation.forgeWalDir = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run mkdir -p "${config.xdg.cacheHome}/wal"
+  '';
+
+  # The palette as pywal's colors.json, in the order Pywalfox reads it:
+  # 0 background, 1-6 accents, 7 and 15 text, 8 a lighter surface.
+  xdg.configFile."hyde/wallbash/always/forge-wal.dcol".text = ''
+    ${config.xdg.cacheHome}/wal/colors.json
+    {
+      "wallpaper": "${config.xdg.cacheHome}/hyde/wall.set",
+      "alpha": "100",
+      "special": { "background": "#<wallbash_pry1>", "foreground": "#<wallbash_txt1>", "cursor": "#<wallbash_1xa5>" },
+      "colors": {
+        "color0": "#<wallbash_pry1>",
+        "color1": "#<wallbash_1xa5>",
+        "color2": "#<wallbash_2xa5>",
+        "color3": "#<wallbash_3xa5>",
+        "color4": "#<wallbash_4xa5>",
+        "color5": "#<wallbash_1xa7>",
+        "color6": "#<wallbash_2xa7>",
+        "color7": "#<wallbash_txt1>",
+        "color8": "#<wallbash_pry2>",
+        "color9": "#<wallbash_1xa6>",
+        "color10": "#<wallbash_2xa6>",
+        "color11": "#<wallbash_3xa6>",
+        "color12": "#<wallbash_4xa6>",
+        "color13": "#<wallbash_1xa8>",
+        "color14": "#<wallbash_2xa8>",
+        "color15": "#<wallbash_txt1>"
+      }
+    }
+  '';
+
   imports = [ inputs.zen-browser.homeModules.beta ];
 
   xdg.configFile."hyde/wallbash/always/zen.dcol".text = ''
@@ -70,6 +124,7 @@ in
       # Installed once from AMO, then updated by the browser like any add-on
       Extensions.Install = [
         "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi"
+        "https://addons.mozilla.org/firefox/downloads/latest/pywalfox/latest.xpi"
       ];
     };
 
@@ -86,35 +141,33 @@ in
       userChrome = ''
         @import url("file://${paletteCss}");
 
+        /* Theme API colours first (live, from Pywalfox), then the palette
+           file read at startup, then a dark fallback. */
         :root {
-          --zen-colors-primary: var(--forge-surface, #313244) !important;
-          --zen-primary-color: var(--forge-accent, #b4befe) !important;
-          --zen-colors-secondary: var(--forge-surface, #313244) !important;
-          --zen-colors-tertiary: var(--forge-bg, #1e1e2e) !important;
-          --zen-colors-border: var(--forge-accent-soft, #45475a) !important;
-          --zen-main-browser-background: var(--forge-bg, #1e1e2e) !important;
-          --zen-main-browser-background-toolbar: var(--forge-bg, #1e1e2e) !important;
-          --toolbar-bgcolor: var(--forge-bg, #1e1e2e) !important;
-          --toolbar-color: var(--forge-text, #cdd6f4) !important;
-          --toolbar-field-background-color: var(--forge-surface, #313244) !important;
-          --toolbar-field-color: var(--forge-text, #cdd6f4) !important;
-          --tab-selected-bgcolor: var(--forge-surface, #313244) !important;
-          --tab-selected-textcolor: var(--forge-text, #cdd6f4) !important;
-          --arrowpanel-background: var(--forge-bg, #1e1e2e) !important;
-          --arrowpanel-color: var(--forge-text, #cdd6f4) !important;
+          --forge-live-bg: var(--lwt-accent-color, var(--forge-bg, #1e1e2e));
+          --forge-live-surface: var(--toolbar-bgcolor, var(--forge-surface, #313244));
+          --forge-live-text: var(--lwt-text-color, var(--forge-text, #cdd6f4));
+          --forge-live-accent: var(--toolbarbutton-icon-fill-attention, var(--forge-accent, #b4befe));
+          --zen-colors-primary: var(--forge-live-surface) !important;
+          --zen-primary-color: var(--forge-live-accent) !important;
+          --zen-colors-secondary: var(--forge-live-surface) !important;
+          --zen-colors-tertiary: var(--forge-live-bg) !important;
+          --zen-colors-border: color-mix(in srgb, var(--forge-live-text) 14%, transparent) !important;
+          --zen-main-browser-background: var(--forge-live-bg) !important;
+          --zen-main-browser-background-toolbar: var(--forge-live-bg) !important;
         }
 
         #zen-main-app-wrapper,
         #navigator-toolbox {
-          background: var(--forge-bg, #1e1e2e) !important;
+          background: var(--forge-live-bg) !important;
         }
 
         .tabbrowser-tab[selected] .tab-background {
-          box-shadow: inset 2px 0 0 var(--forge-accent, #b4befe) !important;
+          box-shadow: inset 2px 0 0 var(--forge-live-accent) !important;
         }
 
         #urlbar[focused] #urlbar-background {
-          outline: 1px solid var(--forge-accent, #b4befe) !important;
+          outline: 1px solid var(--forge-live-accent) !important;
         }
       '';
     };
