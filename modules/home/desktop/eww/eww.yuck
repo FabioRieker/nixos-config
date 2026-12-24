@@ -311,9 +311,9 @@
 (defwidget ccpop []
   (box :class "pop cc" :orientation "v" :space-evenly false :spacing 12
     (box :spacing 12 :space-evenly true
-      ; empty boxes above, between and below the rows share the spare height,
-      ; so the two rows sit evenly in a block as tall as the two squares
-      (box :class "module conn" :orientation "v" :space-evenly false
+      ; the two rows sit together in the middle of a block as tall as the
+      ; two squares: empty boxes above and below share the spare height
+      (box :class "module conn" :orientation "v" :space-evenly false :spacing 14
         (box :vexpand true)
         (box :spacing 4 :space-evenly true
           (ctoggle :icon {(cc.nettype ?: "") == "wifi" ? "󰖩" : (cc.nettype ?: "") == "ethernet" ? "󰈀" : "󰤮"}
@@ -322,7 +322,6 @@
             :on {(cc.nettype ?: "") != ""} :cmd "forge-pop toggle network")
           (ctoggle :icon {cc.bt ?: false ? "󰂯" : "󰂲"} :label "Bluetooth" :state {cc.bt ?: false ? "On" : "Off"}
             :on {cc.bt ?: false} :cmd "forge-pop bt-toggle"))
-        (box :vexpand true)
         (box :spacing 4 :space-evenly true
           (ctoggle :icon "󰄜" :label "Phone" :state {(cc.phone ?: 0) > 0 ? "Connected" : "Off"}
             :tip {(cc.phone ?: 0) > 0 ? "Phone connected" : "No phone connected"}

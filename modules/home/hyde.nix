@@ -761,6 +761,10 @@ in
   # (forge.jsonc, tray icons).
   xdg.dataFile."icons/hicolor/scalable/status/obs-tray-symbolic.svg".source =
     ./desktop/icons/obs-tray-symbolic.svg;
+  # Vesktop draws a coloured pixmap with no icon name; this one-colour chat
+  # bubble replaces it (forge.jsonc tray icons, by the item id)
+  xdg.dataFile."icons/hicolor/scalable/status/vesktop-tray-symbolic.svg".source =
+    ./desktop/icons/vesktop-tray-symbolic.svg;
 
   # Notifications look (copied into swaync's folder by hyde/package.nix) and
   # the dock's.

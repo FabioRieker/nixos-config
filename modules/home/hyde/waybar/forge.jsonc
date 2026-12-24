@@ -134,6 +134,8 @@
     // shown by the bar's own pill
     "icons": {
       "obs": "obs-tray-symbolic",
+      "vesktop_status_icon_1": "vesktop-tray-symbolic",
+      "vesktop*": "vesktop-tray-symbolic",
       "kdeconnect*": "phone-symbolic",
       "wine-*": "applications-games-symbolic",
       "steam": "input-gaming-symbolic",

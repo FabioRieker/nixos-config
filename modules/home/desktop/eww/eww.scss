@@ -385,9 +385,9 @@ window,
 }
 
 .cdisc {
-  min-width: 34px;
-  min-height: 34px;
-  border-radius: 17px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 18px;
   background-color: rgba($fg, 0.13);
   transition: background-color 160ms cubic-bezier(0.25, 1, 0.5, 1), box-shadow 160ms ease-out;
 }
@@ -404,7 +404,7 @@ window,
 }
 
 .ctoggle.on .cdisc {
-  background-color: $accent;
+  background-color: rgba($fg, 0.92);
 }
 
 .cdisc-icon {
@@ -413,7 +413,7 @@ window,
 }
 
 .ctoggle.on .cdisc-icon {
-  color: $accent-fg;
+  color: $bg;
 }
 
 .clabel {
@@ -442,11 +442,11 @@ window,
 }
 
 .csquare.on {
-  background-color: $accent;
+  background-color: rgba($fg, 0.92);
 }
 
 .csquare.on label {
-  color: $accent-fg;
+  color: $bg;
 }
 
 .csq-icon {
@@ -475,7 +475,7 @@ window,
 }
 
 .csquare.rec.on .rec-ring {
-  border-color: $accent-fg;
+  border-color: $bg;
 }
 
 .csquare.rec.on .rec-dot {
@@ -563,12 +563,12 @@ window,
 }
 
 .cbtn.on {
-  background-color: $accent;
+  background-color: rgba($fg, 0.92);
   border-color: transparent;
 }
 
 .cbtn.on label {
-  color: $accent-fg;
+  color: $bg;
 }
 
 .cbtn-icon {
