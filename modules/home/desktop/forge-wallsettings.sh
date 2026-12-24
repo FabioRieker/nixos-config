@@ -3,7 +3,7 @@
 # (yours, not the repo's); wallpaper.env next to it carries the transition to
 # HyDE's wallpaper script.
 #
-#   forge-wallsettings          the menu
+#   forge-wallsettings          the settings screen of forge-wallpicker
 #   forge-wallsettings get KEY  one value (used by forge-slideshow)
 
 dir="${XDG_CONFIG_HOME:-$HOME/.config}/forge"
@@ -94,6 +94,8 @@ pick_categories() {
 }
 
 if [ "${1:-}" = get ]; then get "$2"; exit; fi
+# the settings screen lives in the wallpaper picker; this menu is the fallback
+command -v forge-wallpicker >/dev/null && exec forge-wallpicker --settings
 
 while :; do
   ss=$(get slideshow)

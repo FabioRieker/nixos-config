@@ -132,7 +132,7 @@ check "clock-one-format" bash -c "PATH=/run/current-system/sw/bin:/etc/profiles/
 check "osd-running" asuser systemctl --user -q is-active forge-osd.service
 check "osd-keys" grep -rRq 'forge-osd up' "$H/.config/hypr/"
 check "wall-settings" asuser bash -lc "forge-wallsettings get transition | grep -Eqx 'auto|grow|wipe|fade|random'"
-check "wall-picker-settings" bash -c "grep -q forge-wallsettings \$(readlink -f \$(command -v forge-wallpicker 2>/dev/null || echo /etc/profiles/per-user/$U/bin/forge-wallpicker))"
+check "wall-picker-settings" bash -c "grep -q 'forge-wallpicker --settings' \$(readlink -f /etc/profiles/per-user/$U/bin/forge-wallsettings)"
 check "slideshow-timer" asuser systemctl --user is-enabled forge-slideshow.timer
 check "session-timer" asuser systemctl --user is-enabled forge-session.timer
 check "session-saved" asuser bash -lc "forge-session save && jq -e 'type == \"array\"' \${XDG_STATE_HOME:-\$HOME/.local/state}/forge/session.json"

@@ -346,11 +346,9 @@ let
     flakeIgnore = [ "E501" "E203" "E741" ];
   } (builtins.readFile ./desktop/forge-contrast.py);
 
-  # SUPER+SHIFT+W: categories first, then a grid of thumbnails.
-  forgeWallpicker = pkgs.writeShellScriptBin "forge-wallpicker" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils findutils gnused gnugrep procps imagemagick ffmpegthumbnailer libnotify ])}:$PATH"
-    ${builtins.readFile ./hyde/forge-wallpicker.sh}
-  '';
+  # SUPER+SHIFT+W: categories, favourites, animated wallpapers and settings
+  # (GTK 4, Rust); see pkgs/forge-wallpicker.
+  forgeWallpicker = pkgs.callPackage ../../pkgs/forge-wallpicker { };
   # The bar's popovers (sound, network, Bluetooth, calendar); see desktop/eww.
   forgePop = pkgs.writeShellScriptBin "forge-pop" ''
     PATH="${lib.makeBinPath (with pkgs; [ coreutils gnugrep gawk jq pulseaudio bluez networkmanager util-linux iproute2 eww swaynotificationcenter ])}:$PATH"
