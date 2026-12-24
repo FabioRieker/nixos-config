@@ -324,7 +324,7 @@
     (box :visible {arraylength(batteries) > 0} :class "card" :orientation "v" :space-evenly false :spacing 6
       (for b in batteries
         (box :space-evenly false :spacing 10
-          (label :class "icon" :text "󰋋")
+          (label :class "icon" :text {b.type == "mouse" ? "󰍽" : b.type == "keyboard" ? "󰌌" : b.type == "headset" || b.type == "headphones" ? "󰋋" : b.type == "gaming-input" ? "󰊴" : b.type == "phone" ? "󰏲" : b.type == "tablet" ? "󰓶" : "󰂄"})
           (label :xalign 0 :hexpand true :limit-width 28 :text {b.name})
           (label :class "${b.level < 20 ? 'low' : 'dim'}" :text "${b.level}%"))))
     (box :class "actions" :spacing 8 :space-evenly true

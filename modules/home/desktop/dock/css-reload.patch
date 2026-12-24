@@ -1,0 +1,24 @@
+--- a/main.go
++++ b/main.go
+@@ -561,6 +561,21 @@
+ 		gtk.StyleContextAddProviderForScreen(screen, cssProvider, gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+ 	}
+ 
++	// SIGHUP: read the style sheet again (new colours) without restarting,
++	// so an auto-hidden dock does not show itself and slide away again.
++	cssReload := make(chan os.Signal, 1)
++	signal.Notify(cssReload, syscall.SIGHUP)
++	go func() {
++		for range cssReload {
++			glib.TimeoutAdd(0, func() bool {
++				if err := cssProvider.LoadFromPath(cssFile); err != nil {
++					log.Warnf("style reload failed: %s", err)
++				}
++				return false
++			})
++		}
++	}()
++
+ 	win = gtk.NewWindow(gtk.WindowToplevel)
+ 	if err != nil {
+ 		log.Fatal("Unable to create window:", err)

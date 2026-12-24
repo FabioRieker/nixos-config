@@ -441,6 +441,15 @@ let
 
   # The rest of the desktop's small tools (desktop/*.sh); each one says what
   # it does at the top.
+  # The dock and the on-screen indicators read their style sheet again on
+  # SIGHUP, so new wallpaper colours need no restart (a restarted dock showed
+  # itself and slid away again).
+  forgeDock = pkgs.nwg-dock-hyprland.overrideAttrs (o: {
+    patches = (o.patches or [ ]) ++ [ ./desktop/dock/css-reload.patch ];
+  });
+  forgeOsd = pkgs.swayosd.overrideAttrs (o: {
+    patches = (o.patches or [ ]) ++ [ ./desktop/osd/css-reload.patch ];
+  });
   forgeTool =
     name: deps:
     pkgs.writeShellScriptBin name ''
@@ -580,12 +589,12 @@ let
     ])
     forgeUpdates
     (forgeTool "forge-dock" [
-      nwg-dock-hyprland
+      forgeDock
       systemd
       coreutils
     ])
     (forgeTool "forge-osd" [
-      swayosd
+      forgeOsd
       systemd
       coreutils
     ])

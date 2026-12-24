@@ -159,11 +159,14 @@ batteries() {
     local list low
     list=$({
       upower -e 2>/dev/null | grep -v -e DisplayDevice -e line_power -e '/battery_BAT' | while read -r d; do
+        # the line naming the section (mouse, keyboard, headset, gaming-input,
+        # phone...) is the device type, for its icon
         upower -i "$d" | awk -F': *' '
           /model:/ { m = $2 } /percentage:/ { p = $2 + 0 } /native-path:/ { n = $2 }
-          END { if (p > 0) printf "{\"name\": \"%s\", \"level\": %d}\n", (m != "" ? m : n), p }'
+          /^  [a-z][a-z-]*$/ { t = $0; gsub(/ /, "", t) }
+          END { if (p > 0) printf "{\"name\": \"%s\", \"level\": %d, \"type\": \"%s\"}\n", (m != "" ? m : n), p, t }'
       done
-      headsetcontrol -b -o json 2>/dev/null | jq -c '.devices[]? | select(.battery.level >= 0) | {name: .product, level: .battery.level}'
+      headsetcontrol -b -o json 2>/dev/null | jq -c '.devices[]? | select(.battery.level >= 0) | {name: .product, level: .battery.level, type: "headset"}'
     } | jq -cs '.')
     low=$(jq -r '[.[] | select(.level < 20)] | map("\(.name) \(.level)%") | join(", ")' <<<"${list:-[]}")
     if [ -n "$low" ]; then

@@ -3,7 +3,8 @@
 # "top" layer, so a fullscreen window (a game) always covers it.
 #
 #   forge-dock start     start it unless it runs
-#   forge-dock restart   restart it if it runs (new wallpaper colours)
+#   forge-dock reload    read the style again (new wallpaper colours)
+#   forge-dock restart   restart it if it runs
 
 pinned="${XDG_CACHE_HOME:-$HOME/.cache}/nwg-dock-pinned"
 # runs as the transient user unit forge-dock, like HyDE's own helpers
@@ -21,10 +22,14 @@ start() {
 
 case "${1:-}" in
   start) start ;;
+  reload)
+    running && systemctl --user kill --kill-whom=main -s HUP forge-dock.service
+    exit 0
+    ;;
   restart)
     running || exit 0
     systemctl --user stop forge-dock.service
     start
     ;;
-  *) echo "usage: forge-dock start|restart" >&2; exit 2 ;;
+  *) echo "usage: forge-dock start|reload|restart" >&2; exit 2 ;;
 esac

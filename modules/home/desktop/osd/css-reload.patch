@@ -1,0 +1,15 @@
+--- a/src/server/main.rs
++++ b/src/server/main.rs
+@@ -152,6 +152,12 @@
+ 			gtk::STYLE_PROVIDER_PRIORITY_USER,
+ 		);
+ 		println!("Loaded user defined CSS file");
++		// SIGHUP: read the style sheet again (new colours) without a restart
++		let reload_path = user_config_path.clone();
++		gtk::glib::unix_signal_add_local(1, move || {
++			user_provider.load_from_path(&reload_path);
++			gtk::glib::ControlFlow::Continue
++		});
+ 	}
+ 
+ 	let (sender, receiver) = async_channel::bounded::<DbusSenderType>(1);

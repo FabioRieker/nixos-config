@@ -150,7 +150,7 @@ stdenvNoCC.mkDerivation {
         # Upstream then restarted the whole bar; the bar reloads its style by
         # itself when theme.css changes, so it now stays on screen.
         substituteInPlace Configs/.local/share/wallbash/theme/waybar.dcol \
-          --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.config/waybar/theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" "$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; forge-dock restart >/dev/null 2>&1; systemctl --user -q is-active forge-osd.service && forge-osd restart >/dev/null 2>&1; ' \
+          --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.config/waybar/theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" "$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; forge-dock reload >/dev/null 2>&1; forge-osd reload >/dev/null 2>&1; ' \
           --replace-fail 'pgrep -x .waybar-wrapped > /dev/null 2>&1 && hyde-shell waybar --update' ':'
         substituteInPlace Configs/.local/share/wallbash/theme/rofi.dcol \
           --replace-fail '$HOME/.config/rofi/theme.rasi' '$HOME/.config/rofi/theme.rasi|forge-contrast "$HOME/.config/rofi/theme.rasi"'

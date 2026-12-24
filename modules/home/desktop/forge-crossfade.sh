@@ -38,7 +38,7 @@ settle() {
   # dock and the on-screen indicators restarting. Wait for them (at most
   # 1.5 s), then a moment for the bar to draw its new style.
   for _ in $(seq 75); do
-    pgrep -f 'forge-contrast --eww' >/dev/null || pgrep -f 'forge-(dock|osd) restart' >/dev/null || break
+    pgrep -f 'forge-contrast --eww' >/dev/null || pgrep -f 'forge-(dock|osd) (restart|reload)' >/dev/null || break
     sleep 0.02
   done
   sleep 0.15
