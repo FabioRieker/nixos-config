@@ -212,9 +212,10 @@ stdenvNoCC.mkDerivation {
     }
     HYPRLOCK
 
-        # The lock screen's layout: readable date and splash, no pointer, quiet
-        # media buttons (see hyprlock-layout.pl).
-        perl -0pi ${./hyprlock-layout.pl} Configs/.config/hypr/hyprlock/HyDE.conf
+        # The lock screen's layout (the default one HyDE's theme points at):
+        # big clock and date, a glass media card while something plays
+        # (forge-lockmedia), a glass password field, no pointer.
+        cp ${./hyprlock-forge.conf} Configs/.config/hypr/hyprlock/HyDE.conf
 
         # udiskie still mounts drives and notifies, but draws no coloured tray icon.
         substituteInPlace Configs/.local/share/hypr/lua/variables.lua \

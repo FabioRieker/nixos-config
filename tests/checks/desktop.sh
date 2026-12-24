@@ -126,6 +126,7 @@ check "raise-keys" grep -rRq "open or focus" "$H/.config/hypr/"
 check "dropterm-rule" grep -rRq 'forge-dropterm' "$H/.config/hypr/"
 check "awww-transitions" grep -q 'xtrans=wipe xangle=0' "$H/.local/lib/hyde/wallpaper.awww.sh"
 check "hyprlock-anim" grep -q 'animation = fadeIn, 1, 4, forgeOut' "$H/.local/share/hypr/hyprlock.conf"
+check "hyprlock-forge-layout" bash -c "grep -q forge-lockmedia '$H/.config/hypr/hyprlock/HyDE.conf' && grep -q 'hide_cursor = true' '$H/.config/hypr/hyprlock/HyDE.conf'"
 check "services-paused-field" grep -q 'paused_when_pc' "$H/.config/forge/services.example.toml"
 check "clock-one-format" bash -c "PATH=/run/current-system/sw/bin:/etc/profiles/per-user/$U/bin:$PATH; jq -e '.clock[\"format-alt\"] == .clock.format' <(grep -vE '^[[:space:]]*//' '$H/.config/waybar/config.jsonc') >/dev/null"
 check "osd-running" asuser systemctl --user -q is-active forge-osd.service

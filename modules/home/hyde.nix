@@ -603,6 +603,14 @@ let
       coreutils
     ])
     (forgeTool "forge-settings" [ procps ])
+    (forgeTool "forge-lockmedia" [
+      playerctl
+      imagemagick
+      curl
+      fontconfig
+      coreutils
+      gnused
+    ])
     (forgeTool "forge-wallsettings" [
       gawk
       gnused
