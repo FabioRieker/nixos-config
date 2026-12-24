@@ -5,6 +5,7 @@
     ./menus.nix
     ./shell.nix
     ./apps.nix
+    ./dev.nix
     ./browser.nix
     ./neovim.nix
     ./webapps.nix

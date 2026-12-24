@@ -34,7 +34,7 @@ check "sunshine-fw-not-global" sh -c "$(declare -f sunshine_rules); ! sunshine_r
 
 # Containers
 check "podman" command -v podman
-check "docker-compat" command -v docker
+check "docker-cli" command -v docker # the real engine, rootless: checks/dev.sh
 check "distrobox" command -v distrobox
 check "podman-compose" command -v podman-compose
 
