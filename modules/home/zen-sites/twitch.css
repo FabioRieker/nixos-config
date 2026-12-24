@@ -1,0 +1,16 @@
+/* Twitch (dark theme) */
+@-moz-document domain("twitch.tv") {
+  .tw-root--theme-dark, html.tw-root--theme-dark {
+    --color-background-base: var(--forge-page) !important;
+    --color-background-body: var(--forge-page) !important;
+    --color-background-alt: var(--forge-raised) !important;
+    --color-background-alt-2: var(--forge-hover) !important;
+    --color-background-float: var(--forge-raised) !important;
+    --color-text-base: var(--forge-fg) !important;
+    --color-text-alt: var(--forge-muted) !important;
+    --color-text-alt-2: var(--forge-muted) !important;
+    --color-border-base: var(--forge-line) !important;
+  }
+  html.tw-root--theme-dark { background-color: var(--forge-page) !important; }
+  html.tw-root--theme-dark body { background-color: transparent !important; }
+}

@@ -1,0 +1,23 @@
+/* Wikipedia (its dark mode, set by hand or following the system) */
+@-moz-document domain("wikipedia.org") {
+  html.skin-theme-clientpref-night, html.skin-theme-clientpref-os {
+    --background-color-base: var(--forge-page) !important;
+    --background-color-neutral: var(--forge-raised) !important;
+    --background-color-neutral-subtle: var(--forge-raised) !important;
+    --background-color-interactive-subtle: var(--forge-raised) !important;
+    --color-base: var(--forge-fg) !important;
+    --color-emphasized: var(--forge-fg) !important;
+    --color-subtle: var(--forge-muted) !important;
+    --color-progressive: var(--forge-accent) !important;
+    --color-progressive--hover: var(--forge-fg) !important;
+    --border-color-base: var(--forge-line) !important;
+    --border-color-subtle: var(--forge-line) !important;
+  }
+  html.skin-theme-clientpref-night body, html.skin-theme-clientpref-os body,
+  html.skin-theme-clientpref-night .mw-page-container, html.skin-theme-clientpref-os .mw-page-container {
+    background-color: transparent !important;
+  }
+  html.skin-theme-clientpref-night, html.skin-theme-clientpref-os {
+    background-color: var(--forge-page) !important;
+  }
+}

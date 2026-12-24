@@ -1,0 +1,4 @@
+/* X (Twitter): the page behind the timeline */
+@-moz-document domain("x.com"), domain("twitter.com") {
+  html, body { background-color: var(--forge-page) !important; }
+}

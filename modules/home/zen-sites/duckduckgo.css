@@ -1,0 +1,7 @@
+/* DuckDuckGo (dark) */
+@-moz-document domain("duckduckgo.com") {
+  html, body, #header_wrapper, .header-wrap, #web_content_wrapper {
+    background-color: var(--forge-page) !important;
+  }
+  body { color: var(--forge-fg) !important; }
+}

@@ -1,0 +1,14 @@
+/* Spotify in the browser */
+@-moz-document domain("open.spotify.com") {
+  .encore-dark-theme, .encore-dark-theme .encore-base-set {
+    --background-base: var(--forge-page) !important;
+    --background-highlight: var(--forge-hover) !important;
+    --background-press: var(--forge-bg) !important;
+    --background-elevated-base: var(--forge-raised) !important;
+    --background-elevated-highlight: var(--forge-hover) !important;
+    --background-tinted-base: var(--forge-line) !important;
+    --text-base: var(--forge-fg) !important;
+    --text-subdued: var(--forge-muted) !important;
+  }
+  body { background-color: var(--forge-bg) !important; }
+}

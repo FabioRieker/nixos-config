@@ -1,0 +1,13 @@
+/* Netflix: the browsing pages only, never the player */
+@-moz-document domain("netflix.com") {
+  html:not(:has(.watch-video)) { background-color: var(--forge-page) !important; }
+  body:not(:has(.watch-video)), .mainView, .netflix-sans-font-loaded .bd, #appMountPoint > div:not(.watch-video) {
+    background-color: transparent !important;
+  }
+  .pinning-header-container, .pinning-header .main-header.menu-navigation {
+    background-color: color-mix(in srgb, var(--forge-bg) 92%, transparent) !important;
+  }
+  .previewModal--container, .previewModal--info {
+    background-color: var(--forge-raised) !important;
+  }
+}

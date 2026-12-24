@@ -1,0 +1,12 @@
+/* LinkedIn (dark mode) */
+@-moz-document domain("linkedin.com") {
+  html.theme--dark, .theme--dark {
+    --color-background-canvas: var(--forge-page) !important;
+    --color-background-container: var(--forge-raised) !important;
+    --color-background-container-tint: var(--forge-hover) !important;
+    --color-text: var(--forge-fg) !important;
+    --color-text-low-emphasis: var(--forge-muted) !important;
+    --color-border-faint: var(--forge-line) !important;
+    --color-action: var(--forge-accent) !important;
+  }
+}

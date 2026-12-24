@@ -1,0 +1,24 @@
+/* Discord in the browser (dark theme) */
+@-moz-document domain("discord.com") {
+  .theme-dark, .theme-darker, .theme-midnight {
+    --background-primary: var(--forge-page) !important;
+    --background-secondary: var(--forge-raised) !important;
+    --background-secondary-alt: var(--forge-hover) !important;
+    --background-tertiary: var(--forge-bg) !important;
+    --background-floating: var(--forge-raised) !important;
+    --background-base-lowest: var(--forge-bg) !important;
+    --background-base-lower: var(--forge-raised) !important;
+    --background-base-low: var(--forge-raised) !important;
+    --background-surface-high: var(--forge-hover) !important;
+    --chat-background: var(--forge-page) !important;
+    --channeltextarea-background: var(--forge-raised) !important;
+    --text-normal: var(--forge-fg) !important;
+    --text-default: var(--forge-fg) !important;
+    --text-muted: var(--forge-muted) !important;
+    --header-primary: var(--forge-fg) !important;
+    --header-secondary: var(--forge-muted) !important;
+    --interactive-normal: var(--forge-muted) !important;
+    --interactive-hover: var(--forge-fg) !important;
+    --interactive-active: var(--forge-fg) !important;
+  }
+}

@@ -8,7 +8,10 @@
 # (~/.cache/hyde/wallbash/zen-theme.json). A small startup script (extraPrefs,
 # run by the browser with its own rights) reads that file every few seconds
 # and hands it to Zen's theme engine, the same way Zen's colour picker does:
-# every space takes the new colours at once, without a restart.
+# every space takes the new colours at once, without a restart. The same
+# script restyles some sites in those colours (one file per site in
+# zen-sites/, each switched on or off in ~/.config/forge/web-theme.toml;
+# more can be added as ~/.config/forge/web-theme.d/NAME.css).
 {
   config,
   inputs,
@@ -19,6 +22,9 @@
 
 let
   themeFile = "${config.xdg.cacheHome}/hyde/wallbash/zen-theme.json";
+  # sites restyled in the desktop's colours, one file each (zen-sites/)
+  webThemeToml = "${config.xdg.configHome}/forge/web-theme.toml";
+  siteNames = map (lib.removeSuffix ".css") (builtins.attrNames (builtins.readDir ./zen-sites));
   autoconfigPrefs = pkgs.writeText "zen-autoconfig.js" ''
     pref("general.config.filename", "forge.cfg");
     pref("general.config.obscure_value", 0);
@@ -33,6 +39,57 @@ let
     try {
       (function () {
         var file = "${themeFile}";
+        var toml = "${webThemeToml}";
+        var dir = "${./zen-sites}";
+        var local = "${config.xdg.configHome}/forge/web-theme.d";
+        var names = ${builtins.toJSON siteNames};
+        var sss = Components.classes["@mozilla.org/content/style-sheet-service;1"]
+          .getService(Components.interfaces.nsIStyleSheetService);
+        var USER = sss.USER_SHEET;
+        var varsSheet = null;
+        var varsText = "";
+        var on = {};
+        // the palette as variables, then each site that is switched on in
+        // web-theme.toml (a site missing there counts as on)
+        var sites = async function (win, page) {
+          var io = win.Services.io;
+          var text = ":root{" + Object.keys(page).map(function (k) {
+            return "--forge-" + k + ":" + page[k] + ";";
+          }).join("") +
+            "--forge-page:color-mix(in srgb,var(--forge-bg) 84%,transparent);" +
+            "--forge-raised:color-mix(in srgb,var(--forge-fg) 8%,var(--forge-bg));" +
+            "--forge-hover:color-mix(in srgb,var(--forge-fg) 14%,var(--forge-bg));" +
+            "--forge-line:color-mix(in srgb,var(--forge-fg) 14%,transparent);}";
+          if (text !== varsText) {
+            var next = io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(text));
+            sss.loadAndRegisterSheet(next, USER);
+            if (varsSheet && sss.sheetRegistered(varsSheet, USER)) sss.unregisterSheet(varsSheet, USER);
+            varsSheet = next;
+            varsText = text;
+          }
+          var off = {};
+          try {
+            (await win.IOUtils.readUTF8(toml)).split("\n").forEach(function (line) {
+              var m = line.match(/^\s*([\w-]+)\s*=\s*false\b/);
+              if (m) off[m[1]] = true;
+            });
+          } catch (e) {}
+          // own sheets for more sites: ~/.config/forge/web-theme.d/NAME.css
+          var files = names.map(function (n) { return [n, dir + "/" + n + ".css"]; });
+          try {
+            (await win.IOUtils.getChildren(local)).forEach(function (f) {
+              if (f.endsWith(".css")) files.push([f.split("/").pop().slice(0, -4), f]);
+            });
+          } catch (e) {}
+          files.forEach(function (nf) {
+            var n = nf[0];
+            var uri = io.newURI("file://" + nf[1]);
+            var want = !off[n];
+            if (want && !on[n]) sss.loadAndRegisterSheet(uri, USER);
+            if (!want && on[n] && sss.sheetRegistered(uri, USER)) sss.unregisterSheet(uri, USER);
+            on[n] = want;
+          });
+        };
         // a failure is noted in the forge.theme.error pref (about:config)
         var note = function (win, e) {
           try { win.Services.prefs.setStringPref("forge.theme.error", String(e)); } catch (e2) {}
@@ -44,8 +101,11 @@ let
             if (!picker || !spaces || !picker.promiseInitialized) return;
             await picker.promiseInitialized;
             var info = await win.IOUtils.stat(file);
-            if (info.lastModified === win.forgeThemeStamp) return;
-            win.forgeThemeStamp = info.lastModified;
+            var conf = 0;
+            try { conf = (await win.IOUtils.stat(toml)).lastModified; } catch (e) {}
+            var stamp = info.lastModified + "/" + conf;
+            if (stamp === win.forgeThemeStamp) return;
+            win.forgeThemeStamp = stamp;
             var p = JSON.parse(await win.IOUtils.readUTF8(file));
             var dots = p.colors.map(function (c, i) {
               return {
@@ -54,6 +114,7 @@ let
               };
             });
             win.Services.prefs.setStringPref("zen.theme.accent-color", p.accent);
+            if (p.page) await sites(win, p.page);
             spaces.getWorkspaces().forEach(function (ws) {
               ws.theme = picker.constructor.getTheme(dots, p.opacity, p.texture);
               spaces.saveWorkspace(ws);
@@ -81,6 +142,25 @@ in
 {
   # Pywalfox themed the browser before Zen's own theme engine was used: its
   # add-on goes (the browser drops a missing add-on at its next start)
+  # Which sites are restyled: written once with every site on, then the
+  # owner's to edit (a change applies within seconds, no restart)
+  home.activation.forgeWebTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    f="${webThemeToml}"
+    if [ ! -e "$f" ]; then
+      run mkdir -p "$(dirname "$f")"
+      {
+        echo "# Sites shown in the desktop's colours in Zen. Set one to false to"
+        echo "# leave it as the site draws it (applies within a few seconds)."
+        for n in ${lib.concatStringsSep " " siteNames}; do echo "$n = true"; done
+      } >"$f"
+    else
+      # sites added later are listed too, switched on
+      for n in ${lib.concatStringsSep " " siteNames}; do
+        grep -q "^$n[[:space:]]*=" "$f" || echo "$n = true" >>"$f"
+      done
+    fi
+  '';
+
   home.activation.forgeDropPywalfox = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run rm -f "${config.xdg.configHome}"/zen/*/extensions/pywalfox*.xpi
   '';
@@ -160,6 +240,8 @@ in
         # bar's popovers (Hyprland blurs what is behind)
         "zen.widget.linux.transparency" = true;
         "zen.theme.acrylic-sidebar" = true;
+        # restyled pages (zen-sites/) let the glass show through
+        "browser.tabs.allow_transparent_browser" = true;
         # dark, whatever the wallpaper's colours
         "zen.view.window.scheme" = 0;
         "layout.css.prefers-color-scheme.content-override" = 0;

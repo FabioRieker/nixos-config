@@ -1,0 +1,8 @@
+/* Google search */
+@-moz-document regexp("https://www\\.google\\.[a-z.]+/(search|webhp)?.*") {
+  html, body, .sfbg, #searchform, #appbar, .appbar, #top_nav, #rcnt, .s6JM6d {
+    background-color: transparent !important;
+  }
+  html { background-color: var(--forge-page) !important; }
+  .RNNXgb, .Ww4FFb, .MjjYud .g { background-color: var(--forge-raised) !important; }
+}

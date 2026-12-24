@@ -1,0 +1,5 @@
+/* Amazon: the header bars only */
+@-moz-document domain("amazon.es"), domain("amazon.com") {
+  #navbar #nav-belt, #nav-belt { background-color: var(--forge-bg) !important; }
+  #nav-main, #nav-subnav { background-color: var(--forge-raised) !important; }
+}

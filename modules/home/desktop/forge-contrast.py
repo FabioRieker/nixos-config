@@ -204,6 +204,8 @@ def zen_theme(cols):
         {
             "colors": [list(lift), list(p["bg"]), list(tint)],
             "accent": hexc(p["accent"]),
+            # the same palette for the web pages that are restyled
+            "page": {k: hexc(v) for k, v in p.items()},
             "opacity": 0.6,
             "texture": 0.15,
         }

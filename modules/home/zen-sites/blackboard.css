@@ -1,0 +1,15 @@
+/* Blackboard (university courses): the side navigation only, the course
+   pages are light and stay as they are */
+@-moz-document domain("blackboard.com") {
+  .base-navigation, #side-menu, nav.base-navigation-menu, .base-navigation .bb-navigation-menu {
+    background-color: var(--forge-bg) !important;
+    color: var(--forge-fg) !important;
+  }
+  .base-navigation a, .base-navigation .link-text, .base-navigation bb-svg-icon {
+    color: var(--forge-fg) !important;
+  }
+  .base-navigation li.active, .base-navigation a:hover {
+    background-color: var(--forge-hover) !important;
+    box-shadow: inset 3px 0 0 var(--forge-accent) !important;
+  }
+}

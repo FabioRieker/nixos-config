@@ -1,0 +1,12 @@
+/* Stack Overflow (dark theme) */
+@-moz-document domain("stackoverflow.com"), domain("stackexchange.com"), domain("superuser.com"), domain("askubuntu.com") {
+  body.theme-dark, .theme-dark__forced, body.theme-system {
+    --theme-background-color: var(--forge-page) !important;
+    --theme-content-background-color: transparent !important;
+    --theme-body-font-color: var(--forge-fg) !important;
+    --theme-link-color: var(--forge-accent) !important;
+    --theme-topbar-background-color: var(--forge-raised) !important;
+    --theme-topbar-item-color: var(--forge-fg) !important;
+  }
+  html:has(body.theme-dark), html:has(body.theme-system) { background-color: var(--forge-page) !important; }
+}

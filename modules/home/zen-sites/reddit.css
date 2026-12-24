@@ -1,0 +1,18 @@
+/* Reddit */
+@-moz-document domain("reddit.com") {
+  html, html.theme-dark, :root.theme-dark {
+    --color-neutral-background: var(--forge-page) !important;
+    --color-neutral-background-weak: var(--forge-raised) !important;
+    --color-neutral-background-strong: var(--forge-raised) !important;
+    --color-neutral-background-hover: var(--forge-hover) !important;
+    --color-neutral-background-container: var(--forge-raised) !important;
+    --color-neutral-content: var(--forge-fg) !important;
+    --color-neutral-content-strong: var(--forge-fg) !important;
+    --color-neutral-content-weak: var(--forge-muted) !important;
+    --color-neutral-border-weak: var(--forge-line) !important;
+    --color-neutral-border: var(--forge-line) !important;
+    --shreddit-content-background: var(--forge-page) !important;
+  }
+  body, shreddit-app { background-color: transparent !important; }
+  html { background-color: var(--forge-page) !important; }
+}

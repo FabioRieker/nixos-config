@@ -1,0 +1,24 @@
+/* GitHub (dark colour modes) */
+@-moz-document domain("github.com") {
+  [data-color-mode="dark"], [data-color-mode="auto"] {
+    --bgColor-default: var(--forge-page) !important;
+    --bgColor-muted: var(--forge-raised) !important;
+    --bgColor-inset: var(--forge-raised) !important;
+    --bgColor-emphasis: var(--forge-hover) !important;
+    --overlay-bgColor: var(--forge-raised) !important;
+    --borderColor-default: var(--forge-line) !important;
+    --borderColor-muted: var(--forge-line) !important;
+    --fgColor-default: var(--forge-fg) !important;
+    --fgColor-muted: var(--forge-muted) !important;
+    --fgColor-accent: var(--forge-accent) !important;
+    --header-bgColor: var(--forge-raised) !important;
+    --color-canvas-default: var(--forge-page) !important;
+    --color-canvas-subtle: var(--forge-raised) !important;
+    --color-fg-default: var(--forge-fg) !important;
+    --color-fg-muted: var(--forge-muted) !important;
+    --color-accent-fg: var(--forge-accent) !important;
+    --color-border-default: var(--forge-line) !important;
+  }
+  body { background-color: transparent !important; }
+  html { background-color: var(--forge-page) !important; }
+}
