@@ -23,5 +23,6 @@
     ./focus.nix
     ./autoupdate.nix
     ./compat.nix
+    ./home-backup.nix
   ];
 }
