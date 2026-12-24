@@ -246,7 +246,7 @@
     (box :class "hrow" :space-evenly false :spacing 8
       (label :class "icon" :text "󰔏")
       (label :xalign 0 :hexpand true :text "Temperatures")
-      (label :class "dim" :text "${(health.cputemp ?: '') == '' ? 'CPU —' : 'CPU ' + health.cputemp + ' °C'} · GPU ${health.gputemp ?: 0} °C"))
+      (label :class "dim" :text "${(health.cputemp ?: '') == '' ? '' : 'CPU ' + health.cputemp + ' °C · '}GPU ${health.gputemp ?: 0} °C"))
     (box :class "hrow" :space-evenly false :spacing 8
       (label :class "icon ${arraylength(health.failed ?: []) > 0 ? 'warn' : ''}" :text "󰒓")
       (label :xalign 0 :hexpand true :text "Services")

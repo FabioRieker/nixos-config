@@ -67,6 +67,12 @@ health() {
     n=$(cat "$f/name" 2>/dev/null)
     case "$n" in k10temp | zenpower | coretemp | cpu_thermal) cpu_t=$(($(cat "$f/temp1_input" 2>/dev/null || echo 0) / 1000)); break ;; esac
   done
+  # inside a VM the sensor stays on the host, which can hand its reading
+  # over in /run/forge-host/cputemp (degrees, refreshed within two minutes)
+  host=/run/forge-host/cputemp
+  if [ -z "$cpu_t" ] && [ -n "$(find "$host" -newermt '-2 min' 2>/dev/null)" ]; then
+    cpu_t=$(tr -dc 0-9 <"$host" | head -c 3)
+  fi
   failed=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | paste -sd, -)
   ufailed=$(systemctl --user --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | paste -sd, -)
   upd=$(cat /var/lib/forge-autoupdate/status.json 2>/dev/null || echo '{}')

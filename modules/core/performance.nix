@@ -22,6 +22,9 @@
     "zswap.enabled=0"
   ];
   systemd.tmpfiles.rules = [
+    # the host's CPU temperature, handed over from outside the VM (the
+    # system popover reads cputemp here when there is no sensor of its own)
+    "d /run/forge-host 0755 root root -"
     "w /sys/kernel/mm/transparent_hugepage/defrag - - - - defer+madvise"
     # Under memory pressure, keep pages used in the last second (the game's
     # working set) instead of evicting them: avoids stutter from thrashing.
