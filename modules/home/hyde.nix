@@ -761,6 +761,12 @@ in
   # (forge.jsonc, tray icons).
   xdg.dataFile."icons/hicolor/scalable/status/obs-tray-symbolic.svg".source =
     ./desktop/icons/obs-tray-symbolic.svg;
+  # An app once wrote an icon cache into the user's hicolor folder; GTK trusts
+  # it and so never sees the icons added here (the tray kept Vesktop's own
+  # coloured picture). Without the cache GTK reads the folder itself.
+  home.activation.forgeIconCache = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    rm -f "$HOME/.local/share/icons/hicolor/icon-theme.cache"
+  '';
   # Vesktop draws a coloured pixmap with no icon name; this one-colour chat
   # bubble replaces it (forge.jsonc tray icons, by the item id)
   xdg.dataFile."icons/hicolor/scalable/status/vesktop-tray-symbolic.svg".source =
