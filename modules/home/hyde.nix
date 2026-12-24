@@ -1084,6 +1084,12 @@ in
             -e 's|^([[:space:]]*on-timeout[[:space:]]*=[[:space:]]*)brightnessctl -s && brightnessctl s 1%.*$|\1true # no backlight to dim|' \
             -e 's|^([[:space:]]*on-resume[[:space:]]*=[[:space:]]*)brightnessctl -r.*$|\1true|' \
             "$idle_conf"
+          # lock after 10 minutes and switch the screen off after 15 (HyDE:
+          # 2 and 5, which locked during a short pause at the desk)
+          ${pkgs.perl}/bin/perl -0pi \
+            -e 's/timeout = 120(\s*\n\s*on-timeout = loginctl lock-session)/timeout = 600$1/;' \
+            -e 's/timeout = 300(\s*\n\s*on-timeout = hyprctl dispatch .*?dpms)/timeout = 900$1/;' \
+            "$idle_conf"
         fi
 
         # 3c. HyDE's own settings file starts as an empty template. Fill it

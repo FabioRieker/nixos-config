@@ -202,6 +202,10 @@ stdenvNoCC.mkDerivation {
     }
     HYPRLOCK
 
+        # The lock screen's layout: readable date and splash, no pointer, quiet
+        # media buttons (see hyprlock-layout.pl).
+        perl -0pi ${./hyprlock-layout.pl} Configs/.config/hypr/hyprlock/HyDE.conf
+
         # udiskie still mounts drives and notifies, but draws no coloured tray icon.
         substituteInPlace Configs/.local/share/hypr/lua/variables.lua \
           --replace-fail 'udiskie --no-automount --smart-tray' 'udiskie --no-automount --no-tray'
