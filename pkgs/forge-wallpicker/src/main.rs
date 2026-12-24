@@ -895,7 +895,7 @@ fn choices(key: &str) -> Vec<(String, String)> {
             ("wipe", "Wipe"),
             ("random", "Random"),
         ]),
-        "duration" => v(&[("0.5", "0.5 s"), ("0.9", "0.9 s"), ("1.2", "1.2 s"), ("1.5", "1.5 s")]),
+        "duration" => v(&[("0.4", "0.4 s"), ("0.6", "0.6 s"), ("0.9", "0.9 s"), ("1.2", "1.2 s")]),
         "colours" => v(&[
             ("1", "From the wallpaper"),
             ("2", "From the wallpaper, dark"),

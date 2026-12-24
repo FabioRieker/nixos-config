@@ -31,3 +31,16 @@ die "color-fast: preprocess call not found\n" unless $n == 1;
 # let them finish in the background.
 $n = s{\nload_dconf_kdeglobals\n}{\nload_dconf_kdeglobals &\n};
 die "color-fast: load_dconf_kdeglobals call not found\n" unless $n == 1;
+# Hyprland's border colours used to change only when the script exited, a
+# beat after the bar and the popovers. Render its colour file first and apply
+# it at once (file watching stays off until the exit trap turns it back on).
+$n = s{\nrender_failures=0\n}{
+render_failures=0
+forge_lua_tpl=\$(find -H "\${wallbashDirs[\@]}" -path "*/always/lua.dcol" 2>/dev/null | head -1)
+if [ -n "\$forge_lua_tpl" ] && [ -n "\${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && fn_wallbash "\$forge_lua_tpl" "\${wallbashDirs[\@]}"; then
+    hyprctl eval "forge_recolor_early = true; dofile(\\"\$HOME/.config/hypr/forge/recolor.lua\\")" >/dev/null 2>&1
+fi
+};
+die "color-fast: render_failures init not found\n" unless $n == 1;
+$n = s{(-path "\*/always\*" -name "\*\.dcol" 2>/dev/null \| awk '[^'\n]*') \| forge_render}{$1 | grep -v '/always/lua\\.dcol\$' | forge_render};
+die "color-fast: always render not found\n" unless $n == 1;

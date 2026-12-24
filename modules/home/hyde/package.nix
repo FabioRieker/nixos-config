@@ -87,8 +87,8 @@ stdenvNoCC.mkDerivation {
         substituteInPlace Configs/.local/lib/hyde/wallpaper/core.sh \
           --replace-fail '        local cache_output' \
                          '        local cache_output
-            # the picture starts its transition before the cache check (which
-            # takes ~0.2 s even when everything is cached)
+            # the picture starts its transition at once, before the cache
+            # check (which takes ~0.2 s even when everything is cached)
             # a still picture set any other way than as a video poster
             # (next/previous keys, slideshow) ends an animated wallpaper
             if [ -z "''${FORGE_WALL_POSTER:-}" ]; then
@@ -100,8 +100,11 @@ stdenvNoCC.mkDerivation {
                 early_backend_pid=$!
                 wenv="''${XDG_CONFIG_HOME:-$HOME/.config}/forge/wallpaper.env"
                 [ -f "$wenv" ] && . "$wenv"
-                for _ in $(seq 40); do [ -s "$early_backend_status" ] && break; sleep 0.025; done
             fi' \
+          --replace-fail '        if ! cache_output=$("$LIB_DIR/hyde/wallpaper/cache.sh" commence' \
+                         '        # the cache check runs alongside the picture upload (it used to
+            # wait for it, which put ~0.3 s between picture and colours)
+            if ! cache_output=$(nice -n 10 "$LIB_DIR/hyde/wallpaper/cache.sh" commence' \
           --replace-fail '        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then' \
                          '        # the colours are rendered while the picture fades in, at low
             # priority so the transition keeps its frames, and every surface

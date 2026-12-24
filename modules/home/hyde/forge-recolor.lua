@@ -43,6 +43,11 @@ hl.config({
 			border_locked_inactive = g({ c._txt1_rgba, c._txt2_rgba }),
 		},
 	},
-	-- color.set.sh turned file watching off while it wrote; turn it back on
-	misc = { disable_autoreload = false },
 })
+-- color.set.sh turned file watching off while it writes; the early call (made
+-- before the other templates are written) leaves it off, the exit call turns
+-- it back on
+if not forge_recolor_early then
+	hl.config({ misc = { disable_autoreload = false } })
+end
+forge_recolor_early = nil

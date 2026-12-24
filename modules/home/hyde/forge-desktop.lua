@@ -87,7 +87,7 @@ hl.env("ROFI_KEYBIND_HINT_FONT", "JetBrainsMono Nerd Font")
 -- Wallpaper changes: a cross-fade at a steady 60 fps (awww draws on the
 -- CPU; 144 at 3440x1440 dropped frames and looked choppy).
 hl.env("wallFramerate", "60")
-hl.env("wallTransDuration", "0.9")
+hl.env("wallTransDuration", "0.6")
 hl.env("WALLPAPER_AWWW_TRANSITION_DEFAULT", "fade")
 
 -- SUPER+H: an easier key for the keybinding list (SUPER+/ still works).
