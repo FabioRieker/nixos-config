@@ -20,7 +20,7 @@
 let
   themeFile = "${config.xdg.cacheHome}/hyde/wallbash/zen-theme.json";
   autoconfigPrefs = pkgs.writeText "zen-autoconfig.js" ''
-    pref("general.config.filename", "mozilla.cfg");
+    pref("general.config.filename", "forge.cfg");
     pref("general.config.obscure_value", 0);
     pref("general.config.sandbox_enabled", false);
   '';
@@ -93,7 +93,9 @@ in
     # file). Wrapped in try blocks: a change inside Zen only stops the
     # tinting, never the browser.
     # Gecko reads its startup script and prefs next to the real binary (the
-    # unwrapped package), not next to the wrapper, so they go there.
+    # unwrapped package), not next to the wrapper, so they go there, under
+    # names of their own (the wrapper links its own autoconfig.js and
+    # mozilla.cfg over the same folder).
     unwrappedPackage =
       (inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.beta-unwrapped.override {
         inherit (config.programs.zen-browser) policies;
@@ -102,8 +104,8 @@ in
           postInstall = (old.postInstall or "") + ''
             for d in "$out"/lib/zen-bin-*; do
               chmod u+w "$d" "$d/defaults" "$d/defaults/pref"
-              install -Dm644 ${autoconfigPrefs} "$d/defaults/pref/autoconfig.js"
-              install -Dm644 ${themeScript} "$d/mozilla.cfg"
+              install -Dm644 ${autoconfigPrefs} "$d/defaults/pref/forge-autoconfig.js"
+              install -Dm644 ${themeScript} "$d/forge.cfg"
             done
           '';
         });
