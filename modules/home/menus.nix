@@ -7,6 +7,10 @@
 #
 # A few app entries are renamed or re-iconed so the launchpad's grid reads
 # cleanly: short names that fit under the icon, round icons like the rest.
+#
+# kitty runs as one process for every window (`kitty -1`): each extra
+# window cost a whole new kitty (~80 MB) plus its two helper processes.
+# SUPER+T, the dock and the launcher all start it through this entry.
 { pkgs, ... }:
 
 let
@@ -34,6 +38,25 @@ in
   xdg.configFile."rofi/themes/forge-list.rasi".source = ./hyde/forge-list.rasi;
 
   # Names that fit under a launchpad icon.
+  xdg.dataFile."applications/kitty.desktop".text = ''
+    [Desktop Entry]
+    Version=1.0
+    Type=Application
+    Name=kitty
+    GenericName=Terminal emulator
+    Comment=Fast, feature-rich, GPU based terminal
+    TryExec=kitty
+    StartupNotify=true
+    Exec=kitty -1
+    Icon=kitty
+    Categories=System;TerminalEmulator;
+    X-TerminalArgExec=--
+    X-TerminalArgTitle=--title
+    X-TerminalArgAppId=--class
+    X-TerminalArgDir=--working-directory
+    X-TerminalArgHold=--hold
+  '';
+
   xdg.dataFile."applications/org.neovim.nvim.desktop".text = ''
     [Desktop Entry]
     Type=Application

@@ -9,7 +9,8 @@ if [ "${1:-}" != --force ] && [ "$fs" != 0 ] && [ "$fs" != false ]; then
 fi
 if ! hyprctl -j clients | jq -e '.[] | select(.class == "forge-dropterm")' >/dev/null; then
   # the window rule in forge-desktop.lua puts it in special:dropterm
-  setsid -f kitty --class forge-dropterm >/dev/null 2>&1
+  # -1: a window of the kitty that is already running (one process for all)
+  setsid -f kitty -1 --class forge-dropterm >/dev/null 2>&1
   for _ in $(seq 40); do
     addr=$(hyprctl -j clients | jq -r '.[] | select(.class == "forge-dropterm") | .address')
     [ -n "$addr" ] && break

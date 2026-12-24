@@ -17,13 +17,26 @@
     "transparent_hugepage=madvise"
     # Watchdogs fire periodic interrupts on every core and are useless in a guest.
     "nowatchdog"
+    # zram is the swap; zswap in front of it compressed the same pages twice
+    # and kept its own pool (~130 MB) on top
+    "zswap.enabled=0"
   ];
   systemd.tmpfiles.rules = [
     "w /sys/kernel/mm/transparent_hugepage/defrag - - - - defer+madvise"
     # Under memory pressure, keep pages used in the last second (the game's
     # working set) instead of evicting them: avoids stutter from thrashing.
     "w /sys/kernel/mm/lru_gen/min_ttl_ms - - - - 1000"
+    # /tmp is in RAM: files left there unused for three days are removed
+    # (test leftovers had grown to 900 MB)
+    "q /tmp 1777 root root 3d"
   ];
+
+  # The journal: at most 200 MB on disk and 50 MB in RAM (it had 435 MB and
+  # kept much of it mapped).
+  services.journald.settings.Journal = {
+    SystemMaxUse = "200M";
+    RuntimeMaxUse = "50M";
+  };
 
   boot.kernelModules = [
     "tcp_bbr"
@@ -39,7 +52,9 @@
     # dropping page cache, and do not read ahead (no seek cost in RAM).
     "vm.swappiness" = 100;
     "vm.page-cluster" = 0;
-    "vm.vfs_cache_pressure" = 50;
+    # the kernel's default: file and directory caches are given back as
+    # readily as other cache (50 kept ~800 MB of btrfs inodes around)
+    "vm.vfs_cache_pressure" = 100;
 
     # Write back dirty pages in smaller, earlier batches to avoid stalls.
     "vm.dirty_bytes" = 268435456; # 256 MiB
