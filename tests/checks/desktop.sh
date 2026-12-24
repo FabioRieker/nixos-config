@@ -172,6 +172,7 @@ check "wallpaper-one-player" asuser bash -c '[ "$(pgrep -u "$(id -u)" -f "/bin/m
 check "colour-step-borders-early" grep -q 'forge_recolor_early = true' "$H/.local/lib/hyde/color.set.sh"
 check "colour-step-no-restarts" bash -c "grep -q 'forge-dock reload' '$H/.local/share/wallbash/theme/waybar.dcol' && ! grep -q 'forge-dock restart' '$H/.local/share/wallbash/theme/waybar.dcol'"
 check "bar-not-restarted-on-recolour" bash -c "! grep -q 'hyde-shell waybar --update' $H/.local/share/wallbash/theme/waybar.dcol"
+check "bar-theme-not-empty" bash -c "[ -s '$H/.config/waybar/theme.css' ] && grep -q '@define-color main-bg' '$H/.config/waybar/theme.css' && grep -q -- '--install' '$H/.local/share/wallbash/theme/waybar.dcol'"
 check "wallpaper-folders-listed" bash -c "for d in $H/Pictures/Wallpapers/*/; do case \$d in *-animated/|*/Favorites/) continue ;; esac; grep -qF \"\${d%/}\\\"\" $H/.config/hyde/config.toml || exit 1; done"
 check "tray-symbolic" grep -q 'gtk-icon-style: symbolic' "$H/.config/waybar/styles/forge.css"
 check "alerts-token-not-in-ps" bash -c "f=$H/.config/forge/ntfy.env; [ -r \$f ] || exit 0; s=\$(grep -E '^NTFY_(TOKEN|PASS|PASSWORD)=' \$f | head -1 | cut -d= -f2- | tr -d \"\\\"'\"); [ -z \"\$s\" ] || ! ps -eo args | grep -F -- \"\$s\" | grep -vq grep"

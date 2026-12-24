@@ -157,9 +157,10 @@ stdenvNoCC.mkDerivation {
         # Upstream then restarted the whole bar; the bar reloads its style by
         # itself when theme.css changes, so it now stays on screen. The palette
         # is rendered to a staging file and theme.css written once, already
-        # corrected: the bar used to change colour twice, ~0.4 s apart.
+        # corrected and in one rename (never truncated): the bar used to change
+        # colour twice, ~0.4 s apart.
         substituteInPlace Configs/.local/share/wallbash/theme/waybar.dcol \
-          --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.cache/hyde/wallbash/waybar-theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" "$HOME/.cache/hyde/wallbash/waybar-theme.css" \&\& cat "$HOME/.cache/hyde/wallbash/waybar-theme.css" >"$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; forge-dock reload >/dev/null 2>&1; forge-osd reload >/dev/null 2>&1; { pywalfox update >/dev/null 2>&1 & }; ' \
+          --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.cache/hyde/wallbash/waybar-theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" --install "$HOME/.config/waybar/theme.css" "$HOME/.cache/hyde/wallbash/waybar-theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; forge-dock reload >/dev/null 2>&1; forge-osd reload >/dev/null 2>&1; { pywalfox update >/dev/null 2>&1 & }; ' \
           --replace-fail 'pgrep -x .waybar-wrapped > /dev/null 2>&1 && hyde-shell waybar --update' ':'
         substituteInPlace Configs/.local/share/wallbash/theme/rofi.dcol \
           --replace-fail '$HOME/.config/rofi/theme.rasi' '$HOME/.config/rofi/theme.rasi|forge-contrast "$HOME/.config/rofi/theme.rasi"'

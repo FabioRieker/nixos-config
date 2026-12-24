@@ -16,7 +16,14 @@ for the bar's popovers (eww).
 With --gtk OUT, the same palette is written as GTK @define-color lines
 (the notification centre, swaync).
 
-Usage: forge-contrast [--eww OUT] [--gtk OUT] FILE...
+With --install DEST, the fixed FILE is also copied to DEST (the bar reads
+DEST, so it sees one finished palette instead of two steps).
+
+Every file is written whole: a temporary file next to it, then a rename,
+so a reader (or a run that is killed half way) never sees it empty. An empty
+or unreadable FILE changes nothing.
+
+Usage: forge-contrast [--eww OUT] [--gtk OUT] [--install DEST] FILE...
 """
 
 import colorsys
@@ -158,13 +165,30 @@ def gtk_css(cols):
     return "\n".join(out) + "\n"
 
 
+def put(path, text):
+    """Write path in one step, mode 644, never leaving it empty."""
+    d = os.path.dirname(path) or "."
+    os.makedirs(d, exist_ok=True)
+    tmp = os.path.join(d, f".{os.path.basename(path)}.{os.getpid()}.tmp")
+    try:
+        with open(tmp, "w") as f:
+            f.write(text)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
 def main(args):
-    eww = gtk = None
-    while len(args) >= 2 and args[0] in ("--eww", "--gtk"):
+    eww = gtk = install = None
+    while len(args) >= 2 and args[0] in ("--eww", "--gtk", "--install"):
         if args[0] == "--eww":
             eww = args[1]
-        else:
+        elif args[0] == "--gtk":
             gtk = args[1]
+        else:
+            install = args[1]
         args = args[2:]
     for p in args:
         try:
@@ -173,19 +197,19 @@ def main(args):
         except OSError as e:
             print(f"forge-contrast: {e}", file=sys.stderr)
             continue
+        if not text.strip():
+            print(f"forge-contrast: {p} is empty, left as it is", file=sys.stderr)
+            continue
         cols = fix(read(text))
         new = write(text, cols)
         if new != text:
-            with open(p, "w") as f:
-                f.write(new)
+            put(p, new)
+        if install:
+            put(install, new)
         if eww and "main-bg" in cols and "main-fg" in cols:
-            os.makedirs(os.path.dirname(eww), exist_ok=True)
-            with open(eww, "w") as f:
-                f.write(eww_scss(cols))
+            put(eww, eww_scss(cols))
         if gtk and "main-bg" in cols and "main-fg" in cols:
-            os.makedirs(os.path.dirname(gtk), exist_ok=True)
-            with open(gtk, "w") as f:
-                f.write(gtk_css(cols))
+            put(gtk, gtk_css(cols))
 
 
 if __name__ == "__main__":
