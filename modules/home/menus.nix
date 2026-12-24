@@ -9,7 +9,26 @@
 # cleanly: short names that fit under the icon, round icons like the rest.
 { pkgs, ... }:
 
+let
+  # An entry that stays installed but is not listed in the launcher.
+  hide = name: {
+    text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=${name}
+      NoDisplay=true
+    '';
+  };
+in
 {
+  # Helpers, not apps: rofi's own launcher and theme selector (the desktop
+  # has its menus), uwsm's unit helper, Blueman's adapter dialog (the
+  # Bluetooth manager opens it).
+  xdg.dataFile."applications/rofi.desktop" = hide "Rofi";
+  xdg.dataFile."applications/rofi-theme-selector.desktop" = hide "Rofi Theme Selector";
+  xdg.dataFile."applications/uuctl.desktop" = hide "uuctl";
+  xdg.dataFile."applications/blueman-adapters.desktop" = hide "Bluetooth Adapters";
+
   xdg.configFile."rofi/themes/forge-menu.rasi".source = ./hyde/forge-menu.rasi;
   xdg.configFile."rofi/themes/forge-keybinds.rasi".source = ./hyde/forge-keybinds.rasi;
   xdg.configFile."rofi/themes/forge-list.rasi".source = ./hyde/forge-list.rasi;
