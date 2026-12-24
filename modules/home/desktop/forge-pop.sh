@@ -184,7 +184,9 @@ case "${1:-}" in
   night)
     flip night
     if [ "$(hyprctl hyprsunset temperature | tr -dc 0-9)" -lt 5500 ]; then
-      hyprctl hyprsunset identity >/dev/null
+      # back to neutral by temperature: after `identity` hyprsunset still
+      # reports the old warm value, so the toggle read "on" for ever
+      hyprctl hyprsunset temperature 6500 >/dev/null
     else
       hyprctl hyprsunset temperature 4200 >/dev/null
     fi
