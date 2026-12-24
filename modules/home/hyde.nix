@@ -642,6 +642,7 @@ let
       gawk
       gnused
       ffmpeg
+      systemd
       util-linux
     ])
     (forgeTool "forge-wallpaths" [
@@ -1276,8 +1277,13 @@ in
               [ "$(readlink "$XDG_CACHE_HOME/hyde/wall.set" 2>/dev/null)" != "$prev_wall" ]; then
               back=$prev_wall
             fi
-            [ -n "$back" ] && HYPRLAND_INSTANCE_SIGNATURE=$sig WAYLAND_DISPLAY=''${WAYLAND_DISPLAY:-wayland-1} \
-              timeout 60 "$wallapply" "$back" >/dev/null 2>&1 || true
+            if [ -n "$prev_video" ] && [ "$back" = "$prev_video" ]; then
+              # the video plays from its own unit, not from this activation
+              systemctl --user restart forge-wallanim.service >/dev/null 2>&1 || true
+            elif [ -n "$back" ]; then
+              HYPRLAND_INSTANCE_SIGNATURE=$sig WAYLAND_DISPLAY=''${WAYLAND_DISPLAY:-wayland-1} \
+                timeout 60 "$wallapply" "$back" >/dev/null 2>&1 || true
+            fi
           fi
         fi
 

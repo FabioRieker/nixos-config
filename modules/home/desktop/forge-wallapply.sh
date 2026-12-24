@@ -45,7 +45,10 @@ start_video() { # video
   fi
   opts=(-l background -o "no-audio loop hwdec=auto-safe panscan=1.0 keepaspect=yes video-sync=display-resample")
   [ "$(get pause_fullscreen)" != false ] && opts=(-p -a FULL "${opts[@]}")
-  setsid mpvpaper "${opts[@]}" "$mon" "$1" >/dev/null 2>&1 </dev/null 9>&- &
+  # in a scope of its own: started from a service (login, a rebuild) it
+  # would otherwise end with that service
+  setsid systemd-run --user --scope --collect --quiet -- \
+    mpvpaper "${opts[@]}" "$mon" "$1" >/dev/null 2>&1 </dev/null 9>&- &
   pid=$!
   printf '%s\n' "$1" >"$state"
   # the old video goes once the new one has its surface: no gap between them
