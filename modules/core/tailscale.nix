@@ -1,8 +1,7 @@
 # Tailscale client. No auth key lives in this repo: log in once with
 #   sudo tailscale up
 # and follow the link. The node key is kept in /var/lib/tailscale.
-{ ... }:
-{
+_: {
   services.tailscale = {
     enable = true;
     openFirewall = true; # UDP port for direct (non-relayed) connections

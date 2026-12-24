@@ -49,216 +49,216 @@ stdenvNoCC.mkDerivation {
   dontBuild = true;
 
   postPatch = ''
-    # Interpreters: HyDE expects a uv-managed venv and a luarocks tree; both
-    # are provided by nix instead (see ../hyde.nix).
-    grep -rlZE '^#! ?/usr/bin/(env )?python3?$' Configs \
-      | xargs -0r sed -i -E '1s|^#! ?/usr/bin/(env )?python3?$|#!${python}/bin/python|'
-    grep -rlZ '^#!/usr/bin/env lua$' Configs \
-      | xargs -0r sed -i '1s|^#!/usr/bin/env lua$|#!${lua}/bin/lua|'
-    substituteInPlace Configs/.local/bin/hyde-shell \
-      --replace-fail 'exec lua "' 'exec ${lua}/bin/lua "' \
-      --replace-fail 'elif command -v lua &>/dev/null' 'elif true' \
-      --replace-fail '< <(lua -e' '< <(${lua}/bin/lua -e'
+        # Interpreters: HyDE expects a uv-managed venv and a luarocks tree; both
+        # are provided by nix instead (see ../hyde.nix).
+        grep -rlZE '^#! ?/usr/bin/(env )?python3?$' Configs \
+          | xargs -0r sed -i -E '1s|^#! ?/usr/bin/(env )?python3?$|#!${python}/bin/python|'
+        grep -rlZ '^#!/usr/bin/env lua$' Configs \
+          | xargs -0r sed -i '1s|^#!/usr/bin/env lua$|#!${lua}/bin/lua|'
+        substituteInPlace Configs/.local/bin/hyde-shell \
+          --replace-fail 'exec lua "' 'exec ${lua}/bin/lua "' \
+          --replace-fail 'elif command -v lua &>/dev/null' 'elif true' \
+          --replace-fail '< <(lua -e' '< <(${lua}/bin/lua -e'
 
-    ${renameWrapped}
+        ${renameWrapped}
 
-    # Hard-coded FHS paths.
-    sed -i 's|/usr/bin/xdg-open|xdg-open|g; s|/usr/bin/rofi|rofi|g' \
-      Configs/.config/dunst/dunstrc Configs/.config/dunst/dunst.conf Configs/.local/share/hyde/dunst.conf
-    sed -i 's|/usr/share/wlogout|${wlogout}/share/wlogout|g' Configs/.config/wlogout/*.css
-    substituteInPlace Configs/.local/lib/hyde/polkitkdeauth.sh \
-      --replace-fail '"/usr/libexec/hyprpolkitagent"' '"${hyprpolkitagent}/libexec/hyprpolkitagent"'
-    substituteInPlace Configs/.config/uwsm/env.d/01-gpu.sh \
-      --replace-fail '"/usr/lib/dri/nvidia_drv_video.so"' '"/run/opengl-driver/lib/dri/nvidia_drv_video.so"'
+        # Hard-coded FHS paths.
+        sed -i 's|/usr/bin/xdg-open|xdg-open|g; s|/usr/bin/rofi|rofi|g' \
+          Configs/.config/dunst/dunstrc Configs/.config/dunst/dunst.conf Configs/.local/share/hyde/dunst.conf
+        sed -i 's|/usr/share/wlogout|${wlogout}/share/wlogout|g' Configs/.config/wlogout/*.css
+        substituteInPlace Configs/.local/lib/hyde/polkitkdeauth.sh \
+          --replace-fail '"/usr/libexec/hyprpolkitagent"' '"${hyprpolkitagent}/libexec/hyprpolkitagent"'
+        substituteInPlace Configs/.config/uwsm/env.d/01-gpu.sh \
+          --replace-fail '"/usr/lib/dri/nvidia_drv_video.so"' '"/run/opengl-driver/lib/dri/nvidia_drv_video.so"'
 
-    # The wallpaper cache treats a colour file as stale unless it has exactly
-    # 89 lines, but wallbash now writes 91 (two ANSI colours were added). Every
-    # theme or wallpaper change re-ran the colour extraction (~2 s) because of
-    # it. Only a truncated file is stale.
-    substituteInPlace Configs/.local/lib/hyde/wallpaper/cache.sh \
-      --replace-fail '"$dcolDir/$x_hash.dcol")" -ne 89 ]' '"$dcolDir/$x_hash.dcol")" -lt 89 ]'
+        # The wallpaper cache treats a colour file as stale unless it has exactly
+        # 89 lines, but wallbash now writes 91 (two ANSI colours were added). Every
+        # theme or wallpaper change re-ran the colour extraction (~2 s) because of
+        # it. Only a truncated file is stale.
+        substituteInPlace Configs/.local/lib/hyde/wallpaper/cache.sh \
+          --replace-fail '"$dcolDir/$x_hash.dcol")" -ne 89 ]' '"$dcolDir/$x_hash.dcol")" -lt 89 ]'
 
-    # Show a new wallpaper first and build its colour scheme only once the
-    # transition has finished, at low priority. Recolouring renders dozens of
-    # templates, restarts the bar and reloads the compositor: run during the
-    # fade it took the CPU awww needs to draw and the fade stuttered.
-    # (The backend is waited for through a status file, so wallpaper.sh can
-    # still read its result later without waiting on the process twice.)
-    substituteInPlace Configs/.local/lib/hyde/wallpaper/core.sh \
-      --replace-fail '        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then' \
-                     '        if [ -n "$wallpaper_backend" ] && [ -x "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" ]; then
-            early_backend_status="$(mktemp)"
-            { "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "''${wallList[setIndex]}"; echo $? >"$early_backend_status"; } &
-            early_backend_pid=$!
-            wenv="''${XDG_CONFIG_HOME:-$HOME/.config}/forge/wallpaper.env"
-            [ -f "$wenv" ] && . "$wenv"
-            for _ in $(seq 100); do [ -s "$early_backend_status" ] && break; sleep 0.05; done
-            sleep "$(awk "BEGIN { print ''${wallTransDuration:-0.9} + 0.15 }")"
-        fi
-        # the new colours arrive behind a still of the screen that then fades
-        # out (forge-crossfade), so everything changes in one smooth step
-        xfade=""; command -v forge-crossfade >/dev/null && xfade="forge-crossfade run"
-        if ! $xfade nice -n 5 "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'
-    substituteInPlace Configs/.local/lib/hyde/wallpaper.sh \
-      --replace-fail '        "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?' \
-                     '        if [ -n "''${early_backend_pid:-}" ]; then
-            wait "$early_backend_pid" 2>/dev/null
-            backend_status="$(cat "$early_backend_status" 2>/dev/null || echo 0)"
-            rm -f "$early_backend_status"
-        else
-            "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?
-        fi'
+        # Show a new wallpaper first and build its colour scheme only once the
+        # transition has finished, at low priority. Recolouring renders dozens of
+        # templates, restarts the bar and reloads the compositor: run during the
+        # fade it took the CPU awww needs to draw and the fade stuttered.
+        # (The backend is waited for through a status file, so wallpaper.sh can
+        # still read its result later without waiting on the process twice.)
+        substituteInPlace Configs/.local/lib/hyde/wallpaper/core.sh \
+          --replace-fail '        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then' \
+                         '        if [ -n "$wallpaper_backend" ] && [ -x "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" ]; then
+                early_backend_status="$(mktemp)"
+                { "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "''${wallList[setIndex]}"; echo $? >"$early_backend_status"; } &
+                early_backend_pid=$!
+                wenv="''${XDG_CONFIG_HOME:-$HOME/.config}/forge/wallpaper.env"
+                [ -f "$wenv" ] && . "$wenv"
+                for _ in $(seq 100); do [ -s "$early_backend_status" ] && break; sleep 0.05; done
+                sleep "$(awk "BEGIN { print ''${wallTransDuration:-0.9} + 0.15 }")"
+            fi
+            # the new colours arrive behind a still of the screen that then fades
+            # out (forge-crossfade), so everything changes in one smooth step
+            xfade=""; command -v forge-crossfade >/dev/null && xfade="forge-crossfade run"
+            if ! $xfade nice -n 5 "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'
+        substituteInPlace Configs/.local/lib/hyde/wallpaper.sh \
+          --replace-fail '        "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?' \
+                         '        if [ -n "''${early_backend_pid:-}" ]; then
+                wait "$early_backend_pid" 2>/dev/null
+                backend_status="$(cat "$early_backend_status" 2>/dev/null || echo 0)"
+                rm -f "$early_backend_status"
+            else
+                "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?
+            fi'
 
-    # Session menu (CTRL+ALT+DEL, the bar's power button): a centred row of
-    # four cards over the blurred wallpaper. Suspend and hibernate are gone:
-    # this machine never sleeps. The card size follows the logical monitor.
-    cp ${./wlogout/layout} Configs/.config/wlogout/layout_1
-    cp ${./wlogout/style.css} Configs/.config/wlogout/style_1.css
-    substituteInPlace Configs/.local/lib/hyde/logoutlaunch.sh \
-      --replace-fail 'wlColms=6' 'wlColms=4
-        lw=$((x_mon * 100 / hypr_scale)) lh=$((y_mon * 100 / hypr_scale))
-        card=$((lh / 4)) && export gap=$((card / 12))
-        side=$(((lw - 4 * card - 8 * gap) / 2)) top=$(((lh - card * 6 / 5) / 2))
-        wlMargins="-L $side -R $side -T $top -B $top"' \
-      --replace-fail 'export fntSize=$((y_mon * 2 / 100))' 'export fntSize=$((y_mon * 100 / hypr_scale / 64))' \
-      --replace-fail '-c 0 -r 0 -m 0 --layout' '-c 0 -r 0 -m 0 ''${wlMargins:-} --layout'
+        # Session menu (CTRL+ALT+DEL, the bar's power button): a centred row of
+        # four cards over the blurred wallpaper. Suspend and hibernate are gone:
+        # this machine never sleeps. The card size follows the logical monitor.
+        cp ${./wlogout/layout} Configs/.config/wlogout/layout_1
+        cp ${./wlogout/style.css} Configs/.config/wlogout/style_1.css
+        substituteInPlace Configs/.local/lib/hyde/logoutlaunch.sh \
+          --replace-fail 'wlColms=6' 'wlColms=4
+            lw=$((x_mon * 100 / hypr_scale)) lh=$((y_mon * 100 / hypr_scale))
+            card=$((lh / 4)) && export gap=$((card / 12))
+            side=$(((lw - 4 * card - 8 * gap) / 2)) top=$(((lh - card * 6 / 5) / 2))
+            wlMargins="-L $side -R $side -T $top -B $top"' \
+          --replace-fail 'export fntSize=$((y_mon * 2 / 100))' 'export fntSize=$((y_mon * 100 / hypr_scale / 64))' \
+          --replace-fail '-c 0 -r 0 -m 0 --layout' '-c 0 -r 0 -m 0 ''${wlMargins:-} --layout'
 
-    # Kitty and rofi at the sizes this desktop is designed for: a readable
-    # terminal at the 1.25 monitor scale, and launcher corners that match the
-    # window rounding instead of tripling it.
-    substituteInPlace Configs/.config/kitty/hyde.conf \
-      --replace-fail 'font_size 9.0' 'font_size 11.0' \
-      --replace-fail 'window_padding_width 25' 'window_padding_width 18'
-    substituteInPlace Configs/.local/lib/hyde/rofilaunch.sh \
-      --replace-fail 'wind_border=$((hypr_border * 3))' 'wind_border=$((hypr_border * 3 / 2))' \
-      --replace-fail 'elem_border=$((hypr_border * 2))' 'elem_border=$((hypr_border * 5 / 6))'
+        # Kitty and rofi at the sizes this desktop is designed for: a readable
+        # terminal at the 1.25 monitor scale, and launcher corners that match the
+        # window rounding instead of tripling it.
+        substituteInPlace Configs/.config/kitty/hyde.conf \
+          --replace-fail 'font_size 9.0' 'font_size 11.0' \
+          --replace-fail 'window_padding_width 25' 'window_padding_width 18'
+        substituteInPlace Configs/.local/lib/hyde/rofilaunch.sh \
+          --replace-fail 'wind_border=$((hypr_border * 3))' 'wind_border=$((hypr_border * 3 / 2))' \
+          --replace-fail 'elem_border=$((hypr_border * 2))' 'elem_border=$((hypr_border * 5 / 6))'
 
-    # Readable bar and menus on any wallpaper: after wallbash writes the
-    # waybar and rofi palettes, forge-contrast clamps the panel lightness and
-    # lifts the text to WCAG contrast (modules/home/desktop/forge-contrast.py).
-    # Upstream then restarted the whole bar; the bar reloads its style by
-    # itself when theme.css changes, so it now stays on screen.
-    substituteInPlace Configs/.local/share/wallbash/theme/waybar.dcol \
-      --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.config/waybar/theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" "$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; forge-dock restart >/dev/null 2>&1; systemctl --user -q is-active forge-osd.service && forge-osd restart >/dev/null 2>&1; ' \
-      --replace-fail 'pgrep -x .waybar-wrapped > /dev/null 2>&1 && hyde-shell waybar --update' ':'
-    substituteInPlace Configs/.local/share/wallbash/theme/rofi.dcol \
-      --replace-fail '$HOME/.config/rofi/theme.rasi' '$HOME/.config/rofi/theme.rasi|forge-contrast "$HOME/.config/rofi/theme.rasi"'
+        # Readable bar and menus on any wallpaper: after wallbash writes the
+        # waybar and rofi palettes, forge-contrast clamps the panel lightness and
+        # lifts the text to WCAG contrast (modules/home/desktop/forge-contrast.py).
+        # Upstream then restarted the whole bar; the bar reloads its style by
+        # itself when theme.css changes, so it now stays on screen.
+        substituteInPlace Configs/.local/share/wallbash/theme/waybar.dcol \
+          --replace-fail '$HOME/.config/waybar/theme.css|' '$HOME/.config/waybar/theme.css|forge-contrast --eww "$HOME/.config/eww/colors.scss" --gtk "$HOME/.config/swaync/forge-colors.css" "$HOME/.config/waybar/theme.css"; eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1; swaync-client --reload-css >/dev/null 2>&1; forge-dock restart >/dev/null 2>&1; systemctl --user -q is-active forge-osd.service && forge-osd restart >/dev/null 2>&1; ' \
+          --replace-fail 'pgrep -x .waybar-wrapped > /dev/null 2>&1 && hyde-shell waybar --update' ':'
+        substituteInPlace Configs/.local/share/wallbash/theme/rofi.dcol \
+          --replace-fail '$HOME/.config/rofi/theme.rasi' '$HOME/.config/rofi/theme.rasi|forge-contrast "$HOME/.config/rofi/theme.rasi"'
 
-    # Terminal: color8 ("bright black") was the same near-black as the
-    # background, so dim text (fastfetch labels, shell suggestions) vanished.
-    # A mid tone of the accent instead.
-    substituteInPlace Configs/.local/share/wallbash/theme/kitty.dcol \
-      --replace-fail 'color8      #<wallbash_ansi_black>' 'color8      #<wallbash_1xa5>'
+        # Terminal: color8 ("bright black") was the same near-black as the
+        # background, so dim text (fastfetch labels, shell suggestions) vanished.
+        # A mid tone of the accent instead.
+        substituteInPlace Configs/.local/share/wallbash/theme/kitty.dcol \
+          --replace-fail 'color8      #<wallbash_ansi_black>' 'color8      #<wallbash_1xa5>'
 
-    # Notifications: swaync instead of dunst, drawn like the bar's popovers
-    # (forge-desktop.lua starts it; the files are ../desktop/swaync).
-    cp ${../desktop/swaync/config.json} Configs/.config/swaync/config.json
-    cp ${../desktop/swaync/user-style.css} Configs/.config/swaync/user-style.css
+        # Notifications: swaync instead of dunst, drawn like the bar's popovers
+        # (forge-desktop.lua starts it; the files are ../desktop/swaync).
+        cp ${../desktop/swaync/config.json} Configs/.config/swaync/config.json
+        cp ${../desktop/swaync/user-style.css} Configs/.config/swaync/user-style.css
 
-    # Wallpaper transitions (a fixed choice and the length can be set in the
-    # wallpaper settings, ~/.config/forge/wallpaper.env): the picker uses the
-    # default (a cross-fade, forge-desktop.lua), next/previous (SUPER+ALT+
-    # Right/Left) wipe in from that side. Upstream overwrote the next/previous
-    # choice with the default; the curve is a standard ease-in-out instead of
-    # an overshoot. awww gets a copy already cut to the screen size
-    # (forge-wallscale), so it does not resize a 4K-8K picture every time.
-    substituteInPlace Configs/.local/lib/hyde/wallpaper.awww.sh \
-      --replace-fail 'xtrans=$WALLPAPER_AWWW_TRANSITION_DEFAULT
-[ -z "$xtrans" ] && xtrans="grow"' 'wenv="''${XDG_CONFIG_HOME:-$HOME/.config}/forge/wallpaper.env"
-[ -f "$wenv" ] && . "$wenv"
-case "$WALLPAPER_SET_FLAG" in
-    n) xtrans=wipe xangle=0 ;;
-    p) xtrans=wipe xangle=180 ;;
-    *) xtrans="''${WALLPAPER_AWWW_TRANSITION_DEFAULT:-grow}" xangle=0 xpos=center ;;
-esac
-[ -n "$FORGE_WALL_TRANSITION" ] && xtrans="$FORGE_WALL_TRANSITION"' \
-      --replace-fail '--transition-bezier .43,1.19,1,.4' '--transition-bezier .4,0,.2,1 --transition-angle "''${xangle:-0}"' \
-      --replace-fail 'awww img "$(readlink -f "$selected_wall")"' 'awww img "$(forge-wallscale get "$(readlink -f "$selected_wall")")"' \
-      --replace-fail '--transition-pos "$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")"' '--transition-pos "''${xpos:-$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")}"'
+        # Wallpaper transitions (a fixed choice and the length can be set in the
+        # wallpaper settings, ~/.config/forge/wallpaper.env): the picker uses the
+        # default (a cross-fade, forge-desktop.lua), next/previous (SUPER+ALT+
+        # Right/Left) wipe in from that side. Upstream overwrote the next/previous
+        # choice with the default; the curve is a standard ease-in-out instead of
+        # an overshoot. awww gets a copy already cut to the screen size
+        # (forge-wallscale), so it does not resize a 4K-8K picture every time.
+        substituteInPlace Configs/.local/lib/hyde/wallpaper.awww.sh \
+          --replace-fail 'xtrans=$WALLPAPER_AWWW_TRANSITION_DEFAULT
+    [ -z "$xtrans" ] && xtrans="grow"' 'wenv="''${XDG_CONFIG_HOME:-$HOME/.config}/forge/wallpaper.env"
+    [ -f "$wenv" ] && . "$wenv"
+    case "$WALLPAPER_SET_FLAG" in
+        n) xtrans=wipe xangle=0 ;;
+        p) xtrans=wipe xangle=180 ;;
+        *) xtrans="''${WALLPAPER_AWWW_TRANSITION_DEFAULT:-grow}" xangle=0 xpos=center ;;
+    esac
+    [ -n "$FORGE_WALL_TRANSITION" ] && xtrans="$FORGE_WALL_TRANSITION"' \
+          --replace-fail '--transition-bezier .43,1.19,1,.4' '--transition-bezier .4,0,.2,1 --transition-angle "''${xangle:-0}"' \
+          --replace-fail 'awww img "$(readlink -f "$selected_wall")"' 'awww img "$(forge-wallscale get "$(readlink -f "$selected_wall")")"' \
+          --replace-fail '--transition-pos "$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")"' '--transition-pos "''${xpos:-$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")}"'
 
-    # Lock screen: fades in and out, the password field animates.
-    cat >>Configs/.local/share/hypr/hyprlock.conf <<'HYPRLOCK'
+        # Lock screen: fades in and out, the password field animates.
+        cat >>Configs/.local/share/hypr/hyprlock.conf <<'HYPRLOCK'
 
-animations {
-    enabled = true
-    bezier = forgeOut, 0.22, 1, 0.36, 1
-    animation = fadeIn, 1, 4, forgeOut
-    animation = fadeOut, 1, 3, forgeOut
-    animation = inputFieldDots, 1, 2, forgeOut
-    animation = inputFieldFade, 1, 3, forgeOut
-    animation = inputFieldWidth, 1, 3, forgeOut
-    animation = inputFieldColors, 1, 3, forgeOut
-}
-HYPRLOCK
+    animations {
+        enabled = true
+        bezier = forgeOut, 0.22, 1, 0.36, 1
+        animation = fadeIn, 1, 4, forgeOut
+        animation = fadeOut, 1, 3, forgeOut
+        animation = inputFieldDots, 1, 2, forgeOut
+        animation = inputFieldFade, 1, 3, forgeOut
+        animation = inputFieldWidth, 1, 3, forgeOut
+        animation = inputFieldColors, 1, 3, forgeOut
+    }
+    HYPRLOCK
 
-    # udiskie still mounts drives and notifies, but draws no coloured tray icon.
-    substituteInPlace Configs/.local/share/hypr/lua/variables.lua \
-      --replace-fail 'udiskie --no-automount --smart-tray' 'udiskie --no-automount --no-tray'
+        # udiskie still mounts drives and notifies, but draws no coloured tray icon.
+        substituteInPlace Configs/.local/share/hypr/lua/variables.lua \
+          --replace-fail 'udiskie --no-automount --smart-tray' 'udiskie --no-automount --no-tray'
 
-    # Launcher styles (SUPER+SHIFT+A): every style shows the text being typed,
-    # and forge-launcher is one of the choices, with a drawn preview.
-    for f in Configs/.local/share/hyde/rofi/themes/style_*.rasi; do
-      perl -0pi -e 's/(\n(?:entry|inputbar)\s*\{[^}]*?enabled:\s*)false/$1true/g' "$f"
-      # ...and an inputbar with no fill of its own would be drawn white
-      perl -0pi -e 's/(\ninputbar\s*\{)((?:(?!background-color)[^}])*\})/$1\n    background-color:            transparent;$2/' "$f"
-      # an entry these styles used to hide has no look of its own (white box)
-      cat >>"$f" <<'RASI'
+        # Launcher styles (SUPER+SHIFT+A): every style shows the text being typed,
+        # and forge-launcher is one of the choices, with a drawn preview.
+        for f in Configs/.local/share/hyde/rofi/themes/style_*.rasi; do
+          perl -0pi -e 's/(\n(?:entry|inputbar)\s*\{[^}]*?enabled:\s*)false/$1true/g' "$f"
+          # ...and an inputbar with no fill of its own would be drawn white
+          perl -0pi -e 's/(\ninputbar\s*\{)((?:(?!background-color)[^}])*\})/$1\n    background-color:            transparent;$2/' "$f"
+          # an entry these styles used to hide has no look of its own (white box)
+          cat >>"$f" <<'RASI'
 
-entry {
-    background-color:            transparent;
-    text-color:                  @main-fg;
-    cursor-color:                @main-fg;
-    vertical-align:              0.0;
-    padding:                     1em;
-    placeholder:                 "Search";
-    placeholder-color:           @main-fg;
-    cursor:                      text;
-}
-RASI
-    done
-    cp ${./forge-launcher.rasi} Configs/.local/share/hyde/rofi/themes/forge-launcher.rasi
-    cp ${./forge-launchpad.rasi} Configs/.local/share/hyde/rofi/themes/forge-launchpad.rasi
-    magick -size 600x400 xc:'#1e1e2e' -fill '#181825' -stroke '#585b70' \
-      -draw 'roundrectangle 200,30 400,64 10,10' -stroke none -fill '#45475a' \
-      -draw 'roundrectangle 60,96 150,186 18,18' -draw 'roundrectangle 190,96 280,186 18,18' \
-      -draw 'roundrectangle 320,96 410,186 18,18' -draw 'roundrectangle 450,96 540,186 18,18' \
-      -draw 'roundrectangle 60,226 150,316 18,18' -draw 'roundrectangle 190,226 280,316 18,18' \
-      -draw 'roundrectangle 320,226 410,316 18,18' -draw 'roundrectangle 450,226 540,316 18,18' \
-      Configs/.local/share/hyde/rofi/assets/forge-launchpad.png
-    magick -size 600x400 xc:'#1e1e2e' \
-      -fill '#313244' -draw 'roundrectangle 24,24 150,376 14,14' \
-      -fill '#181825' -stroke '#585b70' -draw 'roundrectangle 176,36 576,84 12,12' -stroke none \
-      -fill '#45475a' -draw 'roundrectangle 176,108 576,148 10,10' \
-      -fill '#313244' -draw 'roundrectangle 176,160 576,200 10,10' \
-      -draw 'roundrectangle 176,212 576,252 10,10' -draw 'roundrectangle 176,264 576,304 10,10' \
-      -fill '#cdd6f4' -draw 'rectangle 200,52 340,68' \
-      Configs/.local/share/hyde/rofi/assets/forge-launcher.png
+    entry {
+        background-color:            transparent;
+        text-color:                  @main-fg;
+        cursor-color:                @main-fg;
+        vertical-align:              0.0;
+        padding:                     1em;
+        placeholder:                 "Search";
+        placeholder-color:           @main-fg;
+        cursor:                      text;
+    }
+    RASI
+        done
+        cp ${./forge-launcher.rasi} Configs/.local/share/hyde/rofi/themes/forge-launcher.rasi
+        cp ${./forge-launchpad.rasi} Configs/.local/share/hyde/rofi/themes/forge-launchpad.rasi
+        magick -size 600x400 xc:'#1e1e2e' -fill '#181825' -stroke '#585b70' \
+          -draw 'roundrectangle 200,30 400,64 10,10' -stroke none -fill '#45475a' \
+          -draw 'roundrectangle 60,96 150,186 18,18' -draw 'roundrectangle 190,96 280,186 18,18' \
+          -draw 'roundrectangle 320,96 410,186 18,18' -draw 'roundrectangle 450,96 540,186 18,18' \
+          -draw 'roundrectangle 60,226 150,316 18,18' -draw 'roundrectangle 190,226 280,316 18,18' \
+          -draw 'roundrectangle 320,226 410,316 18,18' -draw 'roundrectangle 450,226 540,316 18,18' \
+          Configs/.local/share/hyde/rofi/assets/forge-launchpad.png
+        magick -size 600x400 xc:'#1e1e2e' \
+          -fill '#313244' -draw 'roundrectangle 24,24 150,376 14,14' \
+          -fill '#181825' -stroke '#585b70' -draw 'roundrectangle 176,36 576,84 12,12' -stroke none \
+          -fill '#45475a' -draw 'roundrectangle 176,108 576,148 10,10' \
+          -fill '#313244' -draw 'roundrectangle 176,160 576,200 10,10' \
+          -draw 'roundrectangle 176,212 576,252 10,10' -draw 'roundrectangle 176,264 576,304 10,10' \
+          -fill '#cdd6f4' -draw 'rectangle 200,52 340,68' \
+          Configs/.local/share/hyde/rofi/assets/forge-launcher.png
 
-    # The menus ask gsettings for the icon theme, which fails without the
-    # GNOME schemas installed; rofi then fell back to another icon set than
-    # the rest of the desktop. Read the same key from dconf directly.
-    grep -rl "gsettings get org.gnome.desktop.interface icon-theme" Configs | while read -r f; do
-      sed -i "s|gsettings get org.gnome.desktop.interface icon-theme|dconf read /org/gnome/desktop/interface/icon-theme|g" "$f"
-    done
-    substituteInPlace Configs/.local/lib/hyde/rofilaunch.sh \
-      --replace-fail 'i_override="$(get_hyprConf "ICON_THEME")"' 'i_override="$(dconf read /org/gnome/desktop/interface/icon-theme 2>/dev/null | tr -d "\047")"
-[ -n "$i_override" ] || i_override="$(get_hyprConf "ICON_THEME")"'
+        # The menus ask gsettings for the icon theme, which fails without the
+        # GNOME schemas installed; rofi then fell back to another icon set than
+        # the rest of the desktop. Read the same key from dconf directly.
+        grep -rl "gsettings get org.gnome.desktop.interface icon-theme" Configs | while read -r f; do
+          sed -i "s|gsettings get org.gnome.desktop.interface icon-theme|dconf read /org/gnome/desktop/interface/icon-theme|g" "$f"
+        done
+        substituteInPlace Configs/.local/lib/hyde/rofilaunch.sh \
+          --replace-fail 'i_override="$(get_hyprConf "ICON_THEME")"' 'i_override="$(dconf read /org/gnome/desktop/interface/icon-theme 2>/dev/null | tr -d "\047")"
+    [ -n "$i_override" ] || i_override="$(get_hyprConf "ICON_THEME")"'
 
-    # Colour emoji in menus, prompts and notifications -> Nerd Font glyphs.
-    perl ${./no-emoji.pl} Configs
+        # Colour emoji in menus, prompts and notifications -> Nerd Font glyphs.
+        perl ${./no-emoji.pl} Configs
 
-    # GTK themes are extracted into ~/.local/share/themes, not into the
-    # read-only system profile, so keep themesDir pointing at the former.
-    substituteInPlace Configs/.local/lib/hyde/theme.switch.sh \
-      --replace-fail 'if [ -d /run/current-system/sw/share/themes ]; then' 'if false; then' \
-      --replace-fail 'GTK_THEME=''${__GTK_THEME:-$GTK_THEME}' 'GTK_THEME=''${__GTK_THEME:-$GTK_THEME}
-    # forge: while colours follow the wallpaper, GTK apps follow them too
-    # (the theme files name a fixed GTK theme), in dark mode.
-    [ "$(sed -n "s/^enableWallDcol=\"\{0,1\}\([0-9]\).*/\1/p" "''${XDG_STATE_HOME:-$HOME/.local/state}/hyde/staterc" 2>/dev/null)" != 0 ] && GTK_THEME=Wallbash-Gtk' \
-      --replace-fail 'toml_write "$confDir/gtk-3.0/settings.ini" "Settings" "gtk-theme-name" "$GTK_THEME"' 'toml_write "$confDir/gtk-3.0/settings.ini" "Settings" "gtk-theme-name" "$GTK_THEME"
-toml_write "$confDir/gtk-3.0/settings.ini" "Settings" "gtk-application-prefer-dark-theme" "1"
-dconf write /org/gnome/desktop/interface/gtk-theme "'"'"'$GTK_THEME'"'"'" 2>/dev/null
-dconf write /org/gnome/desktop/interface/color-scheme "'"'"'prefer-dark'"'"'" 2>/dev/null'
+        # GTK themes are extracted into ~/.local/share/themes, not into the
+        # read-only system profile, so keep themesDir pointing at the former.
+        substituteInPlace Configs/.local/lib/hyde/theme.switch.sh \
+          --replace-fail 'if [ -d /run/current-system/sw/share/themes ]; then' 'if false; then' \
+          --replace-fail 'GTK_THEME=''${__GTK_THEME:-$GTK_THEME}' 'GTK_THEME=''${__GTK_THEME:-$GTK_THEME}
+        # forge: while colours follow the wallpaper, GTK apps follow them too
+        # (the theme files name a fixed GTK theme), in dark mode.
+        [ "$(sed -n "s/^enableWallDcol=\"\{0,1\}\([0-9]\).*/\1/p" "''${XDG_STATE_HOME:-$HOME/.local/state}/hyde/staterc" 2>/dev/null)" != 0 ] && GTK_THEME=Wallbash-Gtk' \
+          --replace-fail 'toml_write "$confDir/gtk-3.0/settings.ini" "Settings" "gtk-theme-name" "$GTK_THEME"' 'toml_write "$confDir/gtk-3.0/settings.ini" "Settings" "gtk-theme-name" "$GTK_THEME"
+    toml_write "$confDir/gtk-3.0/settings.ini" "Settings" "gtk-application-prefer-dark-theme" "1"
+    dconf write /org/gnome/desktop/interface/gtk-theme "'"'"'$GTK_THEME'"'"'" 2>/dev/null
+    dconf write /org/gnome/desktop/interface/color-scheme "'"'"'prefer-dark'"'"'" 2>/dev/null'
   '';
 
   installPhase = ''

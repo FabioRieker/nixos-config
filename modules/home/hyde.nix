@@ -343,33 +343,111 @@ let
   # Clamps the wallbash panel colours to a readable range; run by the waybar
   # and rofi wallbash templates (see hyde/package.nix).
   forgeContrast = pkgs.writers.writePython3Bin "forge-contrast" {
-    flakeIgnore = [ "E501" "E203" "E741" ];
+    flakeIgnore = [
+      "E501"
+      "E203"
+      "E741"
+    ];
   } (builtins.readFile ./desktop/forge-contrast.py);
 
   # SUPER+SHIFT+W: categories first, then a grid of thumbnails.
   forgeWallpicker = pkgs.writeShellScriptBin "forge-wallpicker" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils findutils gnused gnugrep procps imagemagick ffmpegthumbnailer libnotify ])}:$PATH"
+    PATH="${
+      lib.makeBinPath (
+        with pkgs;
+        [
+          coreutils
+          findutils
+          gnused
+          gnugrep
+          procps
+          imagemagick
+          ffmpegthumbnailer
+          libnotify
+        ]
+      )
+    }:$PATH"
     ${builtins.readFile ./hyde/forge-wallpicker.sh}
   '';
   # The bar's popovers (sound, network, Bluetooth, calendar); see desktop/eww.
   forgePop = pkgs.writeShellScriptBin "forge-pop" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils gnugrep gawk jq pulseaudio bluez networkmanager util-linux iproute2 eww swaynotificationcenter ])}:$PATH"
+    PATH="${
+      lib.makeBinPath (
+        with pkgs;
+        [
+          coreutils
+          gnugrep
+          gawk
+          jq
+          pulseaudio
+          bluez
+          networkmanager
+          util-linux
+          iproute2
+          eww
+          swaynotificationcenter
+        ]
+      )
+    }:$PATH"
     ${builtins.readFile ./desktop/forge-pop.sh}
   '';
   # The bar's mini-player (MPRIS); see desktop/forge-media.sh.
   forgeMedia = pkgs.writeShellScriptBin "forge-media" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils gnused jq playerctl imagemagick curl eww ])}:$PATH"
+    PATH="${
+      lib.makeBinPath (
+        with pkgs;
+        [
+          coreutils
+          gnused
+          jq
+          playerctl
+          imagemagick
+          curl
+          eww
+        ]
+      )
+    }:$PATH"
     ${builtins.readFile ./desktop/forge-media.sh}
   '';
   # The bar's status modules and their popovers; see desktop/forge-status.sh.
   forgeStatus = pkgs.writeShellScriptBin "forge-status" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils gawk gnugrep jq curl procps findutils iproute2 eww python3 upower headsetcontrol ])}:$PATH"
+    PATH="${
+      lib.makeBinPath (
+        with pkgs;
+        [
+          coreutils
+          gawk
+          gnugrep
+          jq
+          curl
+          procps
+          findutils
+          iproute2
+          eww
+          python3
+          upower
+          headsetcontrol
+        ]
+      )
+    }:$PATH"
     ${builtins.readFile ./desktop/forge-status.sh}
   '';
 
   # Clipboard history in the launcher style; see desktop/forge-clip.sh.
   forgeClip = pkgs.writeShellScriptBin "forge-clip" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils procps cliphist wl-clipboard imagemagick libnotify ])}:$PATH"
+    PATH="${
+      lib.makeBinPath (
+        with pkgs;
+        [
+          coreutils
+          procps
+          cliphist
+          wl-clipboard
+          imagemagick
+          libnotify
+        ]
+      )
+    }:$PATH"
     ${builtins.readFile ./desktop/forge-clip.sh}
   '';
 
@@ -381,49 +459,209 @@ let
       PATH="${lib.makeBinPath deps}:$PATH"
       ${builtins.readFile (./desktop + "/${name}.sh")}
     '';
-  forgeUpdates = forgeTool "forge-updates" (with pkgs; [ git jq coreutils gawk procps ]);
+  forgeUpdates = forgeTool "forge-updates" (
+    with pkgs;
+    [
+      git
+      jq
+      coreutils
+      gawk
+      procps
+    ]
+  );
   forgeTools = with pkgs; [
     (forgeTool "forge-raise" [ jq ])
-    (forgeTool "forge-dropterm" [ jq coreutils ])
-    (forgeTool "forge-shot" [ grim slurp satty wl-clipboard wf-recorder ffmpeg libnotify xdg-user-dirs procps coreutils glib xdg-utils ])
-    (forgeTool "forge-gamemode" [ jq socat util-linux procps swaynotificationcenter eww ])
-    (forgeTool "forge-focus" [ coreutils procps swaynotificationcenter libnotify eww pipewire systemd ])
-    (let
-      py = python3.withPackages (p: [ p.pygobject3 ]);
-      gi = [ gtk4 gtk4-layer-shell glib.out gobject-introspection pango.out gdk-pixbuf graphene harfbuzz ];
-    in
-    pkgs.writeShellScriptBin "forge-spotlight" ''
-      export GI_TYPELIB_PATH="${lib.makeSearchPath "lib/girepository-1.0" gi}''${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
-      export LD_PRELOAD="${gtk4-layer-shell}/lib/libgtk4-layer-shell.so"
-      export PATH="${lib.makeBinPath [ fd gnused coreutils libqalculate wl-clipboard xdg-utils libnotify ]}:$PATH"
-      exec ${py}/bin/python3 ${./desktop/forge-spotlight.py} "$@"
-    '')
-    (forgeTool "forge-crossfade" [ grim jq procps util-linux coreutils ])
-    (let
-      py = python3.withPackages (p: [ p.pygobject3 p.pycairo ]);
-      gi = [ gtk4 gtk4-layer-shell glib.out gobject-introspection pango.out gdk-pixbuf graphene harfbuzz ];
-    in
-    pkgs.writeShellScriptBin "forge-crossfade-view" ''
-      export GI_TYPELIB_PATH="${lib.makeSearchPath "lib/girepository-1.0" gi}''${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
-      export LD_PRELOAD="${gtk4-layer-shell}/lib/libgtk4-layer-shell.so"
-      exec ${py}/bin/python3 ${./desktop/forge-crossfade.py} "$@"
-    '')
-    (forgeTool "forge-games" [ gnugrep findutils jq curl imagemagick libnotify procps xdg-utils ])
-    (forgeTool "forge-eq" [ pulseaudio pipewire systemd coreutils gnugrep ])
+    (forgeTool "forge-dropterm" [
+      jq
+      coreutils
+    ])
+    (forgeTool "forge-shot" [
+      grim
+      slurp
+      satty
+      wl-clipboard
+      wf-recorder
+      ffmpeg
+      libnotify
+      xdg-user-dirs
+      procps
+      coreutils
+      glib
+      xdg-utils
+    ])
+    (forgeTool "forge-gamemode" [
+      jq
+      socat
+      util-linux
+      procps
+      swaynotificationcenter
+      eww
+    ])
+    (forgeTool "forge-focus" [
+      coreutils
+      procps
+      swaynotificationcenter
+      libnotify
+      eww
+      pipewire
+      systemd
+    ])
+    (
+      let
+        py = python3.withPackages (p: [ p.pygobject3 ]);
+        gi = [
+          gtk4
+          gtk4-layer-shell
+          glib.out
+          gobject-introspection
+          pango.out
+          gdk-pixbuf
+          graphene
+          harfbuzz
+        ];
+      in
+      pkgs.writeShellScriptBin "forge-spotlight" ''
+        export GI_TYPELIB_PATH="${lib.makeSearchPath "lib/girepository-1.0" gi}''${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+        export LD_PRELOAD="${gtk4-layer-shell}/lib/libgtk4-layer-shell.so"
+        export PATH="${
+          lib.makeBinPath [
+            fd
+            gnused
+            coreutils
+            libqalculate
+            wl-clipboard
+            xdg-utils
+            libnotify
+          ]
+        }:$PATH"
+        exec ${py}/bin/python3 ${./desktop/forge-spotlight.py} "$@"
+      ''
+    )
+    (forgeTool "forge-crossfade" [
+      grim
+      jq
+      procps
+      util-linux
+      coreutils
+    ])
+    (
+      let
+        py = python3.withPackages (p: [
+          p.pygobject3
+          p.pycairo
+        ]);
+        gi = [
+          gtk4
+          gtk4-layer-shell
+          glib.out
+          gobject-introspection
+          pango.out
+          gdk-pixbuf
+          graphene
+          harfbuzz
+        ];
+      in
+      pkgs.writeShellScriptBin "forge-crossfade-view" ''
+        export GI_TYPELIB_PATH="${lib.makeSearchPath "lib/girepository-1.0" gi}''${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+        export LD_PRELOAD="${gtk4-layer-shell}/lib/libgtk4-layer-shell.so"
+        exec ${py}/bin/python3 ${./desktop/forge-crossfade.py} "$@"
+      ''
+    )
+    (forgeTool "forge-games" [
+      gnugrep
+      findutils
+      jq
+      curl
+      imagemagick
+      libnotify
+      procps
+      xdg-utils
+    ])
+    (forgeTool "forge-eq" [
+      pulseaudio
+      pipewire
+      systemd
+      coreutils
+      gnugrep
+    ])
     forgeUpdates
-    (forgeTool "forge-dock" [ nwg-dock-hyprland systemd coreutils ])
-    (forgeTool "forge-osd" [ swayosd systemd coreutils ])
-    (forgeTool "forge-wallsettings" [ gawk gnused gnugrep coreutils ])
-    (forgeTool "forge-slideshow" [ findutils jq procps coreutils gnugrep ])
-    (forgeTool "forge-wallscale" [ findutils jq coreutils gnugrep imagemagick ])
-    (forgeTool "forge-wallpaths" [ findutils coreutils gnugrep gawk ])
-    (forgeTool "forge-session" [ jq coreutils gnused gnugrep gtk3 ])
-    (forgeTool "forge-switcher" [ hyprshell coreutils gnused ])
-    (forgeTool "forge-alerts" [ ntfy-sh libnotify ])
-    (forgeTool "forge-ocr" [ slurp grim (tesseract.override { enableLanguages = [ "eng" "spa" ]; }) wl-clipboard libnotify gnused coreutils ])
-    (forgeTool "forge-sound" [ pipewire swaynotificationcenter systemd coreutils ])
+    (forgeTool "forge-dock" [
+      nwg-dock-hyprland
+      systemd
+      coreutils
+    ])
+    (forgeTool "forge-osd" [
+      swayosd
+      systemd
+      coreutils
+    ])
+    (forgeTool "forge-wallsettings" [
+      gawk
+      gnused
+      gnugrep
+      coreutils
+    ])
+    (forgeTool "forge-slideshow" [
+      findutils
+      jq
+      procps
+      coreutils
+      gnugrep
+    ])
+    (forgeTool "forge-wallscale" [
+      findutils
+      jq
+      coreutils
+      gnugrep
+      imagemagick
+    ])
+    (forgeTool "forge-wallpaths" [
+      findutils
+      coreutils
+      gnugrep
+      gawk
+    ])
+    (forgeTool "forge-session" [
+      jq
+      coreutils
+      gnused
+      gnugrep
+      gtk3
+    ])
+    (forgeTool "forge-switcher" [
+      hyprshell
+      coreutils
+      gnused
+    ])
+    (forgeTool "forge-alerts" [
+      ntfy-sh
+      libnotify
+    ])
+    (forgeTool "forge-ocr" [
+      slurp
+      grim
+      (tesseract.override {
+        enableLanguages = [
+          "eng"
+          "spa"
+        ];
+      })
+      wl-clipboard
+      libnotify
+      gnused
+      coreutils
+    ])
+    (forgeTool "forge-sound" [
+      pipewire
+      swaynotificationcenter
+      systemd
+      coreutils
+    ])
     (pkgs.writers.writePython3Bin "forge-calendar" {
-      flakeIgnore = [ "E501" "E741" ];
+      flakeIgnore = [
+        "E501"
+        "E741"
+      ];
     } (builtins.readFile ./desktop/forge-calendar.py))
     sound-theme-freedesktop
     (pkgs.writers.writePython3Bin "forge-corners" {
@@ -432,25 +670,27 @@ let
   ];
 in
 {
-  home.packages = runtimePackages ++ [
-    # Some scripts call `lua` directly and need these modules (lfs, dkjson...).
-    (lib.hiPrio hydeLua)
-    # hyde-shell is copied to ~/.local/bin; this makes it reachable from any
-    # PATH (systemd units, non-login shells, scripts started by other tools).
-    (pkgs.writeShellScriptBin "hyde-shell" ''
-      exec "$HOME/.local/bin/hyde-shell" "$@"
-    '')
-    forgeContrast
-    forgeWallpicker
-    forgePop
-    forgeMedia
-    forgeStatus
-    forgeClip
-  ]
-  ++ forgeTools
-  ++ [
-    pkgs.eww
-  ];
+  home.packages =
+    runtimePackages
+    ++ [
+      # Some scripts call `lua` directly and need these modules (lfs, dkjson...).
+      (lib.hiPrio hydeLua)
+      # hyde-shell is copied to ~/.local/bin; this makes it reachable from any
+      # PATH (systemd units, non-login shells, scripts started by other tools).
+      (pkgs.writeShellScriptBin "hyde-shell" ''
+        exec "$HOME/.local/bin/hyde-shell" "$@"
+      '')
+      forgeContrast
+      forgeWallpicker
+      forgePop
+      forgeMedia
+      forgeStatus
+      forgeClip
+    ]
+    ++ forgeTools
+    ++ [
+      pkgs.eww
+    ];
 
   home.sessionPath = [ "$HOME/.local/bin" ];
 
@@ -480,8 +720,10 @@ in
 
   # Network and Bluetooth live in the bar's own modules and popovers; their
   # applets would only add coloured tray icons. Both still run on demand.
-  xdg.configFile."autostart/nm-applet.desktop".text = "[Desktop Entry]\nType=Application\nName=nm-applet\nHidden=true\n";
-  xdg.configFile."autostart/blueman.desktop".text = "[Desktop Entry]\nType=Application\nName=blueman\nHidden=true\n";
+  xdg.configFile."autostart/nm-applet.desktop".text =
+    "[Desktop Entry]\nType=Application\nName=nm-applet\nHidden=true\n";
+  xdg.configFile."autostart/blueman.desktop".text =
+    "[Desktop Entry]\nType=Application\nName=blueman\nHidden=true\n";
   # blueman-applet stays (it answers pairing requests) but without a tray icon.
   dconf.settings."org/blueman/general".plugin-list = [
     "!StatusIcon"
@@ -492,7 +734,8 @@ in
   # Tray icons follow the bar colour: the bar asks for symbolic icons, and
   # OBS, which sends only a coloured picture, is mapped to this one
   # (forge.jsonc, tray icons).
-  xdg.dataFile."icons/hicolor/scalable/status/obs-tray-symbolic.svg".source = ./desktop/icons/obs-tray-symbolic.svg;
+  xdg.dataFile."icons/hicolor/scalable/status/obs-tray-symbolic.svg".source =
+    ./desktop/icons/obs-tray-symbolic.svg;
 
   # Notifications look (copied into swaync's folder by hyde/package.nix) and
   # the dock's.
@@ -526,7 +769,10 @@ in
   systemd.user.services.forge-alerts = {
     Unit = {
       Description = "Server alerts";
-      After = [ "graphical-session.target" "network-online.target" ];
+      After = [
+        "graphical-session.target"
+        "network-online.target"
+      ];
       PartOf = [ "graphical-session.target" ];
       StartLimitIntervalSec = 600;
       StartLimitBurst = 5;

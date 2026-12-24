@@ -1,0 +1,3 @@
+# Settings are grouped by topic, each with its comment, rather than merged
+# into one attribute set per top-level key, so repeated keys are intended.
+disabled = ["repeated_keys"]

@@ -44,7 +44,10 @@
     {
       nixosConfigurations.forge = nixpkgs.lib.nixosSystem {
         inherit system;
-        specialArgs = { inherit inputs user; host = "forge"; };
+        specialArgs = {
+          inherit inputs user;
+          host = "forge";
+        };
         modules = [ ./hosts/forge ];
       };
 

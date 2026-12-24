@@ -1,7 +1,9 @@
-{ ... }:
-{
+_: {
   nix.settings = {
-    experimental-features = [ "nix-command" "flakes" ];
+    experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
     auto-optimise-store = true;
     # Only root may change how the store builds and what it trusts; rebuilds
     # go through sudo (or root over ssh).

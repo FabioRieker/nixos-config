@@ -10,6 +10,7 @@ env="${XDG_CONFIG_HOME:-$HOME/.config}/forge/ntfy.env"
 case "${1:-}" in
   run)
     [ -r "$env" ] || { echo "no $env, alerts are off"; exit 0; }
+    # shellcheck disable=SC1090
     set -a; . "$env"; set +a
     [ -n "${NTFY_URL:-}" ] && [ -n "${NTFY_TOPIC:-}" ] || { echo "ntfy.env needs NTFY_URL and NTFY_TOPIC"; exit 0; }
     # The credentials reach ntfy through its own environment variables

@@ -9,7 +9,10 @@ let
       to = 1764;
     }
   ];
-  lan = [ "en+" "eth+" ];
+  lan = [
+    "en+"
+    "eth+"
+  ];
 in
 {
   # Installed directly instead of through programs.kdeconnect, which opens

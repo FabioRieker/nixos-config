@@ -3,7 +3,14 @@
 {
   imports = [ (modulesPath + "/profiles/qemu-guest.nix") ];
 
-  boot.initrd.availableKernelModules = [ "ahci" "xhci_pci" "virtio_pci" "virtio_scsi" "sd_mod" "sr_mod" ];
+  boot.initrd.availableKernelModules = [
+    "ahci"
+    "xhci_pci"
+    "virtio_pci"
+    "virtio_scsi"
+    "sd_mod"
+    "sr_mod"
+  ];
   boot.kernelModules = [ "kvm-amd" ]; # nested virtualisation for the Android emulator
   hardware.cpu.amd.updateMicrocode = false; # microcode is loaded by the hypervisor
 
