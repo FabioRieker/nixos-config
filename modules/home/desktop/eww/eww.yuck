@@ -121,7 +121,7 @@
   "cat $HOME/.cache/forge/calendar.json 2>/dev/null || echo '[]'")
 
 ; ---------------------------------------------------------------- windows
-; popover windows are the bubble plus a 34 px transparent margin each side
+; popover windows are the bubble plus a 37 px transparent margin each side
 ; for its shadow (see eww.scss .pop)
 (defwindow closer
   :monitor 0 :stacking "fg" :exclusive false :focusable false :namespace "forge-pop-closer"
@@ -130,22 +130,22 @@
 
 (defwindow sound
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
-  :geometry (geometry :x 0 :y 0 :width "448px" :anchor "top left")
+  :geometry (geometry :x 0 :y 0 :width "492px" :anchor "top left")
   (sound))
 
 (defwindow network
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
-  :geometry (geometry :x 0 :y 0 :width "408px" :anchor "top left")
+  :geometry (geometry :x 0 :y 0 :width "448px" :anchor "top left")
   (network))
 
 (defwindow bluetooth
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
-  :geometry (geometry :x 0 :y 0 :width "428px" :anchor "top left")
+  :geometry (geometry :x 0 :y 0 :width "470px" :anchor "top left")
   (bluetooth))
 
 (defwindow calendar
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
-  :geometry (geometry :x 0 :y 0 :width "398px" :anchor "top left")
+  :geometry (geometry :x 0 :y 0 :width "437px" :anchor "top left")
   (cal))
 
 ; ---------------------------------------------------------------- media
@@ -190,12 +190,12 @@
 
 (defwindow media
   :monitor 0 :stacking "fg" :exclusive false :focusable false :namespace "forge-media"
-  :geometry (geometry :x 0 :y 0 :width "300px" :height "34px" :anchor "top left")
+  :geometry (geometry :x 0 :y 0 :width "330px" :height "38px" :anchor "top left")
   (mediapill))
 
 (defwindow mediapop
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
-  :geometry (geometry :x 0 :y 0 :width "368px" :anchor "top left")
+  :geometry (geometry :x 0 :y 0 :width "404px" :anchor "top left")
   (mediapop))
 
 ; ---------------------------------------------------------------- status
@@ -259,17 +259,17 @@
 
 (defwindow system
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
-  :geometry (geometry :x 0 :y 0 :width "428px" :anchor "top left")
+  :geometry (geometry :x 0 :y 0 :width "470px" :anchor "top left")
   (systempop))
 
 (defwindow servers
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
-  :geometry (geometry :x 0 :y 0 :width "408px" :anchor "top left")
+  :geometry (geometry :x 0 :y 0 :width "448px" :anchor "top left")
   (serverspop))
 
 (defwindow sunshine
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
-  :geometry (geometry :x 0 :y 0 :width "408px" :anchor "top left")
+  :geometry (geometry :x 0 :y 0 :width "448px" :anchor "top left")
   (sunshinepop))
 
 ; ---------------------------------------------------------------- control centre
@@ -350,10 +350,10 @@
 
 (defwindow cc
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
-  :geometry (geometry :x 0 :y 0 :width "574px" :anchor "top left")
+  :geometry (geometry :x 0 :y 0 :width "631px" :anchor "top left")
   (ccpop))
 
 (defwindow updates
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
-  :geometry (geometry :x 0 :y 0 :width "408px" :anchor "top left")
+  :geometry (geometry :x 0 :y 0 :width "448px" :anchor "top left")
   (updatespop))

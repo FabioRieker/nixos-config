@@ -185,14 +185,15 @@ let
         scale = 11;
       };
     };
-    # Bar text and icons sized for the 1.25 monitor scale.
+    # Bar text and icons sized for the screen at scale 1 (about 10 % over
+    # plain 1x, like the rest of the desktop's text).
     waybar = {
-      scale = 13;
-      icon_size = 16;
+      scale = 14;
+      icon_size = 18;
     };
     notification = {
       font = "Cantarell";
-      font_size = 10;
+      font_size = 11;
       position = "top-right";
     };
   };
@@ -727,6 +728,12 @@ in
   xdg.configFile."autostart/blueman.desktop".text =
     "[Desktop Entry]\nType=Application\nName=blueman\nHidden=true\n";
   # blueman-applet stays (it answers pairing requests) but without a tray icon.
+  # Text about 10 % over plain 1x in GTK apps, and the matching pointer size
+  # (the screen runs at scale 1, see hyde/forge-desktop.lua).
+  dconf.settings."org/gnome/desktop/interface" = {
+    text-scaling-factor = 1.1;
+    cursor-size = 28;
+  };
   dconf.settings."org/blueman/general".plugin-list = [
     "!StatusIcon"
     "!StatusNotifierItem"
@@ -1121,6 +1128,15 @@ in
         if [ -f "$toml" ] && grep -qx 'style = "forge-launcher"' "$toml"; then
           sed -i '/^\[rofi\.launch\]/,/^\[/{/^style = "forge-launcher"$/d}' "$toml"
           "$HOME/.local/lib/hyde/config.lua" --no-daemon >>"$log_dir/config.log" 2>&1 || true
+        fi
+        # 3h. The screen moved from scale 1.25 to 1: bar and notification text
+        #     seeded for 1.25 goes up a step, once (later edits are kept).
+        scale_marker="$XDG_STATE_HOME/hyde/.forge-scale1"
+        if [ -f "$toml" ] && [ ! -e "$scale_marker" ]; then
+          sed -i -e '/^\[waybar\]/,/^\[/{s/^scale = 13$/scale = 14/;s/^icon_size = 16$/icon_size = 18/}' \
+            -e '/^\[notification\]/,/^\[/{s/^font_size = 10$/font_size = 11/}' "$toml"
+          "$HOME/.local/lib/hyde/config.lua" --no-daemon >>"$log_dir/config.log" 2>&1 || true
+          touch "$scale_marker"
         fi
         launcher_marker="$XDG_STATE_HOME/hyde/.forge-launchpad-default"
         # forge-launcher is no longer a launcher style; move it to the grid

@@ -11,15 +11,15 @@
 
 GAP=0  # window top below the bar (layer-shell already skips its exclusive zone);
        # the bubble sits 10 px lower, inside the window's shadow margin
-SIDE=34 # transparent margin left and right of the bubble, for its shadow
-EDGE=12
+SIDE=37 # transparent margin left and right of the bubble, for its shadow
+EDGE=13
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/eww"
 e() { eww -c "$cfg" "$@"; }
 
 width_of() {
   case "$1" in
-    sound) echo 380 ;; bluetooth) echo 360 ;; network) echo 340 ;; calendar) echo 330 ;;
-    system) echo 360 ;; servers) echo 340 ;; sunshine) echo 340 ;; cc) echo 506 ;; updates) echo 340 ;; *) echo 340 ;;
+    sound) echo 418 ;; bluetooth) echo 396 ;; network) echo 374 ;; calendar) echo 363 ;;
+    system) echo 396 ;; servers) echo 374 ;; sunshine) echo 374 ;; cc) echo 557 ;; updates) echo 374 ;; *) echo 374 ;;
   esac
 }
 

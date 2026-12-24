@@ -15,7 +15,7 @@ start() {
   printf '%s\n' zen-beta kitty org.kde.dolphin intellij-idea \
     steam vesktop com.obsproject.Studio >"$pinned"
   systemd-run --user --quiet --collect --unit=forge-dock --slice=app-graphical.slice \
-    --description="Dock" "$(command -v nwg-dock-hyprland)" -d -hd 300 -p bottom -l top -i 44 -mb 10 -nolauncher \
+    --description="Dock" "$(command -v nwg-dock-hyprland)" -d -hd 300 -p bottom -l top -i 48 -mb 11 -nolauncher \
     -s style.css
 }
 

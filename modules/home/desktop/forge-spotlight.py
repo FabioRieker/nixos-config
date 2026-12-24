@@ -38,31 +38,31 @@ window.spotlight { background: transparent; }
 .bar {
   background-color: alpha(@forge-bg, 0.97);
   border: 1px solid alpha(@forge-fg, 0.14);
-  border-radius: 22px;
-  box-shadow: 0 18px 40px -12px alpha(black, 0.6);
-  padding: 8px;
-  /* room for the whole shadow: 18px down + 40px blur - 12px spread */
-  margin: 24px 32px 52px 32px;
+  border-radius: 24px;
+  box-shadow: 0 20px 44px -13px alpha(black, 0.6);
+  padding: 9px;
+  /* room for the whole shadow: 20px down + 44px blur - 13px spread */
+  margin: 26px 35px 57px 35px;
 }
 .bar entry, .bar entry > text {
   background: transparent; border: none; box-shadow: none; outline: none;
-  color: @forge-fg; font-family: "Cantarell"; font-size: 24px; min-height: 52px;
+  color: @forge-fg; font-family: "Cantarell"; font-size: 26px; min-height: 57px;
 }
 .bar entry > text > placeholder { color: alpha(@forge-fg, 0.38); }
-.bar image.lens { color: alpha(@forge-fg, 0.55); margin: 0 4px 0 14px; }
-.results { background: transparent; margin-top: 6px; }
-.results row { border-radius: 12px; padding: 6px 12px; background: transparent; }
+.bar image.lens { color: alpha(@forge-fg, 0.55); margin: 0 4px 0 15px; }
+.results { background: transparent; margin-top: 7px; }
+.results row { border-radius: 13px; padding: 7px 13px; background: transparent; }
 .results row:selected, .results row.selected { background-color: alpha(@forge-accent, 0.22); }
 .results row:hover { background-color: alpha(@forge-fg, 0.06); }
 .results .header {
-  font-size: 11px; font-weight: 700; color: alpha(@forge-fg, 0.45);
-  margin: 10px 14px 2px 14px;
+  font-size: 12px; font-weight: 700; color: alpha(@forge-fg, 0.45);
+  margin: 11px 15px 2px 15px;
 }
-.results .name { color: @forge-fg; font-size: 15px; }
-.results .path { color: alpha(@forge-fg, 0.50); font-size: 12px; }
-.results .kind { color: alpha(@forge-fg, 0.40); font-size: 12px; }
-.results .answer { color: @forge-accent; font-size: 22px; font-weight: 700; }
-.sep { background-color: alpha(@forge-fg, 0.10); min-height: 1px; margin: 0 10px; }
+.results .name { color: @forge-fg; font-size: 16px; }
+.results .path { color: alpha(@forge-fg, 0.50); font-size: 13px; }
+.results .kind { color: alpha(@forge-fg, 0.40); font-size: 13px; }
+.results .answer { color: @forge-accent; font-size: 24px; font-weight: 700; }
+.sep { background-color: alpha(@forge-fg, 0.10); min-height: 1px; margin: 0 11px; }
 """
 
 

@@ -130,10 +130,10 @@ stdenvNoCC.mkDerivation {
           --replace-fail '-c 0 -r 0 -m 0 --layout' '-c 0 -r 0 -m 0 ''${wlMargins:-} --layout'
 
         # Kitty and rofi at the sizes this desktop is designed for: a readable
-        # terminal at the 1.25 monitor scale, and launcher corners that match the
+        # terminal on the 110 PPI screen at scale 1, and launcher corners that match the
         # window rounding instead of tripling it.
         substituteInPlace Configs/.config/kitty/hyde.conf \
-          --replace-fail 'font_size 9.0' 'font_size 11.0' \
+          --replace-fail 'font_size 9.0' 'font_size 12.0' \
           --replace-fail 'window_padding_width 25' 'window_padding_width 18'
         substituteInPlace Configs/.local/lib/hyde/rofilaunch.sh \
           --replace-fail 'wind_border=$((hypr_border * 3))' 'wind_border=$((hypr_border * 3 / 2))' \

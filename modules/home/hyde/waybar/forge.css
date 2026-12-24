@@ -23,9 +23,9 @@ window#waybar {
     color: @main-fg;
 }
 
-/* 1px of clear space above and below the pills: the bar is 36px (45 device
-   pixels at 1.25, a whole number) so the round ends keep their soft edge
-   instead of being cut by the edge of the bar surface */
+/* 1px of clear space above and below the pills (the bar is 40px, the pills
+   38px), so the round ends keep their soft edge instead of touching the
+   edge of the bar surface */
 window#waybar > box {
     padding: 1px 0;
 }
@@ -42,8 +42,8 @@ tooltip.background {
 tooltip > box {
     background: alpha(@main-bg, 0.96);
     border: 1px solid alpha(@main-fg, 0.12);
-    border-radius: 12px;
-    padding: 4px 6px;
+    border-radius: 13px;
+    padding: 4px 7px;
 }
 
 tooltip label {
@@ -65,9 +65,9 @@ tooltip label {
 #custom-forge-power {
     background: alpha(@main-bg, 0.86);
     border: 1px solid alpha(@main-fg, 0.13); /* same hairline as the GTK4 panels; it also softens the round edge */
-    border-radius: 17px;
+    border-radius: 19px;
     color: @main-fg;
-    padding: 0 14px;
+    padding: 0 15px;
     transition: background-color 150ms cubic-bezier(0.25, 1, 0.5, 1),
         border-color 150ms cubic-bezier(0.25, 1, 0.5, 1),
         color 150ms cubic-bezier(0.25, 1, 0.5, 1),
@@ -91,7 +91,7 @@ tooltip label {
 
 #custom-forge-launcher,
 #custom-forge-power {
-    min-width: 34px;
+    min-width: 38px; /* a circle: as wide as the pill is tall */
     padding: 0;
     font-size: 1.15em;
 }
@@ -108,16 +108,16 @@ tooltip label {
 
 /* workspaces: dots, the active one stretched into an accent pill */
 #workspaces {
-    padding: 0 10px;
+    padding: 0 11px;
 }
 
 #workspaces button {
-    min-width: 8px;
-    min-height: 8px;
-    margin: 12px 4px; /* (bar height - dot) / 2: a dot, not a bar */
+    min-width: 9px;
+    min-height: 9px;
+    margin: 13px 4px; /* (bar height - dot) / 2: a dot, not a bar */
     padding: 0;
     font-size: 1px;
-    border-radius: 8px;
+    border-radius: 9px;
     background: alpha(@main-fg, 0.28);
     transition: min-width 180ms cubic-bezier(0.22, 1, 0.36, 1),
         background-color 180ms ease-out;
@@ -133,7 +133,7 @@ tooltip label {
 }
 
 #workspaces button.active {
-    min-width: 30px;
+    min-width: 33px;
     background: alpha(@wb-act-bg, 2.5);
 }
 
@@ -147,7 +147,7 @@ tooltip label {
 
 /* the focused window's title, as a centred notch */
 #window {
-    padding: 0 22px;
+    padding: 0 24px;
     font-weight: 600;
 }
 
@@ -157,7 +157,7 @@ window#waybar.empty #window {
 }
 
 #tray {
-    padding: 0 12px;
+    padding: 0 13px;
     /* named tray icons are drawn in their symbolic form, in the bar colour */
     -gtk-icon-style: symbolic;
     color: @main-fg;
@@ -172,7 +172,7 @@ window#waybar.empty #window {
 
 /* room for the mini-player pill (an eww layer drawn on top, 300 px wide) */
 #custom-forge-media {
-    min-width: 300px;
+    min-width: 330px;
     padding: 0;
     background: transparent;
     border-color: transparent;
@@ -180,17 +180,17 @@ window#waybar.empty #window {
 
 #tray > .needs-attention {
     background: alpha(@wb-hvr-bg, 0.4);
-    border-radius: 8px;
+    border-radius: 9px;
 }
 
 #forge-status {
-    padding: 0 6px;
+    padding: 0 7px;
 }
 
 #network,
 #bluetooth,
 #pulseaudio {
-    padding: 0 8px;
+    padding: 0 9px;
     color: @main-fg;
 }
 
@@ -210,12 +210,12 @@ window#waybar.empty #window {
 
 #clock {
     font-weight: 600;
-    padding: 0 16px;
+    padding: 0 18px;
 }
 
 /* status pills added by forge-status */
 #forge-tools {
-    padding: 0 6px;
+    padding: 0 7px;
 }
 
 #custom-forge-servers,
@@ -225,7 +225,7 @@ window#waybar.empty #window {
 #custom-forge-notify,
 #custom-forge-cc,
 #custom-forge-clip {
-    padding: 0 8px;
+    padding: 0 9px;
     color: @main-fg;
 }
 
@@ -258,7 +258,7 @@ window#waybar.empty #window {
 #custom-forge-focus {
     color: alpha(@wb-act-bg, 2.5);
     font-feature-settings: "tnum";
-    min-width: 72px;
+    min-width: 79px;
 }
 
 #custom-forge-focus.break {
@@ -277,7 +277,7 @@ window#waybar.empty #window {
     font-feature-settings: "tnum";
     /* the numbers are padded to two digits; a fixed width keeps the pill
        from jumping when the bar's font has no tabular digits */
-    min-width: 104px;
+    min-width: 114px;
 }
 
 #custom-forge-system.hot {

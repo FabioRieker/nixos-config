@@ -17,10 +17,11 @@ mkdir -p "$cache"
 e() { eww -c "$cfg" "$@"; }
 
 # Geometry in logical px, matching waybar/forge.jsonc + styles/forge.css:
-# margin-left 12 + launcher pill 36 + spacing 8; margin-top 8, height 34.
-PILL_X=56
-PILL_Y=-34 # layer-shell places it below the bar's exclusive zone (42 px)
-POP_SIDE=34 # popover shadow margin, see eww.scss .pop
+# margin-left 12 + launcher pill 40 (38 + border) + spacing 8; the pills sit
+# 1px below the bar's top (margin-top 8) and are 38 tall.
+PILL_X=60
+PILL_Y=-39 # layer-shell places it below the bar's exclusive zone (8 + 40 px)
+POP_SIDE=37 # popover shadow margin, see eww.scss .pop
 
 ensure_daemon() {
   e ping >/dev/null 2>&1 && return

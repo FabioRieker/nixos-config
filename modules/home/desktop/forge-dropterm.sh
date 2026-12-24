@@ -20,8 +20,8 @@ if ! hyprctl -j clients | jq -e '.[] | select(.class == "forge-dropterm")' >/dev
   # Set here because kitty's own initial size wins over a size rule.
   read -r mx my mw mh < <(hyprctl -j monitors | jq -r '[.[] | select(.focused)][0] | "\(.x) \(.y) \((.width / .scale) | floor) \((.height / .scale) | floor)"')
   if [ -n "$addr" ] && [ -n "$mw" ]; then
-    hyprctl dispatch "hl.dsp.window.resize({x = $((mw - 28)), y = $((mh * 60 / 100)), relative = false, window = \"address:$addr\"})" >/dev/null
-    hyprctl dispatch "hl.dsp.window.move({x = $((mx + 14)), y = $((my + 56)), relative = false, window = \"address:$addr\"})" >/dev/null
+    hyprctl dispatch "hl.dsp.window.resize({x = $((mw - 26)), y = $((mh * 60 / 100)), relative = false, window = \"address:$addr\"})" >/dev/null
+    hyprctl dispatch "hl.dsp.window.move({x = $((mx + 13)), y = $((my + 61)), relative = false, window = \"address:$addr\"})" >/dev/null
   fi
 fi
 hyprctl dispatch 'hl.dsp.workspace.toggle_special("dropterm")' >/dev/null

@@ -4,37 +4,46 @@
 -- Input: Spanish layout.
 hl.config({ input = { kb_layout = "es" } })
 
--- Display. A 34" 3440x1440 panel is about 110 PPI: at scale 1 text is tiny
--- from a normal seating distance. 1.25 gives a 2752x1152 logical desktop (both
--- whole numbers, so nothing lands between pixels). "highrr" picks the highest
--- refresh rate: some monitors advertise a 50 Hz mode as preferred.
--- The main screen is pinned at 0x0: with "auto" it moved aside whenever
--- another output (a headless one, a TV) appeared, and the bar, popovers and
--- hot corners went with it.
-hl.monitor({ output = "DP-1", mode = "highrr", position = "0x0", scale = 1.25 })
-hl.monitor({ output = "", mode = "highrr", position = "auto", scale = 1.25 })
+-- Display. A 34" 3440x1440 panel is about 110 PPI. It runs at scale 1, so
+-- every surface (including GTK3 ones like the bar, which cannot draw at a
+-- fractional scale) maps pixel for pixel and stays sharp. Text is made about
+-- 10 % larger by the toolkits instead (GTK text scaling, Qt and X11 DPI) and
+-- the desktop's own panels are sized for it.
+-- "highrr" picks the highest refresh rate: some monitors advertise a 50 Hz
+-- mode as preferred. The main screen is pinned at 0x0: with "auto" it moved
+-- aside whenever another output (a headless one, a TV) appeared, and the bar,
+-- popovers and hot corners went with it.
+hl.monitor({ output = "DP-1", mode = "highrr", position = "0x0", scale = 1 })
+hl.monitor({ output = "", mode = "highrr", position = "auto", scale = 1 })
 
--- X11 apps (Steam, games through Proton, some IDEs) are not scaled by the
--- compositor: they stay sharp and see the real 3440x1440 mode, so games run
--- at native resolution. Their UI is enlarged by the toolkits instead (Xft.dpi
--- below, STEAM_FORCE_DESKTOPUI_SCALING).
+-- X11 apps (Steam, games through Proton, some IDEs) see the real 3440x1440
+-- mode; their UI is enlarged by Xft.dpi (106 = 96 x 1.1) and Steam's own
+-- setting, Qt apps by QT_FONT_DPI.
 hl.config({ xwayland = { force_zero_scaling = true } })
-hl.env("STEAM_FORCE_DESKTOPUI_SCALING", "1.25")
+hl.env("STEAM_FORCE_DESKTOPUI_SCALING", "1.1")
+hl.env("QT_FONT_DPI", "106")
 hl.on("hyprland.start", function()
-	hl.exec_cmd("sh -c 'printf \"Xft.dpi: 120\\n\" | xrdb -merge'")
+	hl.exec_cmd("sh -c 'printf \"Xft.dpi: 106\\n\" | xrdb -merge'")
 end)
+
+-- Pointer a size up from HyDE's 24, in step with the text (GTK apps read the
+-- same size from dconf, see hyde.nix).
+if hyde and hyde.config and hyde.config.ui then
+	hyde.config.ui.cursor_size = 28
+	hl.exec_cmd("hyprctl setcursor " .. hyde.config.ui.cursor_theme .. " 28")
+end
 
 -- Geometry shared by every theme: gaps sized for an ultrawide, one corner
 -- radius everywhere (rofi and the bar read it back from Hyprland), a soft
 -- shadow for depth instead of heavy borders.
 hl.config({
 	general = {
-		gaps_in = 5,
-		gaps_out = 12,
+		gaps_in = 6,
+		gaps_out = 13,
 		border_size = 2,
 	},
 	decoration = {
-		rounding = 12,
+		rounding = 13,
 		rounding_power = 2.6,
 		active_opacity = 1.0,
 		-- HyDE fades unfocused windows to 0.75; on a busy wallpaper that
@@ -280,14 +289,14 @@ hl.window_rule({
 	pin = true,
 	opaque = true,
 	size = "(monitor_w*0.22) (monitor_w*0.22*0.5625)",
-	move = "(monitor_w-monitor_w*0.22-24) (monitor_h-monitor_w*0.22*0.5625-24)",
+	move = "(monitor_w-monitor_w*0.22-13) (monitor_h-monitor_w*0.22*0.5625-13)",
 })
 -- Small settings windows open centred at a usable size, not in a corner.
 hl.window_rule({
 	name = "forge_settings_dialogs",
 	match = { class = "^(org.pulseaudio.pavucontrol|pavucontrol|nm-connection-editor|blueman-manager|nwg-look)$" },
 	float = true,
-	size = "900 640",
+	size = "990 704",
 	center = true,
 })
 

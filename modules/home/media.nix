@@ -13,9 +13,9 @@ let
     paths = [ pkgs.vlc ];
     nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild = ''
-      # VLC runs through XWayland, which is not scaled here (sharp games):
-      # Qt scales its interface to the desktop's 1.25 instead.
-      wrapProgram $out/bin/vlc --set QT_QPA_PLATFORMTHEME qt5ct --set QT_SCALE_FACTOR 1.25
+      # VLC follows the desktop's Qt theme; its text size comes from
+      # QT_FONT_DPI like every Qt app (hyde/forge-desktop.lua).
+      wrapProgram $out/bin/vlc --set QT_QPA_PLATFORMTHEME qt5ct
       # The launcher entry points at the unwrapped binary by absolute path.
       desktop=$out/share/applications/vlc.desktop
       cp --remove-destination "$(readlink -f "$desktop")" "$desktop"

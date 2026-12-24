@@ -10,7 +10,7 @@ $accent-fg: rgb(30, 30, 46);
 * {
   all: unset;
   font-family: "Cantarell", "Symbols Nerd Font Mono", sans-serif;
-  font-size: 14px;
+  font-size: 15px;
   color: $fg;
 }
 
@@ -26,16 +26,16 @@ window,
 }
 
 .pop {
-  padding: 16px;
-  border-radius: 18px;
+  padding: 18px;
+  border-radius: 20px;
   background-color: rgba($bg, 0.80); // Hyprland blurs what is behind it
   border: 1px solid rgba($fg, 0.14);
   // The soft shadow is drawn inside the window's transparent margin. The
   // margin has to be wider than the shadow reaches: a shadow cut off at the
   // window edge shows up as a pale rectangle around the bubble. Negative
   // spread keeps the reach short at the top, next to the bar.
-  margin: 10px 34px 40px 34px;
-  box-shadow: 0 8px 18px -4px rgba(0, 0, 0, 0.30);
+  margin: 11px 37px 44px 37px;
+  box-shadow: 0 9px 20px -4px rgba(0, 0, 0, 0.30);
 }
 
 .head {
@@ -44,11 +44,11 @@ window,
 
 .title {
   font-weight: 700;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .big {
-  font-size: 20px;
+  font-size: 22px;
 }
 
 .value,
@@ -62,7 +62,7 @@ window,
 
 .section {
   padding: 0 4px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: rgba($fg, 0.55);
 }
@@ -74,11 +74,11 @@ window,
 }
 
 .round {
-  min-width: 34px;
-  min-height: 34px;
-  border-radius: 17px;
+  min-width: 37px;
+  min-height: 37px;
+  border-radius: 19px;
   font-family: "Symbols Nerd Font Mono";
-  font-size: 17px;
+  font-size: 19px;
   transition: background-color 160ms ease-out;
 }
 
@@ -101,7 +101,7 @@ window,
 }
 
 .slider trough {
-  min-height: 8px;
+  min-height: 9px;
   border-radius: 4px;
   background-color: rgba($fg, 0.14);
 }
@@ -112,17 +112,17 @@ window,
 }
 
 .slider slider {
-  min-width: 20px;
-  min-height: 20px;
-  margin: -6px;
-  border-radius: 10px;
+  min-width: 22px;
+  min-height: 22px;
+  margin: -7px;
+  border-radius: 11px;
   background-color: $fg;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
 .item {
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
   transition: background-color 140ms ease-out;
 }
 
@@ -138,7 +138,7 @@ window,
 .check,
 .chev {
   font-family: "Symbols Nerd Font Mono";
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .check {
@@ -146,8 +146,8 @@ window,
 }
 
 .footer {
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
   transition: background-color 140ms ease-out;
 }
 
@@ -160,9 +160,9 @@ window,
 }
 
 .switch {
-  min-width: 44px;
-  min-height: 26px;
-  border-radius: 13px;
+  min-width: 48px;
+  min-height: 29px;
+  border-radius: 14px;
   padding: 3px;
   transition: background-color 160ms ease-out;
 }
@@ -176,15 +176,15 @@ window,
 }
 
 .knob {
-  min-width: 20px;
-  min-height: 20px;
-  border-radius: 10px;
+  min-width: 22px;
+  min-height: 22px;
+  border-radius: 11px;
   background-color: white;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .pop.cal {
-  padding: 20px 22px;
+  padding: 22px 24px;
 }
 
 .calendar {
@@ -203,7 +203,7 @@ window,
 .calendar:selected {
   background-color: $accent;
   color: $accent-fg;
-  border-radius: 8px;
+  border-radius: 9px;
 }
 
 .calendar.button {
@@ -217,9 +217,9 @@ window,
 // ---------------------------------------------------------------- media
 // the pill matches the bar's pills (styles/forge.css): same fill, edge, radius
 .mpill {
-  min-height: 32px;
-  padding: 0 6px 0 5px;
-  border-radius: 17px;
+  min-height: 35px;
+  padding: 0 7px 0 6px;
+  border-radius: 19px;
   background-color: rgba($bg, 0.86);
   border: 1px solid rgba($fg, 0.08);
   transition: background-color 200ms cubic-bezier(0.25, 1, 0.5, 1);
@@ -231,7 +231,7 @@ window,
 }
 
 .mline {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -251,15 +251,15 @@ window,
 }
 
 .tbtn {
-  min-width: 26px;
-  min-height: 26px;
-  border-radius: 13px;
+  min-width: 29px;
+  min-height: 29px;
+  border-radius: 14px;
   transition: background-color 140ms ease-out;
 }
 
 .tbtn label {
   font-family: "Symbols Nerd Font Mono";
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .tbtn:hover {
@@ -267,13 +267,13 @@ window,
 }
 
 .transport.big .tbtn {
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 22px;
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 24px;
 }
 
 .transport.big .tbtn label {
-  font-size: 24px;
+  font-size: 26px;
 }
 
 .transport.big .tbtn.main {
@@ -285,23 +285,23 @@ window,
 }
 
 .media .artist {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .small {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .seek trough {
-  min-height: 5px;
+  min-height: 6px;
   border-radius: 3px;
 }
 
 .seek slider {
-  min-width: 12px;
-  min-height: 12px;
+  min-width: 13px;
+  min-height: 13px;
   margin: -4px;
-  border-radius: 6px;
+  border-radius: 7px;
 }
 
 .times {
@@ -316,12 +316,12 @@ window,
 .graph {
   color: $accent;
   background-color: rgba($fg, 0.05);
-  border-radius: 6px;
+  border-radius: 7px;
 }
 
 .dot {
   font-family: "Symbols Nerd Font Mono";
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .dot.up {
@@ -342,20 +342,20 @@ window,
 
 // network throughput: fixed width so the popover does not jump
 .speeds {
-  padding: 2px 8px;
+  padding: 2px 9px;
 }
 
 .speed {
-  min-width: 96px;
+  min-width: 106px;
   font-feature-settings: "tnum";
 }
 
 // ---------------------------------------------------------------- control centre
 .tile {
-  min-height: 74px;
-  min-width: 96px;
-  padding: 10px 8px;
-  border-radius: 16px;
+  min-height: 81px;
+  min-width: 106px;
+  padding: 11px 9px;
+  border-radius: 18px;
   background-color: rgba($fg, 0.07);
   transition: background-color 160ms cubic-bezier(0.25, 1, 0.5, 1);
 }
@@ -374,28 +374,28 @@ window,
 
 .tile-icon {
   font-family: "Symbols Nerd Font Mono";
-  font-size: 20px;
+  font-size: 22px;
 }
 
 .tile-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .card {
-  padding: 10px 12px;
-  border-radius: 16px;
+  padding: 11px 13px;
+  border-radius: 18px;
   background-color: rgba($fg, 0.05);
 }
 
 .cc-cover {
-  border-radius: 10px;
+  border-radius: 11px;
 }
 
 .link {
-  padding: 2px 10px;
-  border-radius: 10px;
-  font-size: 12px;
+  padding: 2px 11px;
+  border-radius: 11px;
+  font-size: 13px;
   background-color: rgba($fg, 0.08);
 }
 
@@ -409,8 +409,8 @@ window,
 }
 
 .actions .action {
-  min-height: 40px;
-  border-radius: 14px;
+  min-height: 44px;
+  border-radius: 15px;
   background-color: rgba($fg, 0.07);
   transition: background-color 160ms ease-out;
 }
@@ -421,7 +421,7 @@ window,
 
 .actions .action label {
   font-family: "Symbols Nerd Font Mono";
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .actions .action:hover label {
@@ -429,9 +429,9 @@ window,
 }
 
 .chips .chip {
-  padding: 5px 0;
-  border-radius: 12px;
-  font-size: 12px;
+  padding: 6px 0;
+  border-radius: 13px;
+  font-size: 13px;
   font-weight: 600;
   background-color: rgba($fg, 0.07);
 }
@@ -451,11 +451,11 @@ window,
 .action.stop label { color: #e06c75; }
 
 .events .event { padding: 2px 4px; }
-.events .when { min-width: 118px; opacity: 0.7; font-feature-settings: "tnum"; }
+.events .when { min-width: 130px; opacity: 0.7; font-feature-settings: "tnum"; }
 
 /* system popover: a small bar chart per meter */
 .spark {
-  min-height: 30px;
+  min-height: 33px;
 }
 
 .spark-bar {

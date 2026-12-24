@@ -26,7 +26,7 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
 }
 
 .notification-row .notification-background {
-  padding: 6px 10px;
+  padding: 7px 11px;
 }
 
 .notification-row .notification-background .notification,
@@ -34,10 +34,10 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
   background: alpha(@forge-bg, 0.90);
   color: @forge-fg;
   border: 1px solid alpha(@forge-fg, 0.12);
-  border-radius: 18px;
+  border-radius: 20px;
   padding: 4px;
   opacity: 1;
-  box-shadow: 0 6px 16px -6px alpha(black, 0.45);
+  box-shadow: 0 7px 18px -7px alpha(black, 0.45);
   transition: background 160ms ease-out, border-color 160ms ease-out;
 }
 
@@ -55,12 +55,12 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
 .notification-action {
   background: transparent;
   border: none;
-  border-radius: 14px;
+  border-radius: 15px;
   color: @forge-fg;
 }
 
 .notification-default-action {
-  padding: 8px;
+  padding: 9px;
 }
 
 .notification-default-action:hover {
@@ -69,7 +69,7 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
 
 .notification-action {
   margin: 4px;
-  padding: 6px 10px;
+  padding: 7px 11px;
   background: alpha(@forge-fg, 0.08);
 }
 
@@ -79,26 +79,26 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
 }
 
 .summary {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: @forge-fg;
   text-shadow: none;
 }
 
 .time {
-  font-size: 11px;
+  font-size: 12px;
   color: alpha(@forge-fg, 0.6);
-  margin-right: 30px;
+  margin-right: 33px;
 }
 
 .body {
-  font-size: 13px;
+  font-size: 14px;
   color: alpha(@forge-fg, 0.82);
 }
 
 .notification-icon, .image {
-  border-radius: 12px;
-  margin-right: 8px;
+  border-radius: 13px;
+  margin-right: 9px;
 }
 
 /* the close button, top right of each card */
@@ -107,9 +107,9 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
   color: @forge-fg;
   border: none;
   border-radius: 50%;
-  min-width: 22px;
-  min-height: 22px;
-  margin: 8px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 9px;
   padding: 0;
   box-shadow: none;
 }
@@ -124,9 +124,9 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
   background: alpha(@forge-bg, 0.88);
   color: @forge-fg;
   border: 1px solid alpha(@forge-fg, 0.14);
-  border-radius: 20px;
-  padding: 10px 4px;
-  box-shadow: 0 10px 24px -8px alpha(black, 0.5);
+  border-radius: 22px;
+  padding: 11px 4px;
+  box-shadow: 0 11px 26px -9px alpha(black, 0.5);
 }
 
 .control-center-list, .control-center-list-placeholder {
@@ -135,20 +135,20 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
 }
 
 .widget-title {
-  margin: 8px 14px 4px 14px;
-  font-size: 16px;
+  margin: 9px 15px 4px 15px;
+  font-size: 18px;
   font-weight: 700;
   color: @forge-fg;
 }
 
 .widget-title > button {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: @forge-fg;
   background: alpha(@forge-fg, 0.08);
   border: none;
-  border-radius: 12px;
-  padding: 4px 12px;
+  border-radius: 13px;
+  padding: 4px 13px;
   box-shadow: none;
 }
 
@@ -158,13 +158,13 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
 }
 
 .widget-dnd {
-  margin: 4px 14px 8px 14px;
-  font-size: 13px;
+  margin: 4px 15px 9px 15px;
+  font-size: 14px;
   color: alpha(@forge-fg, 0.8);
 }
 
 .widget-dnd > switch {
-  border-radius: 14px;
+  border-radius: 15px;
   background: alpha(@forge-fg, 0.14);
   border: none;
 }
@@ -174,7 +174,7 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
 }
 
 .widget-dnd > switch slider {
-  border-radius: 12px;
+  border-radius: 13px;
   background: @forge-fg;
 }
 
@@ -184,7 +184,7 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
 }
 
 .notification-group-headers {
-  margin: 4px 16px;
+  margin: 4px 18px;
   color: alpha(@forge-fg, 0.75);
 }
 
@@ -202,7 +202,7 @@ notificationwindow, blankwindow, .floating-notifications, .control-center-window
   background: alpha(@forge-fg, 0.08);
   color: @forge-fg;
   border: none;
-  border-radius: 12px;
+  border-radius: 13px;
   box-shadow: none;
 }
 
