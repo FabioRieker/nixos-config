@@ -375,7 +375,7 @@ window,
 }
 
 .ctoggle {
-  padding: 6px 8px 6px 6px;
+  padding: 5px 4px;
   border-radius: 14px;
   transition: background-color 160ms cubic-bezier(0.25, 1, 0.5, 1);
 }
@@ -385,9 +385,9 @@ window,
 }
 
 .cdisc {
-  min-width: 38px;
-  min-height: 38px;
-  border-radius: 19px;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 17px;
   background-color: rgba($fg, 0.13);
   transition: background-color 160ms cubic-bezier(0.25, 1, 0.5, 1), box-shadow 160ms ease-out;
 }
@@ -409,7 +409,7 @@ window,
 
 .cdisc-icon {
   font-family: "Symbols Nerd Font Mono";
-  font-size: 18px;
+  font-size: 17px;
 }
 
 .ctoggle.on .cdisc-icon {
@@ -459,21 +459,19 @@ window,
   font-weight: 600;
 }
 
-// the record tile: a ring with a dot in the accent colour; recording turns
-// the tile to the accent and the dot into a square (stop)
+// the record tile: a solid red dot in a ring; while recording the tile takes
+// the accent fill and the dot becomes a rounded square (stop)
 .rec-ring {
-  min-width: 22px;
-  min-height: 22px;
-  border-radius: 13px;
-  border: 2px solid $accent;
-  padding: 4px;
+  border-radius: 999px;
+  border: 2px solid rgba($fg, 0.75);
+  padding: 3px;
 }
 
 .rec-dot {
-  min-width: 14px;
-  min-height: 14px;
-  border-radius: 7px;
-  background-color: $accent;
+  min-width: 16px;
+  min-height: 16px;
+  border-radius: 999px;
+  background-color: #ff453a;
 }
 
 .csquare.rec.on .rec-ring {
@@ -481,8 +479,10 @@ window,
 }
 
 .csquare.rec.on .rec-dot {
+  min-width: 12px;
+  min-height: 12px;
+  margin: 2px;
   border-radius: 3px;
-  background-color: $accent-fg;
 }
 
 // capsule sliders: a tall rounded trough with the level as a solid fill, no
@@ -563,7 +563,8 @@ window,
 }
 
 .cbtn.on {
-  background-color: rgba($accent, 0.85);
+  background-color: $accent;
+  border-color: transparent;
 }
 
 .cbtn.on label {

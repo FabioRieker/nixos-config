@@ -283,9 +283,9 @@
 ; Control centre pieces, in the glass style of the other popovers:
 ; round toggles with a label and their state, square tiles, capsule sliders
 ; and a row of small round buttons. "on" is drawn with the accent fill.
-(defwidget ctoggle [icon label state on cmd]
-  (button :class "ctoggle ${on ? 'on' : ''}" :onclick cmd :hexpand true
-    (box :space-evenly false :spacing 10
+(defwidget ctoggle [icon label state on cmd ?tip]
+  (button :class "ctoggle ${on ? 'on' : ''}" :onclick cmd :hexpand true :tooltip {tip ?: ""}
+    (box :space-evenly false :spacing 7
       (box :class "cdisc" :valign "center" :halign "center" (label :class "cdisc-icon" :text icon))
       (box :orientation "v" :space-evenly false :valign "center"
         (label :class "clabel" :xalign 0 :limit-width 13 :text label)
@@ -311,18 +311,25 @@
 (defwidget ccpop []
   (box :class "pop cc" :orientation "v" :space-evenly false :spacing 12
     (box :spacing 12 :space-evenly true
-      (box :class "module conn" :orientation "v" :spacing 4 :space-evenly true
+      ; empty boxes above, between and below the rows share the spare height,
+      ; so the two rows sit evenly in a block as tall as the two squares
+      (box :class "module conn" :orientation "v" :space-evenly false
+        (box :vexpand true)
         (box :spacing 4 :space-evenly true
           (ctoggle :icon {(cc.nettype ?: "") == "wifi" ? "󰖩" : (cc.nettype ?: "") == "ethernet" ? "󰈀" : "󰤮"}
-            :label "Network" :state {(cc.netname ?: "") != "" ? cc.netname : "Not connected"}
+            :label "Network" :tip {cc.netname ?: "Not connected"}
+            :state {(cc.nettype ?: "") == "ethernet" ? "Wired" : (cc.netname ?: "") != "" ? cc.netname : "Off"}
             :on {(cc.nettype ?: "") != ""} :cmd "forge-pop toggle network")
           (ctoggle :icon {cc.bt ?: false ? "󰂯" : "󰂲"} :label "Bluetooth" :state {cc.bt ?: false ? "On" : "Off"}
             :on {cc.bt ?: false} :cmd "forge-pop bt-toggle"))
+        (box :vexpand true)
         (box :spacing 4 :space-evenly true
-          (ctoggle :icon "󰄜" :label "Phone" :state {(cc.phone ?: 0) > 0 ? "Connected" : "Not connected"}
+          (ctoggle :icon "󰄜" :label "Phone" :state {(cc.phone ?: 0) > 0 ? "Connected" : "Off"}
+            :tip {(cc.phone ?: 0) > 0 ? "Phone connected" : "No phone connected"}
             :on {(cc.phone ?: 0) > 0} :cmd "forge-pop launch kdeconnect-app")
           (ctoggle :icon "󰍶" :label "Silence" :state {cc.dnd ?: false ? "On" : "Off"}
-            :on {cc.dnd ?: false} :cmd "forge-pop dnd")))
+            :on {cc.dnd ?: false} :cmd "forge-pop dnd"))
+        (box :vexpand true))
       (box :orientation "v" :spacing 12 :space-evenly true
         (box :spacing 12 :space-evenly true
           (csquare :icon "󱎫" :label "Study" :on {cc.focus ?: false} :cmd "forge-pop focus")
@@ -332,7 +339,7 @@
           (button :class "csquare rec ${cc.rec ?: false ? 'on' : ''}" :hexpand true
             :onclick "forge-pop launch forge-shot ${cc.rec ?: false ? 'stop' : 'record'}"
             (box :orientation "v" :space-evenly false :spacing 6 :valign "center" :halign "center"
-              (box :class "rec-ring" :halign "center" (box :class "rec-dot"))
+              (box :class "rec-ring" :halign "center" :valign "center" (box :class "rec-dot" :halign "center" :valign "center"))
               (label :class "csq-label" :text {cc.rec ?: false ? "Stop" : "Record"}))))))
     (box :visible {(media.status ?: "") != ""} :class "module media-mod" :space-evenly false :spacing 14
       (image :class "cc-cover" :path {media.cover ?: ""} :image-width 58 :image-height 58)
