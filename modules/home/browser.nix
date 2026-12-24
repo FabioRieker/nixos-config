@@ -13,11 +13,70 @@
   config,
   inputs,
   lib,
+  pkgs,
   ...
 }:
 
 let
   themeFile = "${config.xdg.cacheHome}/hyde/wallbash/zen-theme.json";
+  autoconfigPrefs = pkgs.writeText "zen-autoconfig.js" ''
+    pref("general.config.filename", "mozilla.cfg");
+    pref("general.config.obscure_value", 0);
+    pref("general.config.sandbox_enabled", false);
+  '';
+  # Hands the wallpaper palette to Zen's theme engine (see the top of this
+  # file). Wrapped in try blocks: a change inside Zen only stops the
+  # tinting, never the browser.
+  themeScript = pkgs.writeText "zen-mozilla.cfg" (
+    "// forge: Zen's workspace theme follows the wallpaper\n"
+    + ''
+    try {
+      (function () {
+        var file = "${themeFile}";
+        // a failure is noted in the forge.theme.error pref (about:config)
+        var note = function (win, e) {
+          try { win.Services.prefs.setStringPref("forge.theme.error", String(e)); } catch (e2) {}
+        };
+        var apply = async function (win) {
+          try {
+            var picker = win.gZenThemePicker;
+            var spaces = win.gZenWorkspaces;
+            if (!picker || !spaces || !picker.promiseInitialized) return;
+            await picker.promiseInitialized;
+            var info = await win.IOUtils.stat(file);
+            if (info.lastModified === win.forgeThemeStamp) return;
+            win.forgeThemeStamp = info.lastModified;
+            var p = JSON.parse(await win.IOUtils.readUTF8(file));
+            var dots = p.colors.map(function (c, i) {
+              return {
+                c: c, isCustom: false, algorithm: "floating", isPrimary: i === 0,
+                lightness: 50, position: picker.calculateInitialPosition(c), type: "undefined",
+              };
+            });
+            win.Services.prefs.setStringPref("zen.theme.accent-color", p.accent);
+            spaces.getWorkspaces().forEach(function (ws) {
+              ws.theme = picker.constructor.getTheme(dots, p.opacity, p.texture);
+              spaces.saveWorkspace(ws);
+            });
+            picker.onWorkspaceChange(spaces.getActiveWorkspace());
+            win.Services.prefs.setStringPref("forge.theme.applied", p.accent + " " + new Date().toISOString());
+          } catch (e) {
+            note(win, e);
+          }
+        };
+        var obs = Components.classes["@mozilla.org/observer-service;1"]
+          .getService(Components.interfaces.nsIObserverService);
+        obs.addObserver({
+          observe: function (win) {
+            // the theme picker comes a little later, once the spaces are read
+            win.setTimeout(function () { apply(win); }, 1500);
+            win.setInterval(function () { apply(win); }, 3000);
+          },
+        }, "browser-delayed-startup-finished");
+      })();
+    } catch (e) {}
+    ''
+  );
 in
 {
   # Pywalfox themed the browser before Zen's own theme engine was used: its
@@ -33,53 +92,20 @@ in
     # Hands the wallpaper palette to Zen's theme engine (see the top of this
     # file). Wrapped in try blocks: a change inside Zen only stops the
     # tinting, never the browser.
-    extraPrefs = ''
-      try {
-        (function () {
-          var file = "${themeFile}";
-          // a failure is noted in the forge.theme.error pref (about:config)
-          var note = function (win, e) {
-            try { win.Services.prefs.setStringPref("forge.theme.error", String(e)); } catch (e2) {}
-          };
-          var apply = async function (win) {
-            try {
-              var picker = win.gZenThemePicker;
-              var spaces = win.gZenWorkspaces;
-              if (!picker || !spaces || !picker.promiseInitialized) return;
-              await picker.promiseInitialized;
-              var info = await win.IOUtils.stat(file);
-              if (info.lastModified === win.forgeThemeStamp) return;
-              win.forgeThemeStamp = info.lastModified;
-              var p = JSON.parse(await win.IOUtils.readUTF8(file));
-              var dots = p.colors.map(function (c, i) {
-                return {
-                  c: c, isCustom: false, algorithm: "floating", isPrimary: i === 0,
-                  lightness: 50, position: picker.calculateInitialPosition(c), type: "undefined",
-                };
-              });
-              win.Services.prefs.setStringPref("zen.theme.accent-color", p.accent);
-              spaces.getWorkspaces().forEach(function (ws) {
-                ws.theme = picker.constructor.getTheme(dots, p.opacity, p.texture);
-                spaces.saveWorkspace(ws);
-              });
-              picker.onWorkspaceChange(spaces.getActiveWorkspace());
-              win.Services.prefs.setStringPref("forge.theme.applied", p.accent + " " + new Date().toISOString());
-            } catch (e) {
-              note(win, e);
-            }
-          };
-          var obs = Components.classes["@mozilla.org/observer-service;1"]
-            .getService(Components.interfaces.nsIObserverService);
-          obs.addObserver({
-            observe: function (win) {
-              // the theme picker comes a little later, once the spaces are read
-              win.setTimeout(function () { apply(win); }, 1500);
-              win.setInterval(function () { apply(win); }, 3000);
-            },
-          }, "browser-delayed-startup-finished");
-        })();
-      } catch (e) {}
-    '';
+    # Gecko reads its startup script and prefs next to the real binary (the
+    # unwrapped package), not next to the wrapper, so they go there.
+    unwrappedPackage =
+      (inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.beta-unwrapped.override {
+        inherit (config.programs.zen-browser) policies;
+      }).overrideAttrs
+        (old: {
+          postInstall = (old.postInstall or "") + ''
+            for d in "$out"/lib/zen-bin-*; do
+              install -Dm644 ${autoconfigPrefs} "$d/defaults/pref/autoconfig.js"
+              install -Dm644 ${themeScript} "$d/mozilla.cfg"
+            done
+          '';
+        });
     setAsDefaultBrowser = true;
 
     # https://mozilla.github.io/policy-templates/
