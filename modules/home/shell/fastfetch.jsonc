@@ -1,66 +1,61 @@
 // fastfetch -- managed by the NixOS configuration.
 //
-// The logo is HyDE's square crop of the current wallpaper, drawn with the
-// kitty graphics protocol, so it changes with every wallpaper. Colours are
-// ANSI names and follow the terminal palette that wallbash rewrites.
+// A NixOS snowflake and a short list in three groups (system, session,
+// hardware). Every colour is an ANSI name, so it follows the terminal palette
+// that wallbash rewrites with each wallpaper: the logo and the keys take the
+// wallpaper's accents, the values stay in the normal text colour and the
+// details are dimmed.
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "type": "kitty-direct",
-    "source": "~/.cache/hyde/wall.sqre",
-    "width": 34,
-    "height": 17,
+    "type": "builtin",
+    "source": "nixos",
+    "color": { "1": "blue", "2": "cyan" },
     "padding": { "top": 1, "left": 2, "right": 4 }
   },
   "display": {
-    "separator": "",
+    "separator": "  ",
     "color": {
       "keys": "blue",
-      "title": "blue",
+      "title": "cyan",
       "output": "default"
     },
-    "key": { "width": 14 },
+    "key": { "width": 11 },
     "size": { "binaryPrefix": "iec", "ndigits": 1 },
-    "percent": { "type": 3, "color": { "green": "green", "yellow": "yellow", "red": "red" } },
-    "bar": { "char": { "elapsed": "━", "total": "━" }, "width": 12, "border": null },
+    "percent": { "type": 3, "color": { "green": "cyan", "yellow": "yellow", "red": "red" } },
+    "bar": { "char": { "elapsed": "■", "total": "■" }, "width": 10, "border": null, "color": { "total": "90" } },
     "freq": { "ndigits": 1 }
   },
   "modules": [
     "break",
     {
       "type": "title",
-      "format": "{user-name-colored}{#90}@{#}{host-name-colored}"
+      "format": "{#1;36}{user-name}{#0;90} @ {#1;36}{host-name}"
     },
-    { "type": "separator", "string": "─", "outputColor": "90", "length": 44 },
+    { "type": "separator", "string": "─", "outputColor": "90", "length": 38 },
 
-    { "type": "os", "key": "\uf313  os", "format": "{pretty-name} {arch}" },
-    { "type": "kernel", "key": "\uf17c  kernel", "format": "{release}" },
-    { "type": "uptime", "key": "\uf017  uptime" },
-    { "type": "packages", "key": "\uf487  packages" },
+    { "type": "os", "key": "\uf313 system", "format": "{pretty-name} {#90}{arch}" },
+    { "type": "kernel", "key": "\uf17c kernel", "format": "{release}" },
+    { "type": "uptime", "key": "\uf017 uptime" },
+    { "type": "packages", "key": "\uf487 packages", "format": "{all}" },
     "break",
 
-    { "type": "wm", "key": "\uf2d0  wm", "format": "{pretty-name} {version}" },
-    {
-      "type": "command",
-      "key": "\uf1fc  theme",
-      "shell": "/bin/sh",
-      "text": ". \"${XDG_STATE_HOME:-$HOME/.local/state}/hyde/staterc\" 2>/dev/null; echo \"${HYDE_THEME:-none}\""
-    },
-    { "type": "terminal", "key": "\ue795  terminal", "format": "{pretty-name} {version}" },
-    { "type": "shell", "key": "\uf120  shell", "format": "{pretty-name} {version}" },
-    { "type": "terminalfont", "key": "\uf031  font", "format": "{name} {size}pt" },
+    { "type": "wm", "key": "\uf2d0 desktop", "keyColor": "magenta", "format": "{pretty-name} {#90}{version}" },
+    { "type": "terminal", "key": "\ue795 terminal", "keyColor": "magenta", "format": "{pretty-name} {#90}{version}" },
+    { "type": "shell", "key": "\uf120 shell", "keyColor": "magenta", "format": "{pretty-name} {#90}{version}" },
     "break",
 
-    { "type": "cpu", "key": "\uf4bc  cpu", "format": "{name} ({cores-logical} threads)" },
-    { "type": "gpu", "key": "\udb82\udcae  gpu", "format": "{name}{?driver} {#90}· {driver}{?}", "hideType": "none" },
-    { "type": "memory", "key": "\udb80\udf5b  memory", "format": "{used} / {total} {#90}({percentage}{#90})" },
+    { "type": "cpu", "key": "\uf4bc cpu", "keyColor": "cyan", "format": "{name} {#90}{cores-logical} threads" },
+    { "type": "gpu", "key": "\udb82\udcae gpu", "keyColor": "cyan", "format": "{name}", "hideType": "integrated" },
+    { "type": "memory", "key": "\udb80\udf5b memory", "keyColor": "cyan", "format": "{percentage-bar} {used} {#90}/ {total}" },
     {
       "type": "disk",
-      "key": "\uf0a0  {mountpoint}",
+      "key": "\uf0a0 {mountpoint}",
+      "keyColor": "cyan",
       "folders": "/:/games",
-      "format": "{size-used} / {size-total} {#90}({size-percentage}{#90}) {filesystem}"
+      "format": "{size-percentage-bar} {size-used} {#90}/ {size-total}"
     },
-    { "type": "display", "key": "\uf108  display", "format": "{width}x{height} @ {refresh-rate} Hz" },
+    { "type": "display", "key": "\uf108 display", "keyColor": "cyan", "format": "{width}x{height} {#90}{refresh-rate} Hz" },
     "break",
 
     { "type": "colors", "symbol": "circle", "paddingLeft": 0 }
