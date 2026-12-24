@@ -41,7 +41,8 @@ window.spotlight { background: transparent; }
   border-radius: 22px;
   box-shadow: 0 18px 40px -12px alpha(black, 0.6);
   padding: 8px;
-  margin: 24px;
+  /* room for the whole shadow: 18px down + 40px blur - 12px spread */
+  margin: 24px 32px 52px 32px;
 }
 .bar entry, .bar entry > text {
   background: transparent; border: none; box-shadow: none; outline: none;

@@ -3,9 +3,9 @@
 #   forge-gamemode on|off|toggle   by hand (SUPER+F1, the control centre)
 #   forge-gamemode auto-on|auto-off  from gamemoded's start/end hooks and from
 #                                  `watch`; auto-off never undoes a manual on
-#   forge-gamemode watch           follows Hyprland: a Steam, Heroic or
-#                                  Lutris game going fullscreen turns it on,
-#                                  closing that game turns it off
+#   forge-gamemode watch           follows Hyprland: a Steam game or gamescope
+#                                  going fullscreen turns it on, closing
+#                                  that window turns it off
 #   forge-gamemode status          prints on or off
 #
 # On: no animations, blur, shadows, rounding or gaps, the animated wallpaper
@@ -51,7 +51,11 @@ notify() {
   eww -c "${XDG_CONFIG_HOME:-$HOME/.config}/eww" update game="$([ -e "$lock" ] && echo true || echo false)" >/dev/null 2>&1
 }
 
-is_game() { [[ "$1" =~ ^steam_app_[0-9]+$|^gamescope$|\.exe$ ]]; }
+# Only windows that are certainly games: Steam games and gamescope. Wine
+# windows (.exe) are left out on purpose, since launchers such as Epic or
+# GOG also go fullscreen; games started from Lutris or Heroic turn game
+# mode on through gamemoded's start hook instead.
+is_game() { [[ "$1" =~ ^steam_app_[0-9]+$|^gamescope$ ]]; }
 
 watch() {
   # One watcher per session.
@@ -61,8 +65,8 @@ watch() {
   socat -U - "UNIX-CONNECT:$sock" | while IFS= read -r ev; do
     case "$ev" in
       fullscreen\>\>1)
-        cls=$(hyprctl -j activewindow | jq -r '.class // ""')
-        addr=$(hyprctl -j activewindow | jq -r '.address // ""')
+        # one query, so class and address come from the same window
+        read -r cls addr < <(hyprctl -j activewindow | jq -r '"\(.class // "-") \(.address // "-")"')
         if is_game "$cls"; then game="${addr#0x}"; on auto; fi
         ;;
       closewindow\>\>*)

@@ -15,6 +15,10 @@ in
 
     # Lutris with Wine and winetricks inside its FHS environment, so they do not
     # collide with any other Wine on the PATH.
+    # Heroic: Epic, GOG and Amazon games, installed under /games/Heroic
+    # (game-library.nix seeds its settings).
+    pkgs.heroic
+
     (pkgs.lutris.override {
       extraPkgs = p: [
         p.wineWow64Packages.stagingFull

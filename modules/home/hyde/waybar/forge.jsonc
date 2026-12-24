@@ -135,7 +135,10 @@
       "obs": "obs-tray-symbolic",
       "kdeconnect*": "phone-symbolic",
       "wine-*": "applications-games-symbolic",
-      "steam": "input-gaming-symbolic"
+      "steam": "input-gaming-symbolic",
+      "heroic": "applications-games-symbolic",
+      "Heroic*": "applications-games-symbolic",
+      "lutris": "applications-games-symbolic"
     }
   },
   "clock": {
