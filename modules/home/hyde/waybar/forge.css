@@ -23,6 +23,13 @@ window#waybar {
     color: @main-fg;
 }
 
+/* 1px of clear space above and below the pills: the bar is 36px (45 device
+   pixels at 1.25, a whole number) so the round ends keep their soft edge
+   instead of being cut by the edge of the bar surface */
+window#waybar > box {
+    padding: 1px 0;
+}
+
 /* tooltips: the window itself stays clear (the GTK theme painted it as a
    square frame around the rounded card); the card is the box inside */
 tooltip,
@@ -57,7 +64,7 @@ tooltip label {
 #clock,
 #custom-forge-power {
     background: alpha(@main-bg, 0.86);
-    border: 1px solid alpha(@main-fg, 0.08);
+    border: 1px solid alpha(@main-fg, 0.13); /* same hairline as the GTK4 panels; it also softens the round edge */
     border-radius: 17px;
     color: @main-fg;
     padding: 0 14px;
@@ -198,7 +205,7 @@ window#waybar.empty #window {
 #bluetooth.disabled,
 #bluetooth.off,
 #network.disconnected {
-    color: alpha(@main-fg, 0.45);
+    color: alpha(@main-fg, 0.62); /* off, but still clearly there */
 }
 
 #clock {

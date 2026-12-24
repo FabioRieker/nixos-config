@@ -12,11 +12,11 @@ _: {
 
     # `extraUpFlags` only apply with an auth key, so use `tailscale set`,
     # which a oneshot unit runs on every boot. Use the tailnet's DNS
-    # (MagicDNS) but not routes other nodes advertise: this PC is already on
-    # its own network, and a subnet route would send local traffic through
-    # another machine. Set explicitly so an earlier "on" is turned off.
+    # (MagicDNS) and the routes other nodes advertise: the self-hosted
+    # services and their DNS server sit on a subnet this PC only reaches
+    # through a subnet router. Turning routes off broke their names.
     extraSetFlags = [
-      "--accept-routes=false"
+      "--accept-routes=true"
       "--accept-dns"
     ];
   };

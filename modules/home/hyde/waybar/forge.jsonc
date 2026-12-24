@@ -18,7 +18,7 @@
     "DP-1"
   ],
   "position": "top",
-  "height": 34,
+  "height": 36, // 45 device pixels at scale 1.25; pills stay 34 (forge.css)
   "margin-top": 8,
   "margin-left": 12,
   "margin-right": 12,
