@@ -61,7 +61,7 @@ window.wallpicker { background: transparent; }
   font-family: "Cantarell";
 }
 .header { margin-bottom: 14px; }
-.crumb { font-size: 18px; color: @forge-fg; }
+.crumb { font-size: 20px; color: @forge-fg; }
 .back {
   min-width: 34px; min-height: 34px; padding: 0; margin-right: 10px;
   border-radius: 999px; background: alpha(@forge-fg, 0.06); border: none; box-shadow: none;
@@ -69,7 +69,7 @@ window.wallpicker { background: transparent; }
 }
 .back:hover { background: alpha(@forge-fg, 0.14); }
 entry.search, searchentry.search {
-  min-width: 260px; min-height: 34px; border-radius: 12px;
+  min-width: 280px; min-height: 36px; border-radius: 12px; font-size: 15px;
   background: alpha(@forge-fg, 0.06); color: @forge-fg;
   border: 1px solid alpha(@forge-fg, 0.10); box-shadow: none; outline: none;
 }
@@ -82,15 +82,15 @@ flowboxchild:selected .tile { background-color: alpha(@forge-accent, 0.30); }
 flowboxchild:selected:hover .tile { background-color: alpha(@forge-accent, 0.38); }
 .thumb { border-radius: 12px; background-color: alpha(@forge-fg, 0.06); }
 .tile-icon { color: alpha(@forge-fg, 0.75); }
-.tile-label { font-size: 14px; margin-top: 8px; color: @forge-fg; }
-.tile-count { font-size: 12px; color: alpha(@forge-fg, 0.55); }
+.tile-label { font-size: 15px; margin-top: 8px; color: @forge-fg; }
+.tile-count { font-size: 13px; color: alpha(@forge-fg, 0.55); }
 button.heart, button.heart:hover, button.heart:active {
   background: none; border: none; box-shadow: none; padding: 0; margin: 6px;
   min-width: 0; min-height: 0; outline: none;
 }
-.hint { font-size: 12px; color: alpha(@forge-fg, 0.50); margin-top: 10px; }
-.empty-title { font-size: 18px; font-weight: 700; color: @forge-fg; margin-top: 14px; }
-.empty-text { font-size: 14px; color: alpha(@forge-fg, 0.60); margin-top: 6px; }
+.hint { font-size: 13px; color: alpha(@forge-fg, 0.62); margin-top: 10px; }
+.empty-title { font-size: 20px; font-weight: 700; color: @forge-fg; margin-top: 14px; }
+.empty-text { font-size: 15px; color: alpha(@forge-fg, 0.60); margin-top: 6px; }
 list.settings { background: transparent; }
 list.settings row {
   border-radius: 12px; padding: 12px 16px; margin: 1px 0; background: transparent; outline: none;
@@ -98,8 +98,8 @@ list.settings row {
 }
 list.settings row:hover { background-color: alpha(@forge-fg, 0.07); }
 list.settings row:selected { background-color: alpha(@forge-accent, 0.30); }
-.setting { font-size: 15px; color: @forge-fg; }
-.value { font-size: 15px; color: alpha(@forge-fg, 0.60); }
+.setting { font-size: 16px; color: @forge-fg; }
+.value { font-size: 16px; color: alpha(@forge-fg, 0.60); }
 .check { color: @forge-accent; }
 "#;
 
