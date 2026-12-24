@@ -22,5 +22,6 @@
     ./kdeconnect.nix
     ./focus.nix
     ./autoupdate.nix
+    ./compat.nix
   ];
 }
