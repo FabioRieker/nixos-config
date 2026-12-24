@@ -46,9 +46,10 @@ hl.config({
 		rounding = 13,
 		rounding_power = 2.6,
 		active_opacity = 1.0,
-		-- HyDE fades unfocused windows to 0.75; on a busy wallpaper that
-		-- made text behind look washed out. A hint of focus is enough.
-		inactive_opacity = 0.95,
+		-- Unfocused windows are a little see-through so the one in use
+		-- stands out (HyDE's 0.75 washed out text on a busy wallpaper).
+		-- Fullscreen windows, games and video stay solid (rules below).
+		inactive_opacity = 0.85,
 		dim_inactive = false,
 		shadow = {
 			enabled = true,
@@ -315,10 +316,21 @@ hl.config({
 	general = { allow_tearing = true },
 	misc = { vrr = 2 },
 })
-hl.window_rule({ name = "forge_games_tearing", match = { class = "^(steam_app_[0-9]+|gamescope)$" }, immediate = true })
+hl.window_rule({
+	name = "forge_games_tearing",
+	match = { class = "^(steam_app_[0-9]+|gamescope)$" },
+	immediate = true,
+	opaque = true,
+})
 
--- Video is never see-through (HyDE's inactive opacity would dim a film).
-hl.window_rule({ name = "forge_video", match = { class = "^(vlc|mpv|umpv)$" }, opaque = true })
+-- Video and fullscreen windows are never see-through (the inactive opacity
+-- above would dim a film or a game when the pointer's window is elsewhere).
+hl.window_rule({
+	name = "forge_video",
+	match = { class = "^(vlc|mpv|umpv|io.github.celluloid_player.Celluloid|org.kde.haruna|org.gnome.Totem)$" },
+	opaque = true,
+})
+hl.window_rule({ name = "forge_fullscreen_solid", match = { fullscreen = true }, opaque = true })
 
 -- ALT+TAB: hyprshell's switcher, a card for each window (hold ALT, TAB /
 -- SHIFT+TAB to move, let go to switch). SUPER+TAB is its overview (every
