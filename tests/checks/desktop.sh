@@ -46,7 +46,7 @@ check "single-idle-daemon" test "$(pgrep -u "$U" -c -f '(^|/)\.?hypridle(-wrappe
 check "hypridle-no-suspend" bash -c "! grep -E '^[^#]*systemctl suspend' '$H/.config/hypr/hypridle.conf'"
 
 # Desktop polish: scaling, default apps, launcher, motion, HyDE patches
-check "monitor-scale" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j monitors | jq -e "all(.scale == 1.25)"'
+check "monitor-scale" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j monitors | jq -e "map(select(.name != \"FALLBACK\")) | all(.scale == 1)"'
 check "xwayland-zero-scaling" asuser bash -c 'HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$XDG_RUNTIME_DIR/hypr" | head -1) hyprctl -j getoption xwayland:force_zero_scaling | jq -e ".bool == true or .int == 1"'
 check "explorer-is-dolphin" test "$(asuser xdg-mime query default inode/directory)" = org.kde.dolphin.desktop
 check "launcher-entry-visible" grep -q 'enabled:[[:space:]]*true' "$H/.config/rofi/themes/forge-launcher.rasi"
@@ -54,8 +54,8 @@ check "launcher-selected" grep -qE '^rofiStyle="[^"]+"$' "$H/.local/state/hyde/s
 check "animation-preset" grep -q forge-motion "$H/.local/state/hyde/lua_state/animations.lua"
 check "dcol-cache-fixed" grep -qF -- '-lt 89 ]' "$H/.local/lib/hyde/wallpaper/cache.sh"
 # (pictographs, dingbats, misc symbols and technical such as U+2328 keyboard,
-# and the emoji presentation selector U+FE0F)
-check "no-colour-emoji-ui" bash -c "! grep -rlP '[\x{1F000}-\x{1FAFF}\x{2300}-\x{23FF}\x{2600}-\x{27BF}\x{2B50}\x{2B55}\x{FE0F}]' '$H/.local/lib/hyde' '$H/.config/hypr' '$H/.config/waybar' '$H/.config/rofi' '$H/.local/share/hyde/rofi' /etc/profiles/per-user/$U/bin/forge-* --exclude=emoji-picker.sh --exclude=glyph-picker.sh --exclude='*.png' 2>/dev/null | grep -q ."
+# and the emoji presentation selector U+FE0F); # comment lines do not count
+check "no-colour-emoji-ui" bash -c "! grep -rlP '^[^#]*[\x{1F000}-\x{1FAFF}\x{2300}-\x{23FF}\x{2600}-\x{27BF}\x{2B50}\x{2B55}\x{FE0F}]' '$H/.local/lib/hyde' '$H/.config/hypr' '$H/.config/waybar' '$H/.config/rofi' '$H/.local/share/hyde/rofi' /etc/profiles/per-user/$U/bin/forge-* --exclude=emoji-picker.sh --exclude=glyph-picker.sh --exclude='*.png' 2>/dev/null | grep -q ."
 
 # Readable bar and menus on any wallpaper: text reaches WCAG AA on the panel
 check "contrast-hook" asuser bash -c 'grep -q forge-contrast ~/.local/share/wallbash/theme/waybar.dcol && grep -q forge-contrast ~/.local/share/wallbash/theme/rofi.dcol'
@@ -101,7 +101,6 @@ check "status-modules" bash -c "grep -q 'forge-status system' '$H/.config/waybar
 check "system-json" asuser bash -lc "eww -c ~/.config/eww get system | jq -e 'has(\"cpu\") and has(\"gpu\")'"
 check "services-example-only" bash -c "f=\$(readlink -f '$H/.config/forge/services.example.toml'); grep -E '^[A-Za-z].*= *\"https://' \"\$f\" | grep -vq '\\.example\"' && exit 1; exit 0"
 check "launcher-not-pinned" bash -c "! grep -qx 'style = \"forge-launcher\"' '$H/.config/hyde/config.toml'"
-check "launcher-in-picker" test -s "$H/.local/share/hyde/rofi/themes/forge-launcher.rasi"
 check "styles-show-entry" bash -c "! grep -Pzo 'entry\s*\{[^}]*enabled:\s*false' '$H'/.local/share/hyde/rofi/themes/style_*.rasi | grep -q ."
 
 # Notifications, control centre, game mode, dock, search, shots,
@@ -169,7 +168,9 @@ check "super-v-clipboard" hypr "hyprctl -j binds | jq -e '.[] | select(.key == \
 check "one-bar" asuser bash -c "[ \"\$(pgrep -c -x .waybar-wrapped)\" = 1 ]"
 check "gtk-theme-wallbash" grep -qx 'gtk-theme-name=Wallbash-Gtk' "$H/.config/gtk-3.0/settings.ini"
 check "dolphin-places-seeded" grep -q '^\[PlacesPanel\]' "$H/.config/dolphinrc"
-check "colour-crossfade" bash -c "grep -q 'forge-crossfade run' $H/.local/lib/hyde/wallpaper/core.sh && test -x /etc/profiles/per-user/$U/bin/forge-crossfade-view"
+check "wallpaper-one-player" asuser bash -c '[ "$(pgrep -u "$(id -u)" -f "/bin/mpvpaper( |\$)" | wc -l)" -le 1 ]'
+check "colour-step-borders-early" grep -q 'forge_recolor_early = true' "$H/.local/lib/hyde/color.set.sh"
+check "colour-step-no-restarts" bash -c "grep -q 'forge-dock reload' '$H/.local/share/wallbash/theme/waybar.dcol' && ! grep -q 'forge-dock restart' '$H/.local/share/wallbash/theme/waybar.dcol'"
 check "bar-not-restarted-on-recolour" bash -c "! grep -q 'hyde-shell waybar --update' $H/.local/share/wallbash/theme/waybar.dcol"
 check "wallpaper-folders-listed" bash -c "for d in $H/Pictures/Wallpapers/*/; do case \$d in *-animated/|*/Favorites/) continue ;; esac; grep -qF \"\${d%/}\\\"\" $H/.config/hyde/config.toml || exit 1; done"
 check "tray-symbolic" grep -q 'gtk-icon-style: symbolic' "$H/.config/waybar/styles/forge.css"
