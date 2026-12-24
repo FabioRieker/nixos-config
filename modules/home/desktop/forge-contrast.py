@@ -16,10 +16,8 @@ for the bar's popovers (eww).
 With --gtk OUT, the same palette is written as GTK @define-color lines
 (the notification centre, swaync).
 
-With --wal OUT, the same palette is written as pywal's colors.json for the
-browser (Pywalfox), and with --zen OUT as CSS variables for Zen's own
-surfaces, so the browser wears the bar's colours instead of the raw
-wallpaper ones.
+With --zen OUT, the palette is written as the colours of Zen's workspace
+theme (JSON, read by the browser's startup script, see browser.nix).
 
 With --install DEST, the fixed FILE is also copied to DEST (the bar reads
 DEST, so it sees one finished palette instead of two steps).
@@ -28,7 +26,7 @@ Every file is written whole: a temporary file next to it, then a rename,
 so a reader (or a run that is killed half way) never sees it empty. An empty
 or unreadable FILE changes nothing.
 
-Usage: forge-contrast [--eww OUT] [--gtk OUT] [--wal OUT] [--zen OUT] [--install DEST] FILE...
+Usage: forge-contrast [--eww OUT] [--gtk OUT] [--zen OUT] [--install DEST] FILE...
 """
 
 import colorsys
@@ -191,30 +189,25 @@ def palette(cols):
     }
 
 
-def wal_json(cols, wallpaper=""):
-    # Pywalfox's dark template reads 0 as the window, 15 as the text,
-    # 10 and 13 as the accents (icons, selection); it lightens 0 itself
-    # for the toolbar and the address field.
+def zen_theme(cols):
+    """Zen's own workspace theme (its gradient engine) in the bar's hue.
+
+    Three stops, as Zen's picker makes them: the panel hue a little lighter
+    (Zen lays it over its dark base, so it comes out near the bar's glass),
+    the panel itself, and a touch of the accent. Zen adds its grain and
+    the see-through window; the accent becomes Zen's accent colour."""
     p = palette(cols)
-    colors = {f"color{i}": hexc(p["accent"]) for i in range(16)}
-    colors.update(color0=hexc(p["bg"]), color7=hexc(p["fg"]), color8=hexc(p["surface"]), color15=hexc(p["fg"]))
+    h, l, s_ = hls(p["bg"])
+    lift = rgb(h, min(l + 0.12, 0.36), min(max(s_, 0.25), 0.5))
+    tint = over(p["accent"], 0.35, p["bg"])
     return json.dumps(
         {
-            "wallpaper": wallpaper,
-            "alpha": "100",
-            "special": {"background": hexc(p["bg"]), "foreground": hexc(p["fg"]), "cursor": hexc(p["accent"])},
-            "colors": colors,
-        },
-        indent=2,
+            "colors": [list(lift), list(p["bg"]), list(tint)],
+            "accent": hexc(p["accent"]),
+            "opacity": 0.6,
+            "texture": 0.15,
+        }
     ) + "\n"
-
-
-def zen_css(cols):
-    p = palette(cols)
-    names = ("bg", "surface", "fg", "muted", "accent", "accent-fg")
-    css = {"fg": "text", "accent-fg": "accent-text"}
-    lines = [f"  --forge-{css.get(n, n)}: {hexc(p[n])};" for n in names]
-    return "/* written by forge-contrast from the bar palette */\n:root {\n" + "\n".join(lines) + "\n}\n"
 
 
 def put(path, text):
@@ -234,7 +227,7 @@ def put(path, text):
 
 def main(args):
     out = {}
-    while len(args) >= 2 and args[0] in ("--eww", "--gtk", "--wal", "--zen", "--install"):
+    while len(args) >= 2 and args[0] in ("--eww", "--gtk", "--zen", "--install"):
         out[args[0][2:]] = args[1]
         args = args[2:]
     eww, gtk, install = out.get("eww"), out.get("gtk"), out.get("install")
@@ -258,11 +251,8 @@ def main(args):
             put(eww, eww_scss(cols))
         if gtk and "main-bg" in cols and "main-fg" in cols:
             put(gtk, gtk_css(cols))
-        if out.get("wal") and "main-bg" in cols and "main-fg" in cols:
-            wall = os.path.expanduser("~/.cache/hyde/wall.set")
-            put(out["wal"], wal_json(cols, wall))
         if out.get("zen") and "main-bg" in cols and "main-fg" in cols:
-            put(out["zen"], zen_css(cols))
+            put(out["zen"], zen_theme(cols))
 
 
 if __name__ == "__main__":

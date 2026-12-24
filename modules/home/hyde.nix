@@ -1238,8 +1238,8 @@ in
           ! cmp -s "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"; then
           install -m 644 "$XDG_CONFIG_HOME/waybar/layouts/forge.jsonc" "$XDG_CONFIG_HOME/waybar/config.jsonc"
         fi
-        if { [ ! -s "$XDG_CONFIG_HOME/eww/colors.scss" ] || [ ! -s "$XDG_CONFIG_HOME/swaync/forge-colors.css" ] || ! grep -qs forge-contrast "$XDG_CACHE_HOME/hyde/wallbash/zen.css"; } && [ -f "$XDG_CONFIG_HOME/waybar/theme.css" ]; then
-          ${forgeContrast}/bin/forge-contrast --eww "$XDG_CONFIG_HOME/eww/colors.scss" --gtk "$XDG_CONFIG_HOME/swaync/forge-colors.css" --wal "$XDG_CACHE_HOME/wal/colors.json" --zen "$XDG_CACHE_HOME/hyde/wallbash/zen.css" "$XDG_CONFIG_HOME/waybar/theme.css" || true
+        if { [ ! -s "$XDG_CONFIG_HOME/eww/colors.scss" ] || [ ! -s "$XDG_CONFIG_HOME/swaync/forge-colors.css" ] || [ ! -s "$XDG_CACHE_HOME/hyde/wallbash/zen-theme.json" ]; } && [ -f "$XDG_CONFIG_HOME/waybar/theme.css" ]; then
+          ${forgeContrast}/bin/forge-contrast --eww "$XDG_CONFIG_HOME/eww/colors.scss" --gtk "$XDG_CONFIG_HOME/swaync/forge-colors.css" --zen "$XDG_CACHE_HOME/hyde/wallbash/zen-theme.json" "$XDG_CONFIG_HOME/waybar/theme.css" || true
         fi
 
         # 4. Themes, then the colour state HyDE builds from the wallpaper.
