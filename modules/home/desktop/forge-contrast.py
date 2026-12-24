@@ -129,6 +129,10 @@ def fix(cols):
         c, a = cols[fill]
         # an accent fill has to stand out from the panel...
         c = readable(c, bg, 1.6) if contrast(over(c, a, bg), bg) < 1.6 else c
+        # the menus' selection is a solid fill (a see-through one turns muddy
+        # over the panel and the wallpaper)
+        if fill == "select-bg":
+            a = 1.0
         cols[fill] = (c, a)
         # ...and its text has to be readable on it.
         if text in cols:

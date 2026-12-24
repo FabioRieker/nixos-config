@@ -27,7 +27,9 @@ anim=$(get animated)
 pat=(-iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp')
 [ "$anim" = true ] && pat+=(-o -iname '*.gif' -o -iname '*.mp4' -o -iname '*.webm')
 mapfile -t pool < <(find -L "${dirs[@]}" -type f \( "${pat[@]}" \) 2>/dev/null |
-  if [ "$anim" = true ]; then cat; else grep -v -- '-animated/'; fi | sort)
+  if [ "$anim" = true ]; then cat; else grep -v -- '-animated/'; fi |
+  # favourites are links to wallpapers already in the pool
+  if [ "$cats" = Favorites ]; then cat; else grep -v -- '/Favorites/'; fi | sort)
 [ "${#pool[@]}" -gt 0 ] || exit 0
 
 if [ "$(get order)" = sequential ]; then

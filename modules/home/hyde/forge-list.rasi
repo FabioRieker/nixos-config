@@ -1,0 +1,125 @@
+/**
+ * forge list: a centred panel with a search field, an optional message
+ * line and a plain list (the clipboard, passwords, wallpaper and game
+ * messages). The launcher's look without its wallpaper strip.
+ * Colours come from wallbash (~/.config/rofi/theme.rasi).
+ */
+
+configuration {
+    show-icons:             true;
+    font:                   "Cantarell 11";
+}
+
+@theme "~/.config/rofi/theme.rasi"
+@import "~/.config/rofi/themes/forge-menu.rasi"
+
+* {
+    spacing:                0;
+    background-color:       transparent;
+    text-color:             @main-fg;
+}
+
+window {
+    width:                  44em;
+    transparency:           "real";
+    location:               center;
+    anchor:                 center;
+    cursor:                 "default";
+    border:                 1px;
+    border-radius:          20px;
+    border-color:           @main-br;
+    background-color:       @main-bg;
+}
+
+mainbox {
+    orientation:            vertical;
+    padding:                1.4em;
+    spacing:                1em;
+    children:               [ "inputbar", "message", "listview" ];
+}
+
+inputbar {
+    padding:                0.75em 1em;
+    spacing:                0.8em;
+    border:                 1px;
+    border-radius:          12px;
+    border-color:           @main-br;
+    background-color:       transparent;
+    children:               [ "prompt", "entry" ];
+}
+
+prompt {
+    text-color:             @main-br;
+    vertical-align:         0.5;
+}
+
+entry {
+    enabled:                true;
+    cursor:                 text;
+    placeholder:            "Search";
+    placeholder-color:      @main-ex;
+    text-color:             @main-fg;
+    vertical-align:         0.5;
+}
+
+listview {
+    columns:                1;
+    lines:                  10;
+    cycle:                  true;
+    dynamic:                true;
+    fixed-height:           false;
+    scrollbar:              false;
+    spacing:                0.2em;
+}
+
+element {
+    padding:                0.55em 0.9em;
+    spacing:                0.9em;
+    border-radius:          12px;
+    cursor:                 pointer;
+}
+
+element normal.normal,
+element alternate.normal,
+element normal.active,
+element alternate.active {
+    background-color:       transparent;
+    text-color:             @main-fg;
+}
+
+element-icon {
+    size:                   1.7em;
+    cursor:                 inherit;
+}
+
+element-text {
+    vertical-align:         0.5;
+    cursor:                 inherit;
+}
+
+mode-switcher {
+    enabled:                false;
+}
+
+message {
+    padding:                0 0.2em;
+    background-color:       transparent;
+}
+
+textbox {
+    text-color:             @main-ex;
+    vertical-align:         0.5;
+    markup:                 true;
+}
+
+error-message {
+    padding:                1.6em 1.8em;
+    background-color:       @main-bg;
+    border:                 1px;
+    border-radius:          20px;
+    border-color:           @main-br;
+}
+
+error-message textbox {
+    text-color:             @main-fg;
+}

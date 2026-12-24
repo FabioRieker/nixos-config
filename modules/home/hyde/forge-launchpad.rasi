@@ -19,6 +19,7 @@ configuration {
 }
 
 @theme "~/.config/rofi/theme.rasi"
+@import "~/.config/rofi/themes/forge-menu.rasi"
 
 * {
     spacing:                0;
@@ -33,7 +34,7 @@ window {
     anchor:                 center;
     cursor:                 "default";
     border:                 1px;
-    border-radius:          26px;
+    border-radius:          20px;
     border-color:           @main-br;
     background-color:       @main-bg;
 }
@@ -41,8 +42,8 @@ window {
 mainbox {
     orientation:            vertical;
     padding:                2em 2.4em 2.2em 2.4em;
-    spacing:                1.6em;
-    children:               [ "topbar", "listview" ];
+    spacing:                0.5em;
+    children:               [ "topbar", "status", "listview" ];
 }
 
 /* the search field sits small and centred above the grid */
@@ -62,7 +63,7 @@ inputbar {
     padding:                0.6em 1.1em;
     spacing:                0.6em;
     border:                 1px;
-    border-radius:          10px; /* the radius HyDE gives the elements */
+    border-radius:          12px;
     border-color:           @main-br;
     background-color:       @main-bg;
     children:               [ "prompt", "entry" ];
@@ -98,7 +99,7 @@ element {
     orientation:            vertical;
     padding:                1.1em 0.6em 0.9em 0.6em;
     spacing:                0.7em;
-    border-radius:          18px;
+    border-radius:          12px;
     cursor:                 pointer;
 }
 
@@ -108,13 +109,7 @@ element alternate.normal {
     text-color:             @main-fg;
 }
 
-/* the same selection as every other menu: accent fill, its own text colour */
-element selected.normal {
-    background-color:       @select-bg;
-    text-color:             @select-fg;
-    border:                 1px;
-    border-color:           @main-br;
-}
+/* the selection is the shared one (forge-menu.rasi) */
 
 element-icon {
     size:                   4.6em;
@@ -128,6 +123,26 @@ element-text {
     vertical-align:         0.5;
     cursor:                 inherit;
     text-color:             inherit;
+}
+
+/* Under the search field: blank while something matches (it holds the name
+ * of the selected app, drawn see-through), "No results" when nothing does. */
+status {
+    orientation:            horizontal;
+    expand:                 false;
+    children:               [ "statusleft", "textbox-current-entry", "statusright" ];
+}
+
+statusleft, statusright {
+    expand:                 true;
+}
+
+textbox-current-entry {
+    expand:                 false;
+    padding:                0.2em 0 0.4em 0;
+    text-color:             transparent;
+    placeholder:            "No apps match your search";
+    placeholder-color:      @main-fg;
 }
 
 mode-switcher {

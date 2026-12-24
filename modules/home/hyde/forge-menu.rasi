@@ -1,0 +1,37 @@
+/**
+ * forge menu: what every rofi menu of this desktop shares, imported by the
+ * forge themes (launchpad, launcher, keybinds, games) and appended to HyDE's
+ * own launcher styles:
+ *
+ *   - one selection look: the palette's selection colour as a solid fill and
+ *     its own text colour (forge-contrast makes the pair reach WCAG AA);
+ *   - the icon theme the rest of the desktop uses (GTK, Qt, the dock);
+ *   - a thin scrollbar in the accent colour.
+ *
+ * Colours come from wallbash (~/.config/rofi/theme.rasi).
+ */
+
+configuration {
+    icon-theme:             "Tela-circle-wallbash";
+}
+
+element selected.normal,
+element selected.active,
+element selected.urgent {
+    background-color:       @select-bg;
+    text-color:             @select-fg;
+}
+
+element-text, element-icon {
+    background-color:       transparent;
+    text-color:             inherit;
+}
+
+scrollbar {
+    width:                  4px;
+    handle-width:           4px;
+    handle-color:           @main-br;
+    background-color:       transparent;
+    border-radius:          2px;
+    margin:                 0 0 0 0.6em;
+}

@@ -20,6 +20,7 @@ configuration {
 }
 
 @theme "~/.config/rofi/theme.rasi"
+@import "~/.config/rofi/themes/forge-menu.rasi"
 
 * {
     spacing:                0;
@@ -35,7 +36,7 @@ window {
     anchor:                 center;
     cursor:                 "default";
     border:                 2px;
-    border-radius:          18px;
+    border-radius:          20px;
     border-color:           @main-br;
     background-color:       @main-bg;
 }
@@ -103,11 +104,6 @@ element normal.normal,
 element alternate.normal {
     background-color:       transparent;
     text-color:             @main-fg;
-}
-
-element selected.normal {
-    background-color:       @select-bg;
-    text-color:             @select-fg;
 }
 
 element-icon {

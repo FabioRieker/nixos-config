@@ -25,16 +25,17 @@ let
       rbw
       rofi-rbw-wayland
       jq
-      libnotify
     ];
     text = ''
       email=$(rbw config show 2>/dev/null | jq -r '.email // empty')
       if [ -z "$email" ]; then
-        notify-send -a Passwords -i dialog-password "Passwords: not set up yet" \
-          "In a terminal run:
-      rbw config set base_url SERVER_URL
+        rofi -theme "''${XDG_CONFIG_HOME:-$HOME/.config}/rofi/themes/forge-list.rasi" -markup -e \
+          "<b>Passwords are not set up yet</b>
+      Connect a Bitwarden or Vaultwarden account once, in a terminal:
+
+      <tt>rbw config set base_url SERVER_URL
       rbw config set email ACCOUNT_EMAIL
-      rbw login"
+      rbw login</tt>"
         exit 0
       fi
       exec rofi-rbw
@@ -51,7 +52,7 @@ in
     action = copy
     clear-after = 30
     selector = rofi
-    selector-args = -theme forge-launcher -p Passwords
+    selector-args = -theme forge-list -p Passwords
     clipboarder = wl-copy
     typer = wtype
     prompt = Passwords

@@ -248,6 +248,8 @@ hl.config({ decoration = { dim_inactive = true, dim_strength = 0.08 } })
 -- Menus and panels move the same way (curves from forge-motion.lua): the
 -- launcher and search grow from the centre, the notification panel and its
 -- cards slide in from the right, the dock rises from the bottom.
+-- the wallpaper picker is a translucent panel: blur what is behind it
+hl.layer_rule({ name = "forge_wallpicker_blur", match = { namespace = "^forge-wallpicker$" }, blur = true, ignore_alpha = 0.3 })
 hl.layer_rule({ name = "forge_rofi_anim", match = { namespace = "^rofi$" }, animation = "popin 92%" })
 hl.layer_rule({ name = "forge_swaync_anim", match = { namespace = "^swaync-(control-center|notification-window)$" }, animation = "slide right" })
 hl.layer_rule({ name = "forge_dock_anim", match = { namespace = "^nwg-dock$" }, animation = "slide bottom" })

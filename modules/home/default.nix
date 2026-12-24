@@ -2,6 +2,7 @@
 {
   imports = [
     ./hyde.nix
+    ./menus.nix
     ./shell.nix
     ./apps.nix
     ./browser.nix

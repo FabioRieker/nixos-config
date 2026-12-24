@@ -350,25 +350,9 @@ let
     ];
   } (builtins.readFile ./desktop/forge-contrast.py);
 
-  # SUPER+SHIFT+W: categories first, then a grid of thumbnails.
-  forgeWallpicker = pkgs.writeShellScriptBin "forge-wallpicker" ''
-    PATH="${
-      lib.makeBinPath (
-        with pkgs;
-        [
-          coreutils
-          findutils
-          gnused
-          gnugrep
-          procps
-          imagemagick
-          ffmpegthumbnailer
-          libnotify
-        ]
-      )
-    }:$PATH"
-    ${builtins.readFile ./hyde/forge-wallpicker.sh}
-  '';
+  # SUPER+SHIFT+W: categories, favourites, animated wallpapers and settings
+  # (GTK 4, Rust); see pkgs/forge-wallpicker.
+  forgeWallpicker = pkgs.callPackage ../../pkgs/forge-wallpicker { };
   # The bar's popovers (sound, network, Bluetooth, calendar); see desktop/eww.
   forgePop = pkgs.writeShellScriptBin "forge-pop" ''
     PATH="${
@@ -441,6 +425,8 @@ let
         [
           coreutils
           procps
+          gnugrep
+          gnused
           cliphist
           wl-clipboard
           imagemagick
@@ -620,6 +606,16 @@ let
       coreutils
       gnugrep
       imagemagick
+    ])
+    (forgeTool "forge-wallapply" [
+      mpvpaper
+      jq
+      procps
+      coreutils
+      gawk
+      gnused
+      ffmpeg
+      util-linux
     ])
     (forgeTool "forge-wallpaths" [
       findutils
@@ -829,6 +825,24 @@ in
 
   # Hot corners (forge-corners): top-left shows every window, bottom-right
   # locks; off with the control centre switch.
+  # An animated wallpaper plays again after login (forge-wallapply).
+  systemd.user.services.forge-wallanim = {
+    Unit = {
+      Description = "Animated wallpaper";
+      PartOf = [ "graphical-session.target" ];
+      After = [
+        "graphical-session.target"
+        "hyde-Hyprland-wallpaper.service"
+      ];
+    };
+    Service = {
+      Type = "oneshot";
+      ExecStart = "/etc/profiles/per-user/%u/bin/forge-wallapply --restore";
+      Environment = [ "PATH=/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin" ];
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
   # SUPER+Space search kept loaded, so it opens at once (Python and GTK
   # take ~0.6 s to start)
   systemd.user.services.forge-spotlight = {
