@@ -92,8 +92,7 @@ stdenvNoCC.mkDerivation {
             # a still picture set any other way than as a video poster
             # (next/previous keys, slideshow) ends an animated wallpaper
             if [ -z "''${FORGE_WALL_POSTER:-}" ]; then
-                pkill -x mpvpaper 2>/dev/null
-                rm -f "''${XDG_STATE_HOME:-$HOME/.local/state}/forge/wall-animated"
+                forge-wallapply --stop 2>/dev/null
             fi
             if [ -n "$wallpaper_backend" ] && [ -x "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" ]; then
                 early_backend_status="$(mktemp)"

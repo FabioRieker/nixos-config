@@ -2,6 +2,7 @@
 #
 #   forge-wallapply FILE        a picture, or a video (mp4, webm, mkv, mov)
 #   forge-wallapply --restore   start the animated wallpaper again after login
+#   forge-wallapply --stop      end the animated wallpaper (a still was set)
 #
 # Pictures go through HyDE (transition and colours in one step). A video
 # shows its poster first (NAME.jpg next to it, or its first frame): the
@@ -18,14 +19,41 @@ mkdir -p "$state_dir"
 
 get() { sed -n "s/^$1[[:space:]]*=[[:space:]]*\"\{0,1\}\([^\"#[:space:]]*\).*/\1/p" "$conf" 2>/dev/null | head -1; }
 
+# The running players. Nix wraps mpvpaper, so its process name is not
+# "mpvpaper" (pkill -x never matched and every video stayed on screen, on top
+# of any still set later): match the program path instead.
+players() { pgrep -u "$(id -u)" -f '/bin/mpvpaper( |$)'; }
+
+stop_videos() { # [pid to keep]
+  local p
+  for p in $(players); do [ "$p" = "${1:-}" ] || kill "$p" 2>/dev/null; done
+}
+
 start_video() { # video
-  local mon opts
-  mon=$(hyprctl -j monitors | jq -r '([.[] | select(.focused)][0] // .[0]).name')
+  local mon opts pid
+  # one change at a time (a screen coming back can fire several restores)
+  exec 9>"$state_dir/video.lock"
+  flock 9
+  # the main screen (pinned at 0x0), not whichever has focus; nothing while
+  # only Hyprland's placeholder output exists (screen off): the video starts
+  # again when a screen comes back (monitor.added runs --restore)
+  mon=$(hyprctl -j monitors | jq -r '([.[] | select(.name != "FALLBACK" and .x == 0 and .y == 0)][0] // [.[] | select(.name != "FALLBACK" and .focused)][0] // {name: ""}).name')
+  if [ -z "$mon" ]; then
+    stop_videos
+    printf '%s\n' "$1" >"$state"
+    return 0
+  fi
   opts=(-l background -o "no-audio loop hwdec=auto-safe panscan=1.0 keepaspect=yes video-sync=display-resample")
   [ "$(get pause_fullscreen)" != false ] && opts=(-p -a FULL "${opts[@]}")
-  pkill -x mpvpaper 2>/dev/null
-  setsid mpvpaper "${opts[@]}" "$mon" "$1" >/dev/null 2>&1 </dev/null &
+  setsid mpvpaper "${opts[@]}" "$mon" "$1" >/dev/null 2>&1 </dev/null 9>&- &
+  pid=$!
   printf '%s\n' "$1" >"$state"
+  # the old video goes once the new one has its surface: no gap between them
+  for _ in $(seq 60); do
+    hyprctl -j layers | jq -e --argjson p "$pid" '[.. | objects | select(.pid? == $p)] | length > 0' >/dev/null && break
+    sleep 0.05
+  done
+  stop_videos "$pid"
 }
 
 poster_of() { # video -> picture for the colours and the first frame
@@ -37,6 +65,12 @@ poster_of() { # video -> picture for the colours and the first frame
   [ -s "$p" ] || ffmpeg -nostdin -v error -y -i "$1" -frames:v 1 -q:v 3 "$p" || return 1
   printf '%s\n' "$p"
 }
+
+if [ "${1:-}" = --stop ]; then
+  stop_videos
+  rm -f "$state"
+  exit 0
+fi
 
 if [ "${1:-}" = --restore ]; then
   [ -s "$state" ] || exit 0
@@ -55,12 +89,14 @@ case "${f,,}" in
     # the poster fades in with the usual transition; the video starts once it
     # has landed, so the switch from poster to moving picture is seamless
     FORGE_WALL_POSTER=1 hyde-shell wallpaper.sh -G -s "$poster" &
+    hyde=$!
     dur=0.9
     # shellcheck disable=SC1090
     [ -f "$wenv" ] && . "$wenv" && dur=${wallTransDuration:-$dur}
     sleep "$(awk -v d="$dur" 'BEGIN { print d + 0.1 }')"
     start_video "$f"
-    wait
+    # only the colour step: a bare wait would wait for the player forever
+    wait "$hyde"
     ;;
   *)
     # the old video gives way to its poster, which then fades to the new

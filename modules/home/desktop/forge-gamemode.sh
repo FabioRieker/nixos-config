@@ -30,7 +30,7 @@ on() {
   echo "${dnd:-false}" >"$lock.dnd"
   lean
   swaync-client -dn >/dev/null 2>&1
-  pkill -STOP -x mpvpaper 2>/dev/null
+  pkill -STOP -u "$(id -u)" -f '/bin/mpvpaper( |$)' 2>/dev/null
   notify
   forge-osd message input-gaming "Game mode on"
 }
@@ -42,7 +42,7 @@ off() {
   hyprctl reload >/dev/null
   [ "$(cat "$lock.dnd" 2>/dev/null)" = true ] || swaync-client -df >/dev/null 2>&1
   rm -f "$lock.dnd"
-  pkill -CONT -x mpvpaper 2>/dev/null
+  pkill -CONT -u "$(id -u)" -f '/bin/mpvpaper( |$)' 2>/dev/null
   notify
   forge-osd message input-gaming "Game mode off"
 }

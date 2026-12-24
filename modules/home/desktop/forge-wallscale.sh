@@ -15,7 +15,9 @@ mkdir -p "$cache"
 # The largest monitor, in physical pixels.
 size() {
   local s
-  s=$(hyprctl -j monitors 2>/dev/null | jq -r 'max_by(.width * .height) | "\(.width)x\(.height)"' 2>/dev/null)
+  # (Hyprland's placeholder output while the screen is off does not count:
+  # a copy made for it would be shown enlarged once the screen is back)
+  s=$(hyprctl -j monitors 2>/dev/null | jq -r 'map(select(.name != "FALLBACK")) | max_by(.width * .height) | "\(.width)x\(.height)"' 2>/dev/null)
   [[ "$s" =~ ^[0-9]+x[0-9]+$ ]] || s=3440x1440
   echo "$s"
 }
@@ -24,7 +26,7 @@ target() {
   local key
   # keyed by the real file, so a link to it (Favorites) shares its copy
   key=$(stat -Lc '%n|%s|%Y' "$(readlink -f "$1")" | md5sum | cut -c1-16)
-  echo "$cache/$key-$2.jpg"
+  echo "$cache/$key-$2-q97.jpg"
 }
 
 scalable() {
@@ -36,9 +38,10 @@ scalable() {
 
 make() {
   local src="$1" out="$2" sz="$3"
-  # High-quality JPEG at screen size: about 1 MB, quick to decode.
-  nice -n 19 magick "${src}[0]" -auto-orient -resize "${sz}^" -gravity center \
-    -extent "$sz" -strip -quality 93 -sampling-factor 4:4:4 "$out.tmp.jpg" &&
+  # Near-lossless JPEG at screen size (Lanczos, quality 97, full colour
+  # resolution): keeps fine grain, about 2 MB, still quick to decode.
+  nice -n 19 magick "${src}[0]" -auto-orient -filter Lanczos -resize "${sz}^" -gravity center \
+    -extent "$sz" -strip -quality 97 -sampling-factor 4:4:4 "$out.tmp.jpg" &&
     mv -f "$out.tmp.jpg" "$out"
 }
 

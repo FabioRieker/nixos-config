@@ -247,6 +247,11 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("forge-gamemode watch")
 	hl.exec_cmd("forge-session restore")
 end)
+-- An animated wallpaper is drawn on one screen; when a screen comes back
+-- (switched off and on, another input) the video starts on it again.
+hl.on("monitor.added", function()
+	hl.exec_cmd("forge-wallapply --restore")
+end)
 hl.on("hyprland.shutdown", function()
 	os.execute("forge-session save")
 end)
