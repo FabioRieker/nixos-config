@@ -37,34 +37,45 @@ in
       try {
         (function () {
           var file = "${themeFile}";
+          // a failure is noted in the forge.theme.error pref (about:config)
+          var note = function (win, e) {
+            try { win.Services.prefs.setStringPref("forge.theme.error", String(e)); } catch (e2) {}
+          };
           var apply = async function (win) {
             try {
-              var info = await win.IOUtils.stat(file);
-              if (info.lastModified === win.forgeThemeStamp) return;
-              var p = JSON.parse(await win.IOUtils.readUTF8(file));
               var picker = win.gZenThemePicker;
               var spaces = win.gZenWorkspaces;
-              if (!picker || !spaces) return;
+              if (!picker || !spaces || !picker.promiseInitialized) return;
               await picker.promiseInitialized;
+              var info = await win.IOUtils.stat(file);
+              if (info.lastModified === win.forgeThemeStamp) return;
               win.forgeThemeStamp = info.lastModified;
+              var p = JSON.parse(await win.IOUtils.readUTF8(file));
               var dots = p.colors.map(function (c, i) {
                 return {
                   c: c, isCustom: false, algorithm: "floating", isPrimary: i === 0,
                   lightness: 50, position: picker.calculateInitialPosition(c), type: "undefined",
                 };
               });
-              Services.prefs.setStringPref("zen.theme.accent-color", p.accent);
+              win.Services.prefs.setStringPref("zen.theme.accent-color", p.accent);
               spaces.getWorkspaces().forEach(function (ws) {
                 ws.theme = picker.constructor.getTheme(dots, p.opacity, p.texture);
                 spaces.saveWorkspace(ws);
               });
               picker.onWorkspaceChange(spaces.getActiveWorkspace());
-            } catch (e) {}
+              win.Services.prefs.setStringPref("forge.theme.applied", p.accent + " " + new Date().toISOString());
+            } catch (e) {
+              note(win, e);
+            }
           };
-          Services.obs.addObserver(function (win) {
-            // the theme picker comes a little later, once the spaces are read
-            win.setTimeout(function () { apply(win); }, 1500);
-            win.setInterval(function () { apply(win); }, 3000);
+          var obs = Components.classes["@mozilla.org/observer-service;1"]
+            .getService(Components.interfaces.nsIObserverService);
+          obs.addObserver({
+            observe: function (win) {
+              // the theme picker comes a little later, once the spaces are read
+              win.setTimeout(function () { apply(win); }, 1500);
+              win.setInterval(function () { apply(win); }, 3000);
+            },
           }, "browser-delayed-startup-finished");
         })();
       } catch (e) {}
