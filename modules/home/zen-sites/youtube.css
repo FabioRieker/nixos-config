@@ -1,30 +1,39 @@
 /* YouTube */
 @-moz-document domain("youtube.com") {
+  /* a step lighter than the panel and tinted with the accent, as glass, so
+     the wallpaper's hue reads behind the page; text stays above 4.5:1 */
+  html {
+    --forge-yt-solid: color-mix(in srgb, var(--forge-accent) 22%, var(--forge-bg));
+    --forge-yt-page: color-mix(in srgb, var(--forge-yt-solid) 78%, transparent);
+    --forge-yt-raised: color-mix(in srgb, var(--forge-accent) 30%, var(--forge-bg));
+    --forge-yt-line: color-mix(in srgb, var(--forge-fg) 18%, transparent);
+    --forge-yt-sub: color-mix(in srgb, var(--forge-fg) 82%, var(--forge-yt-solid));
+  }
   html, html[dark] {
-    --yt-spec-base-background: var(--forge-page) !important;
-    --yt-spec-raised-background: var(--forge-raised) !important;
-    --yt-spec-menu-background: var(--forge-raised) !important;
+    --yt-spec-base-background: var(--forge-yt-page) !important;
+    --yt-spec-raised-background: var(--forge-yt-raised) !important;
+    --yt-spec-menu-background: var(--forge-yt-raised) !important;
     --yt-spec-inverted-background: var(--forge-fg) !important;
-    --yt-spec-additive-background: var(--forge-line) !important;
-    --yt-spec-badge-chip-background: var(--forge-line) !important;
-    --yt-spec-button-chip-background-hover: var(--forge-hover) !important;
-    --yt-spec-10-percent-layer: var(--forge-line) !important;
-    --yt-spec-general-background-a: var(--forge-page) !important;
-    --yt-spec-general-background-b: var(--forge-page) !important;
-    --yt-spec-general-background-c: var(--forge-raised) !important;
+    --yt-spec-additive-background: var(--forge-yt-line) !important;
+    --yt-spec-badge-chip-background: var(--forge-yt-line) !important;
+    --yt-spec-button-chip-background-hover: var(--forge-yt-raised) !important;
+    --yt-spec-10-percent-layer: var(--forge-yt-line) !important;
+    --yt-spec-general-background-a: var(--forge-yt-page) !important;
+    --yt-spec-general-background-b: var(--forge-yt-page) !important;
+    --yt-spec-general-background-c: var(--forge-yt-raised) !important;
     --yt-spec-text-primary: var(--forge-fg) !important;
-    --yt-spec-text-secondary: var(--forge-muted) !important;
+    --yt-spec-text-secondary: var(--forge-yt-sub) !important;
     --yt-spec-call-to-action: var(--forge-accent) !important;
     --yt-spec-themed-blue: var(--forge-accent) !important;
     --yt-spec-icon-active-other: var(--forge-fg) !important;
-    --yt-spec-icon-inactive: var(--forge-muted) !important;
-    --yt-spec-brand-background-solid: var(--forge-page) !important;
-    --yt-spec-brand-background-primary: var(--forge-page) !important;
-    --yt-spec-frosted-glass-desktop: var(--forge-page) !important;
+    --yt-spec-icon-inactive: var(--forge-yt-sub) !important;
+    --yt-spec-brand-background-solid: var(--forge-yt-page) !important;
+    --yt-spec-brand-background-primary: var(--forge-yt-page) !important;
+    --yt-spec-frosted-glass-desktop: var(--forge-yt-page) !important;
   }
   html, body, ytd-app, #masthead-container, ytd-masthead, #background.ytd-masthead,
   tp-yt-app-drawer #contentContainer, ytd-mini-guide-renderer {
     background-color: transparent !important;
   }
-  html { background-color: var(--forge-page) !important; }
+  html { background-color: var(--forge-yt-page) !important; }
 }

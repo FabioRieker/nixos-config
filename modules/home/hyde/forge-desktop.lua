@@ -50,7 +50,7 @@ hl.config({
 		-- busy wallpaper). Fullscreen windows, games, video, pictures and
 		-- video sites in Zen stay solid (rules below).
 		active_opacity = 0.85,
-		inactive_opacity = 0.70,
+		inactive_opacity = 0.60,
 		dim_inactive = false,
 		shadow = {
 			enabled = true,
@@ -350,8 +350,13 @@ hl.window_rule({
 	opacity = solid,
 })
 -- kitty draws its own see-through background (kitty/hyde.conf) and keeps
--- its text solid, so the window itself is not dimmed on top
-hl.window_rule({ name = "forge_kitty_own_glass", match = { class = "^(kitty|forge-dropterm)$" }, opacity = solid })
+-- its text solid, so the focused one is not dimmed on top; one not in use
+-- fades like every other window
+hl.window_rule({
+	name = "forge_kitty_own_glass",
+	match = { class = "^(kitty|forge-dropterm)$" },
+	opacity = "1.0 override 0.70 override",
+})
 
 -- ALT+TAB: hyprshell's switcher, a card for each window (hold ALT, TAB /
 -- SHIFT+TAB to move, let go to switch). SUPER+TAB is its overview (every
