@@ -48,9 +48,9 @@ hl.config({
 		-- Every window is a little see-through, the ones not in use more,
 		-- so the one in use stands out (HyDE's 0.75 washed out text on a
 		-- busy wallpaper). Fullscreen windows, games, video, pictures and
-		-- Zen (which draws its own glass) stay solid (rules below).
-		active_opacity = 0.93,
-		inactive_opacity = 0.80,
+		-- video sites in Zen stay solid (rules below).
+		active_opacity = 0.85,
+		inactive_opacity = 0.70,
 		dim_inactive = false,
 		shadow = {
 			enabled = true,
@@ -62,12 +62,12 @@ hl.config({
 		},
 		blur = {
 			enabled = true,
-			size = 7,
+			size = 8,
 			passes = 3,
-			noise = 0.015,
+			noise = 0.02,
 			contrast = 1.0,
 			brightness = 1.0,
-			vibrancy = 0.18,
+			vibrancy = 0.25,
 			popups = true,
 		},
 	},
@@ -326,7 +326,7 @@ hl.window_rule({
 
 -- Never see-through, focused or not: video, pictures, games (Steam, gamescope,
 -- Windows games through Wine from Lutris or Heroic), picture-in-picture,
--- fullscreen windows, and Zen, whose own glass already shows the wallpaper.
+-- and fullscreen windows.
 local solid = "1.0 override 1.0 override"
 hl.window_rule({
 	name = "forge_video",
@@ -342,7 +342,16 @@ hl.window_rule({
 })
 hl.window_rule({ name = "forge_pip_solid", match = { title = "^([Pp]icture[- ]?[Ii]n[- ]?[Pp]icture)$" }, opacity = solid })
 hl.window_rule({ name = "forge_fullscreen_solid", match = { fullscreen = true }, opaque = true, opacity = solid })
-hl.window_rule({ name = "forge_zen_solid", match = { class = "^zen-beta$" }, opacity = solid })
+-- Zen: see-through like the rest, but solid while a video site is open
+-- (the rule follows the window title as it changes)
+hl.window_rule({
+	name = "forge_zen_video_solid",
+	match = { class = "^zen-beta$", title = ".*( - YouTube|Netflix|Prime Video|Twitch|Disney\\+|Crunchyroll| Max) — .*" },
+	opacity = solid,
+})
+-- kitty draws its own see-through background (kitty/hyde.conf) and keeps
+-- its text solid, so the window itself is not dimmed on top
+hl.window_rule({ name = "forge_kitty_own_glass", match = { class = "^(kitty|forge-dropterm)$" }, opacity = solid })
 
 -- ALT+TAB: hyprshell's switcher, a card for each window (hold ALT, TAB /
 -- SHIFT+TAB to move, let go to switch). SUPER+TAB is its overview (every

@@ -143,10 +143,12 @@ stdenvNoCC.mkDerivation {
 
         # Kitty and rofi at the sizes this desktop is designed for: a readable
         # terminal on the 110 PPI screen at scale 1, and launcher corners that match the
-        # window rounding instead of tripling it.
+        # window rounding instead of tripling it. kitty's background is
+        # see-through (the blurred wallpaper behind) while its text stays solid.
         substituteInPlace Configs/.config/kitty/hyde.conf \
           --replace-fail 'font_size 9.0' 'font_size 12.0' \
-          --replace-fail 'window_padding_width 25' 'window_padding_width 18'
+          --replace-fail 'window_padding_width 25' 'window_padding_width 18' \
+          --replace-fail '#background_opacity 0.60' "$(printf 'background_opacity 0.72\ndynamic_background_opacity yes')"
         substituteInPlace Configs/.local/lib/hyde/rofilaunch.sh \
           --replace-fail 'wind_border=$((hypr_border * 3))' 'wind_border=$((hypr_border * 3 / 2))' \
           --replace-fail 'elem_border=$((hypr_border * 2))' 'elem_border=$((hypr_border * 5 / 6))'
