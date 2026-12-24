@@ -889,6 +889,13 @@ in
 
   # SUPER+Space search kept loaded, so it opens at once (Python and GTK
   # take ~0.6 s to start)
+  # The notification daemon draws its cards with cairo: they look the same,
+  # and GTK no longer loads the Vulkan drivers into it (110 MB -> 50 MB).
+  xdg.configFile."systemd/user/swaync.service.d/forge-renderer.conf".text = ''
+    [Service]
+    Environment=GSK_RENDERER=cairo
+  '';
+
   systemd.user.services.forge-spotlight = {
     Unit = {
       Description = "Search panel, kept ready";
@@ -901,7 +908,11 @@ in
       ExecStart = "/etc/profiles/per-user/%u/bin/forge-spotlight --preload";
       Restart = "on-failure";
       RestartSec = 3;
-      Environment = [ "PATH=/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin" ];
+      Environment = [
+        "PATH=/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin"
+        # drawn with cairo: GTK does not load the Vulkan drivers (~60 MB)
+        "GSK_RENDERER=cairo"
+      ];
     };
     Install.WantedBy = [ "graphical-session.target" ];
   };

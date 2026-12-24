@@ -26,8 +26,11 @@ from gi.repository import Gtk4LayerShell as Layer  # noqa: E402
 # What this process needed only to start (the layer-shell preload, the
 # typelib path, Python's settings) must not reach the apps it opens: a GTK3
 # app or Firefox with gtk4-layer-shell preloaded aborts at once (Zen, Lutris).
-for _v in ("LD_PRELOAD", "GI_TYPELIB_PATH", "PYTHONNOUSERSITE", "PYTHONPATH", "PYTHONHASHSEED", "GDK_DEBUG", "GSK_RENDERER"):
+for _v in ("LD_PRELOAD", "GI_TYPELIB_PATH", "PYTHONNOUSERSITE", "PYTHONPATH", "PYTHONHASHSEED", "GDK_DEBUG"):
     os.environ.pop(_v, None)
+# the renderer this panel uses (cairo, set by its service) is read when the
+# window first shows, so it stays set here and is only left out for apps
+CHILD_ENV = {k: v for k, v in os.environ.items() if k != "GSK_RENDERER"}
 
 HOME = os.path.expanduser("~")
 
@@ -36,7 +39,7 @@ def spawn(argv):
     """Start a program in a scope of its own: outside this service, so it is
     not one of its processes (restarting the search would close it)."""
     subprocess.Popen(["systemd-run", "--user", "--scope", "--collect", "--quiet", "--"] + argv,
-                     start_new_session=True, stdin=subprocess.DEVNULL,
+                     env=CHILD_ENV, start_new_session=True, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "forge")
 INDEX = os.path.join(CACHE, "spotlight-index")

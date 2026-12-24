@@ -13,7 +13,10 @@ running() { systemctl --user -q is-active forge-osd.service; }
 
 start() {
   running && return
+  # GSK_RENDERER=cairo: a small pill drawn on the CPU looks the same, and
+  # GTK no longer loads the Vulkan drivers (~60 MB less)
   systemd-run --user --quiet --collect --unit=forge-osd --slice=app-graphical.slice \
+    --setenv=GSK_RENDERER=cairo \
     --description="On-screen indicators" "$(command -v swayosd-server)" --style "$cfg/style.css" --top-margin 0.85
   for _ in $(seq 20); do running && break; sleep 0.05; done
 }
