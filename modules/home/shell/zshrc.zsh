@@ -290,13 +290,14 @@ fi
 [[ -r $ZDOTDIR/local.zsh ]] && source $ZDOTDIR/local.zsh
 
 # System summary sized to the window: the full one (large logo, bars) when
-# there is room, a compact one (small logo, ten lines) in a medium window, and
-# five plain lines in a narrow or short one (the drop-down, a half tile).
+# there is room, a compact one (a small square of the wallpaper, ten lines)
+# in a medium kitty window, and five plain lines otherwise (a narrow or short
+# window such as the drop-down, or a terminal without kitty's images).
 _forge_fetch() {
   local c=${COLUMNS:-80} l=${LINES:-24} d=${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch
   if (( c >= 100 && l >= 22 )); then
     command fastfetch "$@"
-  elif (( c >= 70 && l >= 13 )); then
+  elif (( c >= 70 && l >= 13 )) && [[ -n $KITTY_WINDOW_ID && -r $HOME/.cache/hyde/wall.sqre ]]; then
     command fastfetch -c "$d/compact.jsonc" "$@"
   else
     command fastfetch -c "$d/minimal.jsonc" "$@"
