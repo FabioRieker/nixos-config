@@ -703,6 +703,7 @@ in
   # Hyprland settings owned by this module (monitor, scaling, geometry, binds).
   # Other modules add their own files next to it.
   xdg.configFile."hypr/forge/desktop.lua".source = ./hyde/forge-desktop.lua;
+  xdg.configFile."hypr/forge/recolor.lua".source = ./hyde/forge-recolor.lua;
 
   # Animation preset, listed in HyDE's animation menu and selected on the
   # first activation (see below).

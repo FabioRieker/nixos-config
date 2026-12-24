@@ -78,12 +78,12 @@ stdenvNoCC.mkDerivation {
         substituteInPlace Configs/.local/lib/hyde/wallpaper/cache.sh \
           --replace-fail '"$dcolDir/$x_hash.dcol")" -ne 89 ]' '"$dcolDir/$x_hash.dcol")" -lt 89 ]'
 
-        # Show a new wallpaper first and build its colour scheme only once the
-        # transition has finished, at low priority. Recolouring renders dozens of
-        # templates, restarts the bar and reloads the compositor: run during the
-        # fade it took the CPU awww needs to draw and the fade stuttered.
-        # (The backend is waited for through a status file, so wallpaper.sh can
-        # still read its result later without waiting on the process twice.)
+        # Start the new wallpaper's transition first, then build its colours
+        # during it at low priority. The colour step no longer restarts the bar
+        # or reloads the compositor (color-fast.pl), so it is light enough to
+        # share the CPU with the transition. (The backend is waited for through
+        # a status file, so wallpaper.sh can still read its result later
+        # without waiting on the process twice.)
         substituteInPlace Configs/.local/lib/hyde/wallpaper/core.sh \
           --replace-fail '        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then' \
                          '        # a still picture set any other way than as a video poster
@@ -98,13 +98,12 @@ stdenvNoCC.mkDerivation {
                 early_backend_pid=$!
                 wenv="''${XDG_CONFIG_HOME:-$HOME/.config}/forge/wallpaper.env"
                 [ -f "$wenv" ] && . "$wenv"
-                for _ in $(seq 100); do [ -s "$early_backend_status" ] && break; sleep 0.05; done
-                sleep "$(awk "BEGIN { print ''${wallTransDuration:-0.9} + 0.15 }")"
+                for _ in $(seq 40); do [ -s "$early_backend_status" ] && break; sleep 0.025; done
             fi
-            # the new colours arrive behind a still of the screen that then fades
-            # out (forge-crossfade), so everything changes in one smooth step
-            xfade=""; command -v forge-crossfade >/dev/null && xfade="forge-crossfade run"
-            if ! $xfade nice -n 5 "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'
+            # the colours are rendered while the picture fades in, at low
+            # priority so the transition keeps its frames, and every surface
+            # reloads its style in place: picture and colours land together
+            if ! nice -n 10 "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'
         substituteInPlace Configs/.local/lib/hyde/wallpaper.sh \
           --replace-fail '        "$LIB_DIR/hyde/wallpaper.$wallpaper_backend.sh" "$wallSet" || backend_status=$?' \
                          '        if [ -n "''${early_backend_pid:-}" ]; then
@@ -246,6 +245,9 @@ stdenvNoCC.mkDerivation {
         substituteInPlace Configs/.local/lib/hyde/rofilaunch.sh \
           --replace-fail 'i_override="$(get_hyprConf "ICON_THEME")"' 'i_override="$(dconf read /org/gnome/desktop/interface/icon-theme 2>/dev/null | tr -d "\047")"
     [ -n "$i_override" ] || i_override="$(get_hyprConf "ICON_THEME")"'
+
+        # Faster colour step on wallpaper changes: see color-fast.pl.
+        perl -0pi ${./color-fast.pl} Configs/.local/lib/hyde/color.set.sh
 
         # Colour emoji in menus, prompts and notifications -> Nerd Font glyphs.
         perl ${./no-emoji.pl} Configs
