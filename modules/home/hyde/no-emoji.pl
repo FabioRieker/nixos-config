@@ -41,6 +41,10 @@ my %glyph = (
   "\x{2705}"  => "\x{F00C}",    # check
   "\x{2713}"  => "\x{F00C}",    # check
   "\x{26A0}"  => "\x{F071}",    # warning
+  "\x{23F3}"  => "\x{F254}",    # hourglass
+  "\x{231B}"  => "\x{F254}",    # hourglass
+  "\x{23F8}"  => "\x{F04C}",    # pause
+  "\x{23FE}"  => "\x{F186}",    # sleep -> moon
   "\x{2622}"  => "\x{F071}",    # radioactive -> warning
   # weather (Nerd Font weather icons)
   "\x{2600}"  => "\x{E30D}",    # sunny
@@ -81,6 +85,7 @@ find(
       my $orig = $text;
       $text =~ s/($known)\x{FE0F}?/$glyph{$1}/g;
       $text =~ s/$emoji\x{FE0F}?//g;
+      $text =~ s/\x{FE0F}//g;    # a presentation selector left on its own
       return if $text eq $orig;
       my $mode = (stat $f)[2] & 07777;
       open my $out, ">:encoding(UTF-8)", $f or die "$f: $!\n";

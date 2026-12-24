@@ -369,7 +369,7 @@ let
 
   # Clipboard history in the launcher style; see desktop/forge-clip.sh.
   forgeClip = pkgs.writeShellScriptBin "forge-clip" ''
-    PATH="${lib.makeBinPath (with pkgs; [ coreutils procps cliphist wl-clipboard imagemagick libnotify ])}:$PATH"
+    PATH="${lib.makeBinPath (with pkgs; [ coreutils procps gnugrep gnused cliphist wl-clipboard imagemagick libnotify ])}:$PATH"
     ${builtins.readFile ./desktop/forge-clip.sh}
   '';
 

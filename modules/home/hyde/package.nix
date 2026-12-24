@@ -192,6 +192,9 @@ HYPRLOCK
     # Launcher styles (SUPER+SHIFT+A): every style shows the text being typed,
     # and forge-launcher is one of the choices, with a drawn preview.
     for f in Configs/.local/share/hyde/rofi/themes/style_*.rasi; do
+      # the desktop's icon theme and the selection every menu shares
+      sed -i 's/icon-theme:\( *\)"Tela-circle-dracula"/icon-theme:\1"Tela-circle-wallbash"/' "$f"
+      printf '\n@import "~/.config/rofi/themes/forge-menu.rasi"\n' >>"$f"
       perl -0pi -e 's/(\n(?:entry|inputbar)\s*\{[^}]*?enabled:\s*)false/$1true/g' "$f"
       # ...and an inputbar with no fill of its own would be drawn white
       perl -0pi -e 's/(\ninputbar\s*\{)((?:(?!background-color)[^}])*\})/$1\n    background-color:            transparent;$2/' "$f"
@@ -240,6 +243,19 @@ RASI
 
     # Colour emoji in menus, prompts and notifications -> Nerd Font glyphs.
     perl ${./no-emoji.pl} Configs
+
+    # Keybind hint: see keybinds-hint.pl.
+    perl -0pi ${./keybinds-hint.pl} Configs/.local/lib/hyde/keybinds_hint.sh
+    substituteInPlace Configs/.local/lib/hyde/keybinds_hint.sh \
+      --replace-fail '@forgeFormat@' '${./keybinds-format.awk}'
+
+    # The forge launcher styles keep their own corners (forge-menu.rasi); HyDE's
+    # styles are drawn for 1080p, so their text is scaled up a third here.
+    substituteInPlace Configs/.local/lib/hyde/rofilaunch.sh \
+      --replace-fail 'r_override="window {border: ''${hypr_width}px; border-radius: ''${wind_border}px;} element {border-radius: ''${elem_border}px;}"' \
+                     'r_override="window {border: ''${hypr_width}px; border-radius: ''${wind_border}px;} element {border-radius: ''${elem_border}px;}"
+[[ $rofi_config == forge-* ]] && r_override=""
+[[ $rofi_config == style_* ]] && font_scale=$((font_scale * 4 / 3))'
 
     # GTK themes are extracted into ~/.local/share/themes, not into the
     # read-only system profile, so keep themesDir pointing at the former.

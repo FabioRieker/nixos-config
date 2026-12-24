@@ -53,7 +53,9 @@ check "launcher-entry-visible" grep -q 'enabled:[[:space:]]*true' "$H/.config/ro
 check "launcher-selected" grep -qxE 'rofiStyle="forge-launch(er|pad)"' "$H/.local/state/hyde/staterc"
 check "animation-preset" grep -q forge-motion "$H/.local/state/hyde/lua_state/animations.lua"
 check "dcol-cache-fixed" grep -qF -- '-lt 89 ]' "$H/.local/lib/hyde/wallpaper/cache.sh"
-check "no-colour-emoji-ui" bash -c "! grep -rlP '[\x{1F300}-\x{1FAFF}\x{2328}]' '$H/.local/lib/hyde' '$H/.config/hypr' '$H/.config/waybar' --exclude=emoji-picker.sh --exclude=glyph-picker.sh 2>/dev/null | grep -q ."
+# (pictographs, dingbats, misc symbols and technical such as U+2328 keyboard,
+# and the emoji presentation selector U+FE0F)
+check "no-colour-emoji-ui" bash -c "! grep -rlP '[\x{1F000}-\x{1FAFF}\x{2300}-\x{23FF}\x{2600}-\x{27BF}\x{2B50}\x{2B55}\x{FE0F}]' '$H/.local/lib/hyde' '$H/.config/hypr' '$H/.config/waybar' '$H/.config/rofi' '$H/.local/share/hyde/rofi' /etc/profiles/per-user/$U/bin/forge-* --exclude=emoji-picker.sh --exclude=glyph-picker.sh --exclude='*.png' 2>/dev/null | grep -q ."
 
 # Readable bar and menus on any wallpaper: text reaches WCAG AA on the panel
 check "contrast-hook" asuser bash -c 'grep -q forge-contrast ~/.local/share/wallbash/theme/waybar.dcol && grep -q forge-contrast ~/.local/share/wallbash/theme/rofi.dcol'

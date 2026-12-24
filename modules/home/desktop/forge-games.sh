@@ -67,7 +67,9 @@ list() {
 
 mapfile -t games < <(list | sort -f)
 if [ "${#games[@]}" = 0 ]; then
-  notify-send -a Games "No games installed yet" "Install some in Steam, Heroic or Lutris"
+  rofi -theme "${XDG_CONFIG_HOME:-$HOME/.config}/rofi/themes/forge-list.rasi" -markup -e \
+    "<b>No games yet</b>
+Games installed in Steam, Heroic or Lutris show up here with their covers."
   exit 0
 fi
 
