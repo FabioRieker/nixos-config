@@ -14,7 +14,7 @@
   "display": {
     "separator": "  ",
     "color": { "keys": "blue", "title": "cyan", "output": "default" },
-    "key": { "width": 9 },
+    "key": { "width": 11 },
     "size": { "binaryPrefix": "iec", "ndigits": 1 }
   },
   "modules": [
