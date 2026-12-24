@@ -1249,6 +1249,10 @@ in
         fi
         if [ "$regenerate" = 1 ]; then
           echo "hyde: generating wallpaper cache and theme colours"
+          # The theme step below sets the theme's own wallpaper and stops an
+          # animated one: the wallpaper in use is noted here and put back after.
+          prev_wall=$(readlink "$XDG_CACHE_HOME/hyde/wall.set" 2>/dev/null || true)
+          prev_video=$(cat "$XDG_STATE_HOME/forge/wall-animated" 2>/dev/null || true)
           # XDG_SESSION_DESKTOP names waybar.py's unit: without it the bar is
           # started a second time as hyde-unknown-bar next to the session's.
           if ! timeout 240 bash -c '
@@ -1260,6 +1264,20 @@ in
           ' >"$log_dir/bootstrap.log" 2>&1; then
             echo "hyde: theme generation failed, see $log_dir/bootstrap.log" >&2
             failed=1
+          fi
+          # back to the wallpaper in use, when a session is running to show it
+          sig=$(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -n1 || true)
+          wallapply=/etc/profiles/per-user/$(id -un)/bin/forge-wallapply
+          if [ -n "$sig" ] && [ -x "$wallapply" ]; then
+            back=""
+            if [ -n "$prev_video" ] && [ -f "$prev_video" ]; then
+              back=$prev_video
+            elif [ -n "$prev_wall" ] && [ -f "$prev_wall" ] &&
+              [ "$(readlink "$XDG_CACHE_HOME/hyde/wall.set" 2>/dev/null)" != "$prev_wall" ]; then
+              back=$prev_wall
+            fi
+            [ -n "$back" ] && HYPRLAND_INSTANCE_SIGNATURE=$sig WAYLAND_DISPLAY=''${WAYLAND_DISPLAY:-wayland-1} \
+              timeout 60 "$wallapply" "$back" >/dev/null 2>&1 || true
           fi
         fi
 
