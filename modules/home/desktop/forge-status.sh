@@ -2,7 +2,10 @@
 # module that keeps running and prints one JSON line per change:
 #
 #   forge-status sunshine   game streaming: idle, or a Moonlight client is on
-#   forge-status system     CPU / RAM / GPU load and GPU temperature (3 s)
+#   forge-status system     CPU / RAM / GPU load and GPU temperature (3 s),
+#                           plus system health every 30 s (disks, temperatures,
+#                           failed services, the last automatic update); the
+#                           pill gets a small dot when something needs a look
 #   forge-status servers    reachability of your own services (60 s)
 #   forge-status updates    newer flake inputs (forge-updates), when any
 #   forge-status batteries  a headset or Bluetooth device below 20 %
@@ -52,11 +55,33 @@ sunshine() {
     done
 }
 
+# System health, read every 30 s by `system` (cheap: df, sysfs, two
+# systemctl calls and a small JSON file). Needs attention: a disk at 85 % or
+# more, a failed service, or a failed automatic update.
+health() {
+  local disks cpu_t="" f n failed ufailed upd
+  disks=$(df -P / /games 2>/dev/null | awk 'NR > 1 && !seen[$6]++ { printf "%s\t%d\t%.1f\t%.1f\n", $6, $5, $3 / 1048576, $2 / 1048576 }' |
+    jq -Rsc 'split("\n") | map(select(. != "") | split("\t") | {mount: .[0], pct: (.[1] | tonumber), used: .[2], size: .[3], warn: ((.[1] | tonumber) >= 85)})')
+  # CPU temperature from the first CPU sensor there is (none inside a VM)
+  for f in /sys/class/hwmon/hwmon*; do
+    n=$(cat "$f/name" 2>/dev/null)
+    case "$n" in k10temp | zenpower | coretemp | cpu_thermal) cpu_t=$(($(cat "$f/temp1_input" 2>/dev/null || echo 0) / 1000)); break ;; esac
+  done
+  failed=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | paste -sd, -)
+  ufailed=$(systemctl --user --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | paste -sd, -)
+  upd=$(cat /var/lib/forge-autoupdate/status.json 2>/dev/null || echo '{}')
+  jq -cn --argjson d "${disks:-[]}" --arg ct "$cpu_t" --argjson gt "${1:-0}" --arg f "$failed" --arg uf "$ufailed" --argjson u "$upd" '
+    ([$f, $uf] | map(select(. != "")) | join(",") | split(",") | map(select(. != ""))) as $units
+    | {disks: $d, cputemp: (if $ct == "" then null else ($ct | tonumber) end), gputemp: $gt,
+       failed: $units, update: $u,
+       attention: (($d | any(.warn)) or ($units | length > 0) or ($u.state == "failed"))}'
+}
+
 system() {
   # One long-running nvidia-smi reports every 3 s (instead of a new process
   # per tick). The last 40 samples (2 minutes) of each meter are kept so the
   # popover's charts are full the moment it opens. Paused in game mode.
-  local u1 t1 u2 t2 cpu gpu temp vu vt mem vram hc="" hm="" hg="" hv="" ht="" line last=""
+  local u1 t1 u2 t2 cpu gpu temp vu vt mem vram hc="" hm="" hg="" hv="" ht="" line last="" tick=0 hj="" warn=false
   local lock="${XDG_RUNTIME_DIR:-/tmp}/forge/gamemode"
   push() { local h="$1 $2"; set -- $h; [ $# -gt 40 ] && shift $(($# - 40)); echo "$*"; }
   read -r u1 t1 < <(awk '/^cpu /{print $2+$3+$4+$7+$8, $2+$3+$4+$5+$6+$7+$8}' /proc/stat)
@@ -76,7 +101,13 @@ system() {
     read -r -a m <<<"$mem"
     hc=$(push "$hc" "$cpu") hm=$(push "$hm" "${m[0]}") hg=$(push "$hg" "$gpu")
     hv=$(push "$hv" "$vram") ht=$(push "$ht" "${temp:-0}")
-    line=$(out "$(g "󰻠") $(printf '%2d' "$cpu")%  $(g "󰢮") $(printf '%2d' "$gpu")%" "$([ "${temp:-0}" -ge 80 ] && echo hot || echo ok)" "")
+    if [ $((tick % 10)) -eq 0 ]; then
+      hj=$(health "${temp:-0}")
+      warn=$(jq -r '.attention' <<<"$hj")
+      live && e update health="$hj"
+    fi
+    tick=$((tick + 1))
+    line=$(out "$(g "󰻠") $(printf '%2d' "$cpu")%  $(g "󰢮") $(printf '%2d' "$gpu")%$([ "$warn" = true ] && printf '<span size="small" rise="3000" foreground="#ffb340"> ●</span>')" "$([ "${temp:-0}" -ge 80 ] && echo hot || { [ "$warn" = true ] && echo warn || echo ok; })" "")
     [ "$line" != "$last" ] && echo "$line" && last=$line
     live && e update system="$(jq -cn --argjson c "$cpu" --argjson m "${m[0]}" --arg mu "${m[1]}" --arg mt "${m[2]}" \
       --argjson gp "$gpu" --argjson gt "${temp:-0}" --argjson vu "${vu:-0}" --argjson vt "$vt" --argjson vr "$vram" \

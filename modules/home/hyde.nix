@@ -417,6 +417,7 @@ let
           python3
           upower
           headsetcontrol
+          systemd
         ]
       )
     }:$PATH"

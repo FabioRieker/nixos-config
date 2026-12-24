@@ -632,3 +632,36 @@ window,
   border-radius: 18px;
   background-color: rgba($fg, 0.07);
 }
+
+// system popover: health rows; .warn is amber, kept readable on the glass
+.hrow {
+  padding: 2px 0;
+}
+
+.hbar {
+  min-height: 6px;
+  min-width: 330px;
+  border-radius: 3px;
+  background-color: rgba($fg, 0.12);
+}
+
+.hfill {
+  min-height: 6px;
+  border-radius: 3px;
+  background-color: rgba($fg, 0.75);
+}
+
+.hbar.warn .hfill,
+.value.warn,
+.dim.warn,
+.icon.warn {
+  color: #ffb340;
+}
+
+.hbar.warn .hfill {
+  background-color: #ffb340;
+}
+
+.small-title {
+  font-size: 14px;
+}

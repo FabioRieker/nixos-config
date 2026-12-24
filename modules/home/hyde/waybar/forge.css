@@ -287,6 +287,9 @@ window#waybar.empty #window {
     color: #ef7a7a;
 }
 
+/* something needs a look (forge-status health): the pill keeps its colour;
+   forge-status adds an amber dot after the numbers */
+
 #custom-forge-rec {
     color: #ef7a7a;
     font-weight: 700;

@@ -201,6 +201,7 @@
 ; ---------------------------------------------------------------- status
 ; State pushed by forge-status (the bar's modules) with `eww update`.
 (defvar system "{}")
+(defvar health "{}")
 (defvar servers "{}")
 (defvar sunshine "{}")
 
@@ -225,6 +226,36 @@
     (meter :icon "󰢮" :label "GPU" :value {system.gpu} :text "${system.gpu ?: 0}%" :hist {system.h.gpu})
     (meter :icon "󰾲" :label "Video memory" :value {system.vram} :text {system.vramtxt ?: ""} :hist {system.h.vram})
     (meter :icon "󰔏" :label "GPU temperature" :value {system.temp} :text "${system.temp ?: 0} °C" :hist {system.h.temp})
+    (box :class "sep")
+    ; health: read every 30 s by forge-status (disks, temperatures, failed
+    ; services, the last automatic update)
+    (box :class "head" :space-evenly false
+      (label :class "title small-title" :xalign 0 :hexpand true :text "Health")
+      (label :class "value ${health.attention ?: false ? 'warn' : ''}" :text {health.attention ?: false ? "Needs a look" : "All good"}))
+    (for d in {health.disks ?: []}
+      (box :class "hrow" :orientation "v" :space-evenly false :spacing 4
+        (box :space-evenly false :spacing 8
+          (label :class "icon" :text "󰋊")
+          (label :xalign 0 :hexpand true :text {d.mount})
+          (label :class "dim ${d.warn ? 'warn' : ''}" :text "${d.used} / ${d.size} GB · ${d.pct}%"))
+        (box :class "hbar ${d.warn ? 'warn' : ''}" :space-evenly false
+          (box :class "hfill" :style "min-width: ${round(d.pct * 3.3, 0)}px;"))))
+    (box :class "hrow" :space-evenly false :spacing 8
+      (label :class "icon" :text "󰔏")
+      (label :xalign 0 :hexpand true :text "Temperatures")
+      (label :class "dim" :text "${(health.cputemp ?: '') == '' ? 'CPU —' : 'CPU ' + health.cputemp + ' °C'} · GPU ${health.gputemp ?: 0} °C"))
+    (box :class "hrow" :space-evenly false :spacing 8
+      (label :class "icon ${arraylength(health.failed ?: []) > 0 ? 'warn' : ''}" :text "󰒓")
+      (label :xalign 0 :hexpand true :text "Services")
+      (label :class "dim ${arraylength(health.failed ?: []) > 0 ? 'warn' : ''}" :limit-width 30
+        :tooltip {arraylength(health.failed ?: []) > 0 ? "Failed: ${health.failed}" : ""}
+        :text {arraylength(health.failed ?: []) > 0 ? "${arraylength(health.failed)} failed" : "All running"}))
+    (box :class "hrow" :space-evenly false :spacing 8
+      (label :class "icon ${(health.update.state ?: '') == 'failed' ? 'warn' : ''}" :text "󰚰")
+      (label :xalign 0 :hexpand true :text "Weekly update")
+      (label :class "dim ${(health.update.state ?: '') == 'failed' ? 'warn' : ''}" :limit-width 34
+        :tooltip {health.update.message ?: ""}
+        :text {(health.update.state ?: "") == "" ? "Not run yet" : (health.update.state == "ready" ? "Ready, restart to apply" : health.update.state == "current" ? "Up to date" : health.update.state == "failed" ? "Failed" : health.update.state == "running" ? "Building…" : health.update.message)}))
     (box :class "sep")
     (footer :text "System Monitor..." :cmd "kitty -e btop")))
 
