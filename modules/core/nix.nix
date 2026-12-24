@@ -27,6 +27,9 @@ _: {
   };
   # identical files in the store become one (weekly, on top of the check
   # done while building)
-  nix.optimise.automatic = true;
+  nix.optimise = {
+    automatic = true;
+    dates = [ "weekly" ];
+  };
   nixpkgs.config.allowUnfree = true;
 }
