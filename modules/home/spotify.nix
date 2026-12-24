@@ -1,8 +1,8 @@
 # Spotify, themed with Spicetify (Sleek layout) in the wallpaper's colours.
 #
 # spicetify-nix patches the client at build time. Its colour sheet
-# (Apps/xpui/colors.css) is then replaced by a link to a file that wallbash
-# renders on every wallpaper change, and a tiny local extension re-reads that
+# (Apps/xpui/colors.css) is then replaced by a link to a file that
+# forge-contrast writes from the bar's palette on every wallpaper change, and a tiny local extension re-reads that
 # file while Spotify runs: new colours apply live, without a rebuild.
 #
 # Only a theme and plain UI extensions are added; nothing that changes what
@@ -19,8 +19,8 @@ let
   spicePkgs = inputs.spicetify-nix.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   colors = "${config.xdg.cacheHome}/hyde/wallbash/spotify-colors.css";
 
-  # Palette slot for every colour the theme and Spotify's own sheet use.
-  # Backgrounds from the primary colour, accents from the first accent curve.
+  # Every colour the theme and Spotify's own sheet use (the seed below names
+  # them; forge-contrast writes the same names).
   scheme = {
     text = "txt1";
     subtext = "1xa8";
@@ -47,13 +47,6 @@ let
     notification-error = "4xa5";
     misc = "1xa4";
   };
-
-  cssVariables = lib.concatStrings (
-    lib.mapAttrsToList (name: slot: ''
-      --spice-${name}: #<wallbash_${slot}>;
-      --spice-rgb-${name}: <wallbash_${slot}_rgb>;
-    '') scheme
-  );
 
   liveExtension = {
     src = ./spotify;
@@ -106,12 +99,9 @@ in
 
   home.packages = [ spiced ];
 
-  # Same CSS variables Spicetify writes, from the palette.
-  xdg.dataFile."wallbash/always/forge-spotify.dcol".text = ''
-    ${colors}
-    :root {
-    ${cssVariables}}
-  '';
+  # The colours themselves are written by forge-contrast from the bar's
+  # palette on every wallpaper change (the waybar.dcol hook in
+  # hyde/package.nix), the same tokens as the bar, Zen and the popovers.
 
   # First start before any wallpaper change: use the build-time colours.
   home.activation.spotifyColors = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

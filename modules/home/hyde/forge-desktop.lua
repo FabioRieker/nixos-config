@@ -45,11 +45,12 @@ hl.config({
 	decoration = {
 		rounding = 13,
 		rounding_power = 2.6,
-		active_opacity = 1.0,
-		-- Unfocused windows are a little see-through so the one in use
-		-- stands out (HyDE's 0.75 washed out text on a busy wallpaper).
-		-- Fullscreen windows, games and video stay solid (rules below).
-		inactive_opacity = 0.85,
+		-- Every window is a little see-through, the ones not in use more,
+		-- so the one in use stands out (HyDE's 0.75 washed out text on a
+		-- busy wallpaper). Fullscreen windows, games, video, pictures and
+		-- Zen (which draws its own glass) stay solid (rules below).
+		active_opacity = 0.93,
+		inactive_opacity = 0.80,
 		dim_inactive = false,
 		shadow = {
 			enabled = true,
@@ -323,14 +324,25 @@ hl.window_rule({
 	opaque = true,
 })
 
--- Video and fullscreen windows are never see-through (the inactive opacity
--- above would dim a film or a game when the pointer's window is elsewhere).
+-- Never see-through, focused or not: video, pictures, games (Steam, gamescope,
+-- Windows games through Wine from Lutris or Heroic), picture-in-picture,
+-- fullscreen windows, and Zen, whose own glass already shows the wallpaper.
+local solid = "1.0 override 1.0 override"
 hl.window_rule({
 	name = "forge_video",
-	match = { class = "^(vlc|mpv|umpv|io.github.celluloid_player.Celluloid|org.kde.haruna|org.gnome.Totem)$" },
+	match = { class = "^(vlc|mpv|umpv|io.github.celluloid_player.Celluloid|org.kde.haruna|org.gnome.Totem|org.kde.gwenview)$" },
 	opaque = true,
+	opacity = solid,
 })
-hl.window_rule({ name = "forge_fullscreen_solid", match = { fullscreen = true }, opaque = true })
+hl.window_rule({
+	name = "forge_games_solid",
+	match = { class = "^(steam_app_[0-9]+|gamescope|.*\\.exe|steam_proton|wine)$" },
+	opaque = true,
+	opacity = solid,
+})
+hl.window_rule({ name = "forge_pip_solid", match = { title = "^([Pp]icture[- ]?[Ii]n[- ]?[Pp]icture)$" }, opacity = solid })
+hl.window_rule({ name = "forge_fullscreen_solid", match = { fullscreen = true }, opaque = true, opacity = solid })
+hl.window_rule({ name = "forge_zen_solid", match = { class = "^zen-beta$" }, opacity = solid })
 
 -- ALT+TAB: hyprshell's switcher, a card for each window (hold ALT, TAB /
 -- SHIFT+TAB to move, let go to switch). SUPER+TAB is its overview (every

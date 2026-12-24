@@ -9,7 +9,10 @@
 
   async function poll() {
     try {
-      const res = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
+      // a query string defeats any cache; the client's own file handler may
+      // refuse it, so the plain name is the fallback
+      let res = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) res = await fetch(url, { cache: "no-store" });
       if (!res.ok) return;
       const css = await res.text();
       if (last !== null && css !== last) {

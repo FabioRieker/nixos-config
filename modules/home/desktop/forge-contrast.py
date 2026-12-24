@@ -16,6 +16,8 @@ for the bar's popovers (eww).
 With --gtk OUT, the same palette is written as GTK @define-color lines
 (the notification centre, swaync).
 
+With --spotify OUT, the palette is written as Spicetify's colour variables.
+
 With --zen OUT, the palette is written as the colours of Zen's workspace
 theme (JSON, read by the browser's startup script, see browser.nix).
 
@@ -26,7 +28,7 @@ Every file is written whole: a temporary file next to it, then a rename,
 so a reader (or a run that is killed half way) never sees it empty. An empty
 or unreadable FILE changes nothing.
 
-Usage: forge-contrast [--eww OUT] [--gtk OUT] [--zen OUT] [--install DEST] FILE...
+Usage: forge-contrast [--eww OUT] [--gtk OUT] [--zen OUT] [--spotify OUT] [--install DEST] FILE...
 """
 
 import colorsys
@@ -212,6 +214,30 @@ def zen_theme(cols):
     ) + "\n"
 
 
+def spotify_css(cols):
+    """Spicetify's colour variables from the bar palette (Spotify's own
+    sheet and the Sleek theme read them)."""
+    p = palette(cols)
+    bg, fg, acc = p["bg"], p["fg"], p["accent"]
+    raised = over(fg, 0.08, bg)
+    hover = over(fg, 0.14, bg)
+    deep = over((0, 0, 0), 0.25, bg)
+    slots = {
+        "text": fg, "subtext": p["muted"], "main": bg, "main-elevated": raised,
+        "main-secondary": raised, "highlight": hover, "highlight-elevated": over(fg, 0.2, bg),
+        "sidebar": deep, "player": deep, "card": raised, "shadow": (0, 0, 0),
+        "selected-row": fg, "button": acc, "button-active": readable(acc, bg, 4.5),
+        "button-secondary": p["muted"], "button-disabled": hover, "nav-active": hover,
+        "nav-active-text": fg, "play-button": acc, "playback-bar": acc, "tab-active": hover,
+        "notification": raised, "notification-error": (224, 108, 117), "misc": p["muted"],
+    }
+    lines = []
+    for n, c in slots.items():
+        lines.append(f"--spice-{n}: {hexc(c)};")
+        lines.append(f"--spice-rgb-{n}: {c[0]},{c[1]},{c[2]};")
+    return "/* written by forge-contrast from the bar palette */\n:root {\n" + "\n".join(lines) + "\n}\n"
+
+
 def put(path, text):
     """Write path in one step, mode 644, never leaving it empty."""
     d = os.path.dirname(path) or "."
@@ -229,7 +255,7 @@ def put(path, text):
 
 def main(args):
     out = {}
-    while len(args) >= 2 and args[0] in ("--eww", "--gtk", "--zen", "--install"):
+    while len(args) >= 2 and args[0] in ("--eww", "--gtk", "--zen", "--spotify", "--install"):
         out[args[0][2:]] = args[1]
         args = args[2:]
     eww, gtk, install = out.get("eww"), out.get("gtk"), out.get("install")
@@ -255,6 +281,8 @@ def main(args):
             put(gtk, gtk_css(cols))
         if out.get("zen") and "main-bg" in cols and "main-fg" in cols:
             put(out["zen"], zen_theme(cols))
+        if out.get("spotify") and "main-bg" in cols and "main-fg" in cols:
+            put(out["spotify"], spotify_css(cols))
 
 
 if __name__ == "__main__":
