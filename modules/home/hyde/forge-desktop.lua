@@ -84,11 +84,12 @@ hyde.config.app.explorer = "hyde-shell app -- dolphin"
 -- which only works in a monospaced font.
 hl.env("ROFI_KEYBIND_HINT_FONT", "JetBrainsMono Nerd Font")
 
--- Wallpaper changes: a cross-fade at a steady 60 fps (awww draws on the
--- CPU; 144 at 3440x1440 dropped frames and looked choppy).
+-- Wallpaper changes: the new picture grows from where the click was, in
+-- 0.7 s at a steady 60 fps (awww draws on the CPU; 144 at 3440x1440 dropped
+-- frames and looked choppy). A cross-fade over a busy picture barely showed.
 hl.env("wallFramerate", "60")
-hl.env("wallTransDuration", "0.6")
-hl.env("WALLPAPER_AWWW_TRANSITION_DEFAULT", "fade")
+hl.env("wallTransDuration", "0.7")
+hl.env("WALLPAPER_AWWW_TRANSITION_DEFAULT", "grow")
 
 -- SUPER+H: an easier key for the keybinding list (SUPER+/ still works).
 hl.bind("SUPER + H", hl.dsp.exec_cmd(hyde.sh.menu.binds()), {

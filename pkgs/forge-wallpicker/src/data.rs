@@ -314,7 +314,7 @@ interval = 30          # minutes
 categories = \"all\"     # \"all\", \"current\", \"Favorites\" or folder names separated by commas
 order = \"random\"       # random or sequential
 transition = \"auto\"    # auto (fade from the picker, wipe for next/previous), grow, wipe, fade, random
-duration = 0.6         # seconds
+duration = 0.7         # seconds
 animated = false       # animated wallpapers in the slideshow
 pause_fullscreen = true # animated wallpapers pause while a window is fullscreen
 ";

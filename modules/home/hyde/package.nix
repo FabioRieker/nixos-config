@@ -178,10 +178,10 @@ stdenvNoCC.mkDerivation {
 
         # Wallpaper transitions (a fixed choice and the length can be set in the
         # wallpaper settings, ~/.config/forge/wallpaper.env): the picker uses the
-        # default (a cross-fade, forge-desktop.lua), next/previous (SUPER+ALT+
-        # Right/Left) wipe in from that side. Upstream overwrote the next/previous
-        # choice with the default; the curve is a standard ease-in-out instead of
-        # an overshoot. awww gets a copy already cut to the screen size
+        # default (grows from the pointer, where the click was; forge-desktop.lua),
+        # next/previous (SUPER+ALT+Right/Left) wipe in from that side. Upstream
+        # overwrote the next/previous choice with the default; the curve is a
+        # soft ease instead of an overshoot. awww gets a copy already cut to the screen size
         # (forge-wallscale), so it does not resize a 4K-8K picture every time.
         substituteInPlace Configs/.local/lib/hyde/wallpaper.awww.sh \
           --replace-fail 'xtrans=$WALLPAPER_AWWW_TRANSITION_DEFAULT
@@ -190,10 +190,10 @@ stdenvNoCC.mkDerivation {
     case "$WALLPAPER_SET_FLAG" in
         n) xtrans=wipe xangle=0 ;;
         p) xtrans=wipe xangle=180 ;;
-        *) xtrans="''${WALLPAPER_AWWW_TRANSITION_DEFAULT:-grow}" xangle=0 xpos=center ;;
+        *) xtrans="''${WALLPAPER_AWWW_TRANSITION_DEFAULT:-grow}" xangle=0 ;;
     esac
     [ -n "$FORGE_WALL_TRANSITION" ] && xtrans="$FORGE_WALL_TRANSITION"' \
-          --replace-fail '--transition-bezier .43,1.19,1,.4' '--transition-bezier .4,0,.2,1 --transition-angle "''${xangle:-0}"' \
+          --replace-fail '--transition-bezier .43,1.19,1,.4' '--transition-bezier .25,.1,.25,1 --transition-angle "''${xangle:-0}"' \
           --replace-fail 'awww img "$(readlink -f "$selected_wall")"' 'awww img "$(forge-wallscale get "$(readlink -f "$selected_wall")")"' \
           --replace-fail '--transition-pos "$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")"' '--transition-pos "''${xpos:-$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")}"'
 

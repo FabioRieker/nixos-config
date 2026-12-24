@@ -20,7 +20,7 @@ interval = 30          # minutes
 categories = "all"     # "all", "current" or names separated by commas
 order = "random"       # random or sequential
 transition = "auto"    # auto (fade from the picker, wipe for next/previous), grow, wipe, fade, random
-duration = 0.6         # seconds
+duration = 0.7         # seconds
 animated = false       # animated wallpapers in the slideshow
 TOML
 }
@@ -115,7 +115,7 @@ while :; do
     Categories:*) pick_categories ;;
     Order:*) put order "$([ "$(get order)" = random ] && echo sequential || echo random)" ;;
     Transition:*) v=$(printf '%s\n' auto grow wipe fade random | menu "Transition") && put transition "$v" ;;
-    "Transition length"*) v=$(printf '%s\n' 0.4 0.6 0.9 1.2 | menu "Seconds") && put duration "$v" ;;
+    "Transition length"*) v=$(printf '%s\n' 0.5 0.7 0.9 1.2 | menu "Seconds") && put duration "$v" ;;
     Colours:*)
       v=$(printf '%s\n' "From the wallpaper" "From the wallpaper, dark" "From the wallpaper, light" "Theme colours" | menu "Colours") || continue
       case "$v" in "Theme colours") set_colours 0 ;; "From the wallpaper") set_colours 1 ;; *dark) set_colours 2 ;; *light) set_colours 3 ;; esac

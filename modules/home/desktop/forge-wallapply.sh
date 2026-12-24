@@ -90,7 +90,7 @@ case "${f,,}" in
     # has landed, so the switch from poster to moving picture is seamless
     FORGE_WALL_POSTER=1 hyde-shell wallpaper.sh -G -s "$poster" &
     hyde=$!
-    dur=0.6
+    dur=0.7
     # shellcheck disable=SC1090
     [ -f "$wenv" ] && . "$wenv" && dur=${wallTransDuration:-$dur}
     sleep "$(awk -v d="$dur" 'BEGIN { print d + 0.1 }')"
