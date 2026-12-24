@@ -1,19 +1,17 @@
 # Zen Browser through its home-manager module, hardened with enterprise
 # policies and themed from HyDE's live palette.
 #
-# Theming: HyDE's wallbash renders every *.dcol template in
-# ~/.config/hyde/wallbash/always/ whenever the wallpaper or theme changes,
-# replacing <wallbash_*> placeholders with the current colours. We ship one
-# template that writes a tiny CSS file of variables to ~/.cache/hyde/wallbash/,
-# and userChrome.css imports it. Every variable has a dark fallback, so Zen
-# still looks right before wallbash has run once.
+# Theming: the browser wears the same colours as the bar and the control
+# centre. On every wallpaper change forge-contrast writes the bar's palette
+# (panel, text, accent) as a tiny CSS file of variables, which userChrome
+# and userContent import, and as pywal's colors.json. Every variable has a
+# dark fallback, so Zen still looks right before the first run.
 #
 # Live: userChrome is only read at startup, so the colours also go through
-# the browser's theme API. A second template writes the palette in pywal's
-# colors.json format, the Pywalfox add-on gets it from its native host, and
-# every wallpaper change runs `pywalfox update`: toolbar, tabs, URL bar,
-# menus and the new tab page change at once, without a restart. userChrome
-# maps Zen's own surfaces (vertical tabs, sidebar) onto the theme colours.
+# the browser's theme API: the Pywalfox add-on gets colors.json from its
+# native host, and every wallpaper change runs `pywalfox update`. userChrome
+# maps Zen's own surfaces (vertical tabs, sidebar, address field, menus)
+# onto those live colours.
 {
   config,
   inputs,
@@ -38,53 +36,17 @@ in
   # nativeMessagingHosts option does not reach this wrapped build)
   home.file.".mozilla/native-messaging-hosts/pywalfox.json".source =
     "${pywalfoxHost}/lib/mozilla/native-messaging-hosts/pywalfox.json";
-  # wallbash skips a template whose target folder does not exist
+  # where Pywalfox looks for colors.json
   home.activation.forgeWalDir = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run mkdir -p "${config.xdg.cacheHome}/wal"
   '';
 
-  # The palette as pywal's colors.json, in the order Pywalfox reads it:
-  # 0 background, 1-6 accents, 7 and 15 text, 8 a lighter surface.
-  xdg.configFile."hyde/wallbash/always/forge-wal.dcol".text = ''
-    ${config.xdg.cacheHome}/wal/colors.json
-    {
-      "wallpaper": "${config.xdg.cacheHome}/hyde/wall.set",
-      "alpha": "100",
-      "special": { "background": "#<wallbash_pry1>", "foreground": "#<wallbash_txt1>", "cursor": "#<wallbash_1xa5>" },
-      "colors": {
-        "color0": "#<wallbash_pry1>",
-        "color1": "#<wallbash_1xa5>",
-        "color2": "#<wallbash_2xa5>",
-        "color3": "#<wallbash_3xa5>",
-        "color4": "#<wallbash_4xa5>",
-        "color5": "#<wallbash_1xa7>",
-        "color6": "#<wallbash_2xa7>",
-        "color7": "#<wallbash_txt1>",
-        "color8": "#<wallbash_pry2>",
-        "color9": "#<wallbash_1xa6>",
-        "color10": "#<wallbash_2xa6>",
-        "color11": "#<wallbash_3xa6>",
-        "color12": "#<wallbash_4xa6>",
-        "color13": "#<wallbash_1xa8>",
-        "color14": "#<wallbash_2xa8>",
-        "color15": "#<wallbash_txt1>"
-      }
-    }
-  '';
+  # The palette itself (pywal's colors.json for Pywalfox and the variables
+  # in ~/.cache/hyde/wallbash/zen.css) is written by forge-contrast from the bar's colours
+  # on every wallpaper change, so the browser matches the bar and the
+  # control centre (see the waybar.dcol hook in hyde/package.nix).
 
   imports = [ inputs.zen-browser.homeModules.beta ];
-
-  xdg.configFile."hyde/wallbash/always/zen.dcol".text = ''
-    ${paletteCss}
-    :root {
-      --forge-bg: #<wallbash_pry1>;
-      --forge-surface: #<wallbash_pry2>;
-      --forge-text: #<wallbash_txt1>;
-      --forge-muted: #<wallbash_2xa7>;
-      --forge-accent: #<wallbash_1xa5>;
-      --forge-accent-soft: #<wallbash_1xa3>;
-    }
-  '';
 
   programs.zen-browser = {
     enable = true;
@@ -136,38 +98,88 @@ in
         "privacy.globalprivacycontrol.enabled" = true;
         "network.http.referer.XOriginTrimmingPolicy" = 2;
         "widget.use-xdg-desktop-portal.file-picker" = 1;
+        # see-through window, so the panel is glass like the bar's popovers
+        "zen.widget.linux.transparency" = true;
       };
 
       userChrome = ''
         @import url("file://${paletteCss}");
 
         /* Theme API colours first (live, from Pywalfox), then the palette
-           file read at startup, then a dark fallback. */
+           file read at startup, then a dark fallback. Pywalfox gives the
+           panel colour as the frame and the bar's text as the tab text. */
         :root {
           --forge-live-bg: var(--lwt-accent-color, var(--forge-bg, #1e1e2e));
-          --forge-live-surface: var(--toolbar-bgcolor, var(--forge-surface, #313244));
           --forge-live-text: var(--lwt-text-color, var(--forge-text, #cdd6f4));
           --forge-live-accent: var(--toolbarbutton-icon-fill-attention, var(--forge-accent, #b4befe));
+          --forge-live-glass: color-mix(in srgb, var(--forge-live-bg) 86%, transparent);
+          --forge-live-surface: color-mix(in srgb, var(--forge-live-text) 8%, var(--forge-live-bg));
+          --forge-live-hover: color-mix(in srgb, var(--forge-live-text) 12%, var(--forge-live-bg));
+          --forge-live-line: color-mix(in srgb, var(--forge-live-text) 12%, transparent);
+
+          /* Pywalfox lightens the panel colour 2.25x for the toolbar, menus
+             and sidebar and 2.85x for the address field: on a coloured
+             wallpaper that is a bright tint, so these follow the bar too. */
+          --toolbar-bgcolor: transparent !important;
+          --toolbar-color: var(--forge-live-text) !important;
+          --toolbarbutton-icon-fill: var(--forge-live-text) !important;
+          --toolbarbutton-hover-background: var(--forge-live-line) !important;
+          --toolbarbutton-active-background: color-mix(in srgb, var(--forge-live-text) 18%, transparent) !important;
+          --toolbar-field-background-color: var(--forge-live-surface) !important;
+          --toolbar-field-color: var(--forge-live-text) !important;
+          --toolbar-field-border-color: var(--forge-live-line) !important;
+          --toolbar-field-focus-background-color: var(--forge-live-hover) !important;
+          --toolbar-field-focus-color: var(--forge-live-text) !important;
+          --toolbar-field-focus-border-color: var(--forge-live-accent) !important;
+          --arrowpanel-background: var(--forge-live-bg) !important;
+          --arrowpanel-color: var(--forge-live-text) !important;
+          --arrowpanel-border-color: var(--forge-live-line) !important;
+          --sidebar-background-color: var(--forge-live-bg) !important;
+          --sidebar-text-color: var(--forge-live-text) !important;
+          --sidebar-border-color: var(--forge-live-line) !important;
+          --tab-selected-bgcolor: var(--forge-live-surface) !important;
+          --tab-selected-textcolor: var(--forge-live-text) !important;
+          --chrome-content-separator-color: var(--forge-live-line) !important;
+
           --zen-colors-primary: var(--forge-live-surface) !important;
           --zen-primary-color: var(--forge-live-accent) !important;
           --zen-colors-secondary: var(--forge-live-surface) !important;
           --zen-colors-tertiary: var(--forge-live-bg) !important;
-          --zen-colors-border: color-mix(in srgb, var(--forge-live-text) 14%, transparent) !important;
-          --zen-main-browser-background: var(--forge-live-bg) !important;
-          --zen-main-browser-background-toolbar: var(--forge-live-bg) !important;
+          --zen-colors-border: var(--forge-live-line) !important;
+          --zen-main-browser-background: var(--forge-live-glass) !important;
+          --zen-main-browser-background-toolbar: var(--forge-live-glass) !important;
+          --zen-themed-toolbar-bg-transparent: var(--forge-live-glass) !important;
         }
 
         #zen-main-app-wrapper,
         #navigator-toolbox {
-          background: var(--forge-live-bg) !important;
+          background: var(--forge-live-glass) !important;
+          color: var(--forge-live-text) !important;
         }
 
+        /* the accent only marks the tab in use and the focused field */
         .tabbrowser-tab[selected] .tab-background {
+          background: var(--forge-live-surface) !important;
           box-shadow: inset 2px 0 0 var(--forge-live-accent) !important;
+        }
+        .tabbrowser-tab:not([selected]):hover .tab-background {
+          background: var(--forge-live-line) !important;
         }
 
         #urlbar[focused] #urlbar-background {
           outline: 1px solid var(--forge-live-accent) !important;
+        }
+      '';
+
+      # Blank and new tab pages in the panel colour (web pages keep theirs).
+      userContent = ''
+        @import url("file://${paletteCss}");
+
+        @-moz-document url("about:blank"), url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
+          :root, body {
+            background-color: var(--forge-bg, #1e1e2e) !important;
+            color: var(--forge-text, #cdd6f4) !important;
+          }
         }
       '';
     };

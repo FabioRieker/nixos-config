@@ -15,8 +15,10 @@ check "nvim-config-writable" asuser test -w "$H/.config/nvim/lua"
 # First run bootstraps lazy.nvim and the plugins (needs network)
 check "nvim-lazy-sync" asuser timeout 300 nvim --headless "+Lazy! sync" +qa
 
-# Zen picks up the wallbash palette template
-check "zen-wallbash-template" test -e "$H/.config/hyde/wallbash/always/zen.dcol"
+# Zen wears the bar's palette (written by forge-contrast)
+check "zen-palette" grep -q forge-contrast "$H/.cache/hyde/wallbash/zen.css"
+check "zen-pywal-palette" jq -e '.colors.color0' "$H/.cache/wal/colors.json"
+check "zen-usercontent" grep -q "about:newtab" "$H/.config/zen/default/chrome/userContent.css"
 check "zen-userchrome" grep -q "hyde/wallbash/zen.css" "$H/.config/zen/default/chrome/userChrome.css"
 
 # Web app launchers (xdg.desktopEntries land in the per-user profile) and keybinds
