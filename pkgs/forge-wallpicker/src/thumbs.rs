@@ -220,3 +220,33 @@ pub fn warm(pictures: &[PathBuf]) {
         }
     }
 }
+
+/// How good a picture is as a category cover, from its cached thumbnail:
+/// bright enough to read and with some contrast (a mostly black frame
+/// scores low). None when the thumbnail is not rendered yet.
+pub fn cover_score(picture: &Path) -> Option<f64> {
+    let (w, h, px) = decode_png(&thumb_path(picture)?)?;
+    let (mut n, mut sum, mut sq, mut dark) = (0f64, 0f64, 0f64, 0f64);
+    // every 4th pixel each way is plenty
+    for y in (0..h).step_by(4) {
+        for x in (0..w).step_by(4) {
+            let i = (y * w + x) * 4;
+            if px[i + 3] < 128 {
+                continue; // rounded corners
+            }
+            let l = (0.2126 * px[i] as f64 + 0.7152 * px[i + 1] as f64 + 0.0722 * px[i + 2] as f64) / 255.0;
+            n += 1.0;
+            sum += l;
+            sq += l * l;
+            if l < 0.08 {
+                dark += 1.0;
+            }
+        }
+    }
+    if n == 0.0 {
+        return None;
+    }
+    let mean = sum / n;
+    let sd = (sq / n - mean * mean).max(0.0).sqrt();
+    Some(mean.min(0.6) + sd - 0.8 * dark / n)
+}

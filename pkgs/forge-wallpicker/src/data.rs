@@ -406,3 +406,40 @@ pub fn set_colour_mode(m: u8) {
         let _ = std::process::Command::new("hyde-shell").arg("theme.switch.sh").spawn();
     }
 }
+
+/// Covers picked by `--warm` (see thumbs::cover_score), one "key<TAB>path"
+/// per line, kept in the thumbnail cache.
+fn covers_file() -> PathBuf {
+    cache_dir().join("covers.tsv")
+}
+
+pub fn read_covers() -> std::collections::HashMap<String, PathBuf> {
+    fs::read_to_string(covers_file())
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| l.split_once('\t'))
+        .map(|(k, p)| (k.to_string(), PathBuf::from(p)))
+        .collect()
+}
+
+pub fn write_covers(covers: &[(String, PathBuf)]) {
+    let text: String = covers.iter().map(|(k, p)| format!("{k}\t{}\n", p.display())).collect();
+    let _ = fs::create_dir_all(cache_dir());
+    let _ = fs::write(covers_file(), text);
+}
+
+/// A picture named cover.* (or .cover.*) in the folder wins over the
+/// automatic choice.
+pub fn cover_file(c: &Category) -> Option<PathBuf> {
+    let dirs: Vec<&PathBuf> = match &c.source {
+        Source::Folder(d) | Source::Theme(d) => vec![d],
+        Source::Animated(ds) => ds.iter().collect(),
+        Source::Favorites => return None,
+    };
+    dirs.iter().find_map(|d| {
+        IMAGES
+            .iter()
+            .flat_map(|e| [d.join(format!("cover.{e}")), d.join(format!(".cover.{e}"))])
+            .find(|p| p.is_file())
+    })
+}

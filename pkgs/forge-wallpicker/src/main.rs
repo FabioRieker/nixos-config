@@ -397,10 +397,11 @@ impl App {
         let page: gtk::Widget = match screen {
             Screen::Home => self.home_page(generation),
             Screen::Animated => {
+                let covers = data::read_covers();
                 let tiles: Vec<(Category, Option<PathBuf>)> = data::animated_themes()
                     .into_iter()
                     .map(|c| {
-                        let p = c.items.first().map(|w| w.picture.clone());
+                        let p = cover_of(&c, &covers);
                         (c, p)
                     })
                     .collect();
@@ -564,6 +565,7 @@ impl App {
     fn home_page(self: &Rc<Self>, generation: u64) -> gtk::Widget {
         let flow = self.new_flow();
         let cats = data::categories();
+        let covers = data::read_covers();
         for c in cats {
             let count = match c.items.len() {
                 0 => "Empty".to_string(),
@@ -577,7 +579,7 @@ impl App {
                 f.append(&h);
                 f.upcast()
             } else {
-                self.picture(c.items.first().map(|w| &w.picture), generation).upcast()
+                self.picture(cover_of(&c, &covers).as_ref(), generation).upcast()
             };
             let (b, _) = self.tile_box(&art, Some((&c.label, count)));
             self.add_tile(&flow, &b, c.label.clone(), Action::Open(Screen::Grid(c)), None);
@@ -585,7 +587,7 @@ impl App {
         let themes = data::animated_themes();
         if !themes.is_empty() {
             let n: usize = themes.iter().map(|t| t.items.iter().filter(|w| w.video).count()).sum();
-            let pic = self.picture(themes.first().and_then(|t| t.items.first()).map(|w| &w.picture), generation);
+            let pic = self.picture(themes.first().and_then(|t| cover_of(t, &covers)).as_ref(), generation);
             let (b, overlay) = self.tile_box(pic.upcast_ref(), Some(("Animated", format!("{n} wallpapers"))));
             overlay.add_overlay(&play_badge());
             self.add_tile(&flow, &b, "Animated".into(), Action::Open(Screen::Animated), None);
@@ -950,6 +952,9 @@ fn build(gapp: &gtk::Application, start: Screen, t0: Instant) {
 
     let panel = gtk::Box::new(gtk::Orientation::Vertical, 0);
     panel.add_css_class("panel");
+    // one size for every screen, so the panel never jumps between them
+    panel.set_size_request(width - 48, height - 48);
+    window.set_resizable(false);
     let header = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     header.add_css_class("header");
     let back = gtk::Button::builder().icon_name("go-previous-symbolic").css_classes(["back"]).tooltip_text("Back (Esc)").build();
@@ -1191,6 +1196,47 @@ fn build(gapp: &gtk::Application, start: Screen, t0: Instant) {
     });
 }
 
+/// The brightest, most readable of each category's first pictures becomes
+/// its cover (favourites keep their first one).
+fn pick_covers() {
+    let mut cats: Vec<Category> = data::categories().into_iter().filter(|c| !matches!(c.source, Source::Favorites)).collect();
+    cats.extend(data::animated_themes());
+    let covers: Vec<(String, PathBuf)> = cats
+        .iter()
+        .filter_map(|c| {
+            let best = c
+                .items
+                .iter()
+                .take(16)
+                .filter_map(|w| thumbs::cover_score(&w.picture).map(|s| (s, &w.picture)))
+                .max_by(|a, b| a.0.total_cmp(&b.0))?;
+            Some((cover_key(c), best.1.clone()))
+        })
+        .collect();
+    data::write_covers(&covers);
+}
+
+/// Folder and animated themes can share a name (Dune), so keep them apart.
+fn cover_key(c: &Category) -> String {
+    match c.source {
+        Source::Animated(_) => format!("animated/{}", c.key),
+        _ => c.key.clone(),
+    }
+}
+
+/// The picture shown on a category tile.
+fn cover_of(c: &Category, covers: &HashMap<String, PathBuf>) -> Option<PathBuf> {
+    if !matches!(c.source, Source::Favorites) {
+        if let Some(p) = data::cover_file(c) {
+            return Some(p);
+        }
+        if let Some(p) = covers.get(&cover_key(c)).filter(|p| c.items.iter().any(|w| &w.picture == *p)) {
+            return Some(p.clone());
+        }
+    }
+    c.items.first().map(|w| w.picture.clone())
+}
+
 fn main() -> glib::ExitCode {
     let t0 = Instant::now();
     // Startup speed: GTK asks the desktop portal for settings this picker
@@ -1206,6 +1252,7 @@ fn main() -> glib::ExitCode {
         let mut pics: Vec<PathBuf> = data::categories().iter().flat_map(|c| c.items.iter().map(|w| w.picture.clone())).collect();
         pics.extend(data::animated_themes().iter().flat_map(|c| c.items.iter().map(|w| w.picture.clone())));
         thumbs::warm(&pics);
+        pick_covers();
         return glib::ExitCode::SUCCESS;
     }
     let start = if args.iter().any(|a| a == "--settings") { Screen::Settings } else { Screen::Home };
