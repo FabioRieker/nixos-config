@@ -496,6 +496,7 @@ let
       procps
       swaynotificationcenter
       eww
+      mangohud
     ])
     (forgeTool "forge-focus" [
       coreutils

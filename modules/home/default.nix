@@ -16,6 +16,7 @@
     ./game-library.nix
     ./passwords.nix
     ./lazygit.nix
+    ./mangohud.nix
     ./restore.nix
   ];
 

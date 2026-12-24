@@ -7,6 +7,7 @@
 #                                  going fullscreen turns it on, closing
 #                                  that window turns it off
 #   forge-gamemode status          prints on or off
+#   forge-gamemode hud             show or hide MangoHud in the game (SUPER+SHIFT+F1)
 #
 # On: no animations, blur, shadows, rounding or gaps, the animated wallpaper
 # paused, notifications held back (do not disturb). Off: Hyprland reloads its
@@ -19,7 +20,7 @@ lock="$dir/gamemode"
 mkdir -p "$dir"
 
 lean() {
-  hyprctl eval 'hl.config({ animations = { enabled = false }, general = { gaps_in = 0, gaps_out = 0, border_size = 1 }, decoration = { rounding = 0, blur = { enabled = false }, shadow = { enabled = false } } })' >/dev/null
+  hyprctl eval 'hl.config({ animations = { enabled = false }, general = { gaps_in = 0, gaps_out = 0, border_size = 1 }, decoration = { rounding = 0, dim_inactive = false, blur = { enabled = false }, shadow = { enabled = false } } })' >/dev/null
 }
 
 on() {
@@ -83,6 +84,14 @@ case "${1:-}" in
   auto-on) on auto ;;
   auto-off) off auto ;;
   reapply) [ -e "$lock" ] && lean ;;
+  hud)
+    # show or hide MangoHud in the running game (its socket, see mangohud.nix)
+    if mangohudctl toggle no_display >/dev/null 2>&1; then
+      forge-osd message input-gaming "Performance overlay"
+    else
+      forge-osd message input-gaming "No game with MangoHud running"
+    fi
+    ;;
   watch) watch ;;
   status) [ -e "$lock" ] && echo on || echo off ;;
   *) echo "usage: forge-gamemode on|off|toggle|status|watch" >&2; exit 2 ;;

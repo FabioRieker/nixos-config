@@ -48,3 +48,6 @@ check "snapper-home-subvol" btrfs subvolume show /home/.snapshots
 check "vesktop" test -x "/etc/profiles/per-user/$U/bin/vesktop"
 check "obs" test -x "/etc/profiles/per-user/$U/bin/obs"
 check "lutris" test -x "/etc/profiles/per-user/$U/bin/lutris"
+check "study-key" grep -rRq 'forge-focus toggle' "$H/.config/hypr/"
+check "study-blocklist-example" test -s "$H/.config/forge/focus-block.example.txt"
+check "study-status" asuser bash -lc "forge-focus status | grep -Eqx 'off|work|break|paused'"

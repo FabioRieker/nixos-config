@@ -52,3 +52,7 @@ else
   check "no-nvidia-modules-failed" sh -c '! systemctl is-failed --quiet systemd-modules-load'
   check "hypr-env-empty-without-nvidia" test ! -s /run/forge/hyprland-gpu.conf
 fi
+check "mangohud-themed-config" grep -q '^control=mangohud' "$H/.config/MangoHud/MangoHud.conf"
+check "mangohud-key" grep -rRq 'forge-gamemode hud' "$H/.config/hypr/"
+check "gamemode-auto-real-games-only" bash -c "grep -q 'steam_app_\[0-9\]+\$|^gamescope\$ ]]' \$(readlink -f /etc/profiles/per-user/$U/bin/forge-gamemode)"
+check "gamemode-status" asuser bash -lc "forge-gamemode status | grep -Eqx 'on|off'"

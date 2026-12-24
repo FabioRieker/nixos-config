@@ -18,10 +18,11 @@ let
     name = "forge-focus-block";
     runtimeInputs = with pkgs; [
       nftables
-      glibc.bin # getent
+      getent
       gawk
       coreutils
       gnugrep
+      gnused
     ];
     text = ''
       list="/home/${user}/.config/forge/focus-block.txt"
@@ -39,7 +40,7 @@ let
                 esac
               done < <(timeout 5 getent ahosts "$h" 2>/dev/null | awk '{print $1}' | sort -u)
             done
-          done < <(grep -oE '^[[:space:]]*[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?\.[A-Za-z]{2,}[[:space:]]*$' "$list" | tr -d '[:space:]' | sort -u | head -200)
+          done < <(grep -oE '^[[:space:]]*[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?\.[A-Za-z]{2,}[[:space:]]*$' "$list" | sed 's/[[:space:]]//g' | sort -u | head -200)
           nft delete table inet forge_focus 2>/dev/null || true
           {
             echo "table inet forge_focus {"
