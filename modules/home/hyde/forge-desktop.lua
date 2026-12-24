@@ -104,7 +104,7 @@ hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("forge-wallpicker"), {
 -- Bar popovers (forge-pop, eww): the bubble is blurred like the bar, and
 -- ignore_alpha keeps the blur off the transparent shadow margin around it.
 -- Escape closes them; the full-screen click catcher behind is not animated.
-hl.layer_rule({ name = "forge_pop_blur", match = { namespace = "^forge-pop$" }, blur = true, ignore_alpha = 0.5 })
+hl.layer_rule({ name = "forge_pop_blur", match = { namespace = "^forge-pop$" }, blur = true, ignore_alpha = 0.5, animation = "popin 96%" })
 -- the colour cross-fade's still of the screen appears at once (forge-crossfade)
 hl.layer_rule({ name = "forge_crossfade", match = { namespace = "^forge-crossfade$" }, no_anim = true })
 hl.layer_rule({ name = "forge_pop_closer", match = { namespace = "^forge-pop-closer$" }, no_anim = true })
@@ -125,7 +125,7 @@ hyde.config.start.notifications = (hyde.config.start.notifications or ""):gsub("
 -- (wired, and nm-connection-editor opens from the popover); blueman-applet
 -- still runs for pairing prompts, with its tray icon turned off (hyde.nix).
 hyde.config.start.applet_network_manager = ""
-hl.layer_rule({ name = "forge_swaync_blur", match = { namespace = "^swaync-control-center$" }, blur = true, ignore_alpha = 0.5 })
+hl.layer_rule({ name = "forge_swaync_blur", match = { namespace = "^swaync-(control-center|notification-window)$" }, blur = true, ignore_alpha = 0.5 })
 hl.bind("SUPER + N", hl.dsp.exec_cmd("swaync-client -t -sw"), {
 	description = "[Utilities] notification centre",
 })
@@ -232,7 +232,7 @@ osd("XF86AudioMute", "mute", "un/mute output")
 osd("XF86AudioMicMute", "mic", "un/mute microphone")
 osd("F11", "down", "decrease volume", { repeating = true })
 osd("F10", "mute", "un/mute output")
-hl.layer_rule({ name = "forge_osd", match = { namespace = "^swayosd$" }, animation = "popin 90%" })
+hl.layer_rule({ name = "forge_osd", match = { namespace = "^swayosd$" }, animation = "popin 90%", blur = true, ignore_alpha = 0.5 })
 hl.bind("Caps_Lock", hl.dsp.exec_cmd("forge-osd caps"), { release = true, non_consuming = true, locked = true })
 hl.bind("Num_Lock", hl.dsp.exec_cmd("forge-osd num"), { release = true, non_consuming = true, locked = true })
 

@@ -27,15 +27,18 @@ window,
 
 .pop {
   padding: 18px;
-  border-radius: 20px;
-  background-color: rgba($bg, 0.80); // Hyprland blurs what is behind it
-  border: 1px solid rgba($fg, 0.14);
+  border-radius: 24px;
+  // glass: a see-through tint over Hyprland's blur, a hairline edge and a
+  // faint highlight along the top; dark enough that text keeps AA contrast
+  // over a bright wallpaper
+  background-color: rgba($bg, 0.66);
+  border: 1px solid rgba($fg, 0.16);
   // The soft shadow is drawn inside the window's transparent margin. The
   // margin has to be wider than the shadow reaches: a shadow cut off at the
   // window edge shows up as a pale rectangle around the bubble. Negative
   // spread keeps the reach short at the top, next to the bar.
   margin: 11px 37px 44px 37px;
-  box-shadow: 0 9px 20px -4px rgba(0, 0, 0, 0.30);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 9px 20px -4px rgba(0, 0, 0, 0.30);
 }
 
 .head {
@@ -351,45 +354,225 @@ window,
 }
 
 // ---------------------------------------------------------------- control centre
-.tile {
-  min-height: 81px;
-  min-width: 106px;
-  padding: 11px 9px;
+// Modules are lighter glass panes inside the panel; "on" is the accent fill.
+// GTK 3 has no transforms: hover lifts with light and shadow, a press sinks
+// with an inner shadow.
+.module {
+  padding: 12px 14px;
   border-radius: 18px;
   background-color: rgba($fg, 0.07);
+  border: 1px solid rgba($fg, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.module.conn {
+  padding: 8px;
+}
+
+.mod-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ctoggle {
+  padding: 6px 8px 6px 6px;
+  border-radius: 14px;
   transition: background-color 160ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-.tile:hover {
-  background-color: rgba($fg, 0.13);
+.ctoggle:hover {
+  background-color: rgba($fg, 0.07);
 }
 
-.tile.on {
+.cdisc {
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 19px;
+  background-color: rgba($fg, 0.13);
+  transition: background-color 160ms cubic-bezier(0.25, 1, 0.5, 1), box-shadow 160ms ease-out;
+}
+
+.ctoggle:hover .cdisc {
+  background-color: rgba($fg, 0.20);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.ctoggle:active .cdisc,
+.csquare:active,
+.cbtn:active {
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.30);
+}
+
+.ctoggle.on .cdisc {
   background-color: $accent;
 }
 
-.tile.on label {
+.cdisc-icon {
+  font-family: "Symbols Nerd Font Mono";
+  font-size: 18px;
+}
+
+.ctoggle.on .cdisc-icon {
   color: $accent-fg;
 }
 
-.tile-icon {
+.clabel {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cstate {
+  font-size: 12px;
+  color: rgba($fg, 0.66);
+}
+
+.csquare {
+  min-height: 82px;
+  padding: 10px 6px;
+  border-radius: 18px;
+  background-color: rgba($fg, 0.07);
+  border: 1px solid rgba($fg, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: background-color 160ms cubic-bezier(0.25, 1, 0.5, 1), box-shadow 160ms ease-out;
+}
+
+.csquare:hover {
+  background-color: rgba($fg, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 3px 8px rgba(0, 0, 0, 0.22);
+}
+
+.csquare.on {
+  background-color: $accent;
+}
+
+.csquare.on label {
+  color: $accent-fg;
+}
+
+.csq-icon {
   font-family: "Symbols Nerd Font Mono";
   font-size: 22px;
 }
 
-.tile-label {
+.csq-label {
   font-size: 13px;
   font-weight: 600;
 }
 
-.card {
-  padding: 11px 13px;
-  border-radius: 18px;
-  background-color: rgba($fg, 0.05);
+// the record tile: a ring with a dot in the accent colour; recording turns
+// the tile to the accent and the dot into a square (stop)
+.rec-ring {
+  min-width: 22px;
+  min-height: 22px;
+  border-radius: 13px;
+  border: 2px solid $accent;
+  padding: 4px;
+}
+
+.rec-dot {
+  min-width: 14px;
+  min-height: 14px;
+  border-radius: 7px;
+  background-color: $accent;
+}
+
+.csquare.rec.on .rec-ring {
+  border-color: $accent-fg;
+}
+
+.csquare.rec.on .rec-dot {
+  border-radius: 3px;
+  background-color: $accent-fg;
+}
+
+// capsule sliders: a tall rounded trough with the level as a solid fill, no
+// knob; the channel icon sits in the fill
+.cap-scale trough {
+  min-height: 34px;
+  border-radius: 17px;
+  background-color: rgba($fg, 0.13);
+}
+
+.cap-scale highlight {
+  min-height: 34px;
+  border-radius: 17px;
+  background-color: rgba($fg, 0.92);
+}
+
+.cap-scale slider {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+.cap-icon {
+  margin-left: 12px;
+  font-family: "Symbols Nerd Font Mono";
+  font-size: 18px;
+  color: $bg;
+}
+
+.capsule.muted .cap-scale highlight {
+  background-color: rgba($fg, 0.40);
+}
+
+.capsule.muted .cap-icon {
+  color: $fg;
+}
+
+.chev-btn {
+  min-width: 26px;
+  min-height: 26px;
+  margin-left: 6px;
+  border-radius: 13px;
+  background-color: rgba($fg, 0.08);
+}
+
+.chev-btn:hover {
+  background-color: rgba($fg, 0.16);
+}
+
+.media-mod {
+  padding: 10px 14px 10px 10px;
 }
 
 .cc-cover {
-  border-radius: 11px;
+  border-radius: 12px;
+}
+
+.cbtns {
+  padding: 0 2px;
+}
+
+.cbtn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 22px;
+  background-color: rgba($fg, 0.08);
+  border: 1px solid rgba($fg, 0.06);
+  transition: background-color 160ms cubic-bezier(0.25, 1, 0.5, 1), box-shadow 160ms ease-out;
+}
+
+.cbtn:hover {
+  background-color: rgba($fg, 0.16);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+}
+
+.cbtn.on {
+  background-color: rgba($accent, 0.85);
+}
+
+.cbtn.on label {
+  color: $accent-fg;
+}
+
+.cbtn-icon {
+  font-family: "Symbols Nerd Font Mono";
+  font-size: 19px;
 }
 
 .link {
@@ -406,26 +589,6 @@ window,
 .low {
   color: #ef7a7a;
   font-weight: 700;
-}
-
-.actions .action {
-  min-height: 44px;
-  border-radius: 15px;
-  background-color: rgba($fg, 0.07);
-  transition: background-color 160ms ease-out;
-}
-
-.actions .action:hover {
-  background-color: $accent;
-}
-
-.actions .action label {
-  font-family: "Symbols Nerd Font Mono";
-  font-size: 20px;
-}
-
-.actions .action:hover label {
-  color: $accent-fg;
 }
 
 .chips .chip {
@@ -448,7 +611,6 @@ window,
   color: $accent-fg;
 }
 
-.action.stop label { color: #e06c75; }
 
 .events .event { padding: 2px 4px; }
 .events .when { min-width: 130px; opacity: 0.7; font-feature-settings: "tnum"; }
@@ -462,4 +624,10 @@ window,
   min-width: 3px;
   border-radius: 2px;
   background-color: rgba($accent, 0.75);
+}
+
+.card {
+  padding: 11px 13px;
+  border-radius: 18px;
+  background-color: rgba($fg, 0.07);
 }

@@ -148,8 +148,11 @@ cc() {
   sounds=$(forge-sound status 2>/dev/null)
   rec=off
   [ -s "${XDG_RUNTIME_DIR:-/tmp}/forge-record" ] && rec=on
+  # the connection in use (type and name), for the Network toggle
+  link=$(nmcli -t -f TYPE,STATE,CONNECTION device 2>/dev/null | grep -m1 -E '^(ethernet|wifi):connected:')
   jq -cn --arg wh "$wifihw" --arg w "$wifi" --arg d "$dnd" --arg g "$game" --arg fo "${focus:-off}" --arg n "${night:-6500}" --arg s "$session" --arg r "$rec" --arg hc "$corners" --arg so "${sounds:-on}" --argjson ph "${phone:-0}" \
-    --argjson bt "$(bt)" --argjson ncount "$(swaync-client -c 2>/dev/null || echo 0)" '{
+    --arg link "$link" --argjson bt "$(bt)" --argjson ncount "$(swaync-client -c 2>/dev/null || echo 0)" '{
+      nettype: ($link | split(":")[0]), netname: ($link | split(":")[2:] | join(":")),
       wifihw: ($wh != "missing" and $wh != ""), wifi: ($w == "enabled"),
       bt: ($bt.powered // false), btavail: ($bt.available // false),
       dnd: ($d == "true"), game: ($g == "on"), focus: ($fo != "off"), night: (($n | tonumber) < 5500),

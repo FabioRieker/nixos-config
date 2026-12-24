@@ -598,6 +598,7 @@ let
       systemd
       coreutils
     ])
+    (forgeTool "forge-settings" [ procps ])
     (forgeTool "forge-wallsettings" [
       gawk
       gnused

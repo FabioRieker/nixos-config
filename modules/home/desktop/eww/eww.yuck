@@ -280,59 +280,93 @@
 (defvar updates "{}")
 (defpoll ccpoll :interval "3s" :run-while {pop == "cc"} :initial "" "forge-pop cc >/dev/null; true")
 
-(defwidget tile [icon label on cmd]
-  (button :class "tile ${on ? 'on' : ''}" :onclick cmd :hexpand true
-    (box :orientation "v" :space-evenly false :spacing 5 :valign "center" :halign "center"
-      (label :class "tile-icon" :text icon)
-      (label :class "tile-label" :text label :limit-width 11))))
+; Control centre pieces, in the glass style of the other popovers:
+; round toggles with a label and their state, square tiles, capsule sliders
+; and a row of small round buttons. "on" is drawn with the accent fill.
+(defwidget ctoggle [icon label state on cmd]
+  (button :class "ctoggle ${on ? 'on' : ''}" :onclick cmd :hexpand true
+    (box :space-evenly false :spacing 10
+      (box :class "cdisc" :valign "center" :halign "center" (label :class "cdisc-icon" :text icon))
+      (box :orientation "v" :space-evenly false :valign "center"
+        (label :class "clabel" :xalign 0 :limit-width 13 :text label)
+        (label :class "cstate" :xalign 0 :limit-width 15 :text state)))))
+
+(defwidget csquare [icon label on cmd]
+  (button :class "csquare ${on ? 'on' : ''}" :onclick cmd :hexpand true
+    (box :orientation "v" :space-evenly false :spacing 6 :valign "center" :halign "center"
+      (label :class "csq-icon" :text icon)
+      (label :class "csq-label" :limit-width 12 :text label))))
+
+(defwidget cbtn [icon tip on cmd]
+  (button :class "cbtn ${on ? 'on' : ''}" :onclick cmd :tooltip tip
+    (label :class "cbtn-icon" :text icon)))
+
+; a capsule slider: the icon sits inside the fill and mutes on click
+(defwidget capsule [icon muted value onchange onmute]
+  (overlay :class "capsule ${muted ? 'muted' : ''}" :hexpand true
+    (scale :class "cap-scale" :hexpand true :min 0 :max 101 :value value :onchange onchange)
+    (eventbox :halign "start" :valign "center" :cursor "pointer" :onclick onmute
+      (label :class "cap-icon" :text icon))))
 
 (defwidget ccpop []
   (box :class "pop cc" :orientation "v" :space-evenly false :spacing 12
-    (box :class "tiles" :spacing 8 :space-evenly true
-      (box :visible {cc.wifihw ?: false} :hexpand true (tile :icon {cc.wifi ? "󰖩" : "󰖪"} :label "Wi-Fi" :on {cc.wifi ?: false} :cmd "forge-pop wifi"))
-      (tile :icon {cc.bt ? "󰂯" : "󰂲"} :label "Bluetooth" :on {cc.bt ?: false} :cmd "forge-pop bt-toggle")
-      (tile :icon "󰍶" :label "Silence" :on {cc.dnd ?: false} :cmd "forge-pop dnd")
-      (tile :icon "󱎫" :label "Study" :on {cc.focus ?: false} :cmd "forge-pop focus")
-      (tile :icon "󰊗" :label "Game mode" :on {cc.game ?: false} :cmd "forge-pop game"))
-    (box :class "tiles" :spacing 8 :space-evenly true
-      (tile :icon "󰖔" :label "Night light" :on {cc.night ?: false} :cmd "forge-pop night")
-      (tile :icon "󰂞" :label {(cc.notifications ?: 0) > 0 ? "${cc.notifications} new" : "Alerts"} :on false :cmd "forge-pop notifications")
-      (tile :icon "󰕾" :label "Sounds" :on {cc.sounds ?: true} :cmd "forge-pop sounds")
-      (tile :icon "󰆞" :label "Corners" :on {cc.corners ?: true} :cmd "forge-pop corners"))
-    (box :class "tiles" :spacing 8 :space-evenly true
-      (tile :icon "󰑐" :label "Reopen" :on {cc.session ?: false} :cmd "forge-pop session")
-      (tile :icon "󰄜" :label {(cc.phone ?: 0) > 0 ? "Phone on" : "Phone"} :on {(cc.phone ?: 0) > 0} :cmd "forge-pop launch kdeconnect-app")
-      (tile :icon "󰅍" :label "Clipboard" :on false :cmd "forge-pop launch forge-clip")
-      (tile :icon "󰸉" :label "Wallpaper" :on false :cmd "forge-pop launch forge-wallsettings"))
-    (box :class "card" :orientation "v" :space-evenly false :spacing 8
-      (box :class "row" :space-evenly false :spacing 12
-        (button :class "round ${audio.muted ? 'off' : 'on'}" :onclick "forge-pop mute" (label :text {audio.muted ? "󰝟" : "󰕾"}))
-        (scale :class "slider ${audio.muted ? 'muted' : ''}" :hexpand true :min 0 :max 101 :value {audio.vol ?: 0} :onchange "forge-pop set-volume {}"))
-      (box :visible {audio.hasmic ?: false} :class "row" :space-evenly false :spacing 12
-        (button :class "round ${audio.micmuted ? 'off' : 'on'}" :onclick "forge-pop mic-mute" (label :text {audio.micmuted ? "󰍭" : "󰍬"}))
-        (scale :class "slider ${audio.micmuted ? 'muted' : ''}" :hexpand true :min 0 :max 101 :value {audio.mic ?: 0} :onchange "forge-pop set-mic {}"))
-      (box :class "ccline" :space-evenly false
-        (label :class "dim" :xalign 0 :hexpand true :limit-width 30
-          :text {audio.outdesc ?: ""})
-        (button :class "link" :onclick "forge-pop toggle sound" (label :text "Output and EQ"))))
-    (box :visible {(media.status ?: "") != ""} :class "card media-card" :space-evenly false :spacing 12
-      (image :class "cc-cover" :path {media.cover ?: ""} :image-width 52 :image-height 52)
-      (box :orientation "v" :space-evenly false :hexpand true :valign "center"
-        (label :class "strong" :xalign 0 :limit-width 24 :text {media.title ?: ""})
-        (label :class "dim" :xalign 0 :limit-width 26 :text {media.artist ?: ""}))
+    (box :spacing 12 :space-evenly true
+      (box :class "module conn" :orientation "v" :spacing 4 :space-evenly true
+        (box :spacing 4 :space-evenly true
+          (ctoggle :icon {(cc.nettype ?: "") == "wifi" ? "󰖩" : (cc.nettype ?: "") == "ethernet" ? "󰈀" : "󰤮"}
+            :label "Network" :state {(cc.netname ?: "") != "" ? cc.netname : "Not connected"}
+            :on {(cc.nettype ?: "") != ""} :cmd "forge-pop toggle network")
+          (ctoggle :icon {cc.bt ?: false ? "󰂯" : "󰂲"} :label "Bluetooth" :state {cc.bt ?: false ? "On" : "Off"}
+            :on {cc.bt ?: false} :cmd "forge-pop bt-toggle"))
+        (box :spacing 4 :space-evenly true
+          (ctoggle :icon "󰄜" :label "Phone" :state {(cc.phone ?: 0) > 0 ? "Connected" : "Not connected"}
+            :on {(cc.phone ?: 0) > 0} :cmd "forge-pop launch kdeconnect-app")
+          (ctoggle :icon "󰍶" :label "Silence" :state {cc.dnd ?: false ? "On" : "Off"}
+            :on {cc.dnd ?: false} :cmd "forge-pop dnd")))
+      (box :orientation "v" :spacing 12 :space-evenly true
+        (box :spacing 12 :space-evenly true
+          (csquare :icon "󱎫" :label "Study" :on {cc.focus ?: false} :cmd "forge-pop focus")
+          (csquare :icon "󰊗" :label "Game mode" :on {cc.game ?: false} :cmd "forge-pop game"))
+        (box :spacing 12 :space-evenly true
+          (csquare :icon "󰖔" :label "Night light" :on {cc.night ?: false} :cmd "forge-pop night")
+          (button :class "csquare rec ${cc.rec ?: false ? 'on' : ''}" :hexpand true
+            :onclick "forge-pop launch forge-shot ${cc.rec ?: false ? 'stop' : 'record'}"
+            (box :orientation "v" :space-evenly false :spacing 6 :valign "center" :halign "center"
+              (box :class "rec-ring" :halign "center" (box :class "rec-dot"))
+              (label :class "csq-label" :text {cc.rec ?: false ? "Stop" : "Record"}))))))
+    (box :visible {(media.status ?: "") != ""} :class "module media-mod" :space-evenly false :spacing 14
+      (image :class "cc-cover" :path {media.cover ?: ""} :image-width 58 :image-height 58)
+      (box :orientation "v" :space-evenly false :hexpand true :valign "center" :spacing 2
+        (label :class "strong" :xalign 0 :limit-width 30 :text {media.title ?: ""})
+        (label :class "dim" :xalign 0 :limit-width 34 :text {media.artist ?: ""}))
       (transport :size "small"))
-    (box :visible {arraylength(batteries) > 0} :class "card" :orientation "v" :space-evenly false :spacing 6
+    (box :class "module" :orientation "v" :space-evenly false :spacing 8
+      (box :space-evenly false
+        (label :class "mod-title" :xalign 0 :text "Sound")
+        (label :class "dim small" :xalign 1 :hexpand true :limit-width 34 :text {audio.outdesc ?: ""})
+        (button :class "chev-btn" :onclick "forge-pop toggle sound" :tooltip "Output and equaliser" (label :class "chev" :text "󰅂")))
+      (capsule :icon {audio.muted ? "󰝟" : audio.vol > 66 ? "󰕾" : audio.vol > 33 ? "󰖀" : "󰕿"} :muted {audio.muted ?: false}
+        :value {audio.vol ?: 0} :onchange "forge-pop set-volume {}" :onmute "forge-pop mute"))
+    (box :visible {audio.hasmic ?: false} :class "module" :orientation "v" :space-evenly false :spacing 8
+      (label :class "mod-title" :xalign 0 :text "Microphone")
+      (capsule :icon {audio.micmuted ? "󰍭" : "󰍬"} :muted {audio.micmuted ?: false}
+        :value {audio.mic ?: 0} :onchange "forge-pop set-mic {}" :onmute "forge-pop mic-mute"))
+    (box :visible {arraylength(batteries) > 0} :class "module" :orientation "v" :space-evenly false :spacing 6
       (for b in batteries
         (box :space-evenly false :spacing 10
           (label :class "icon" :text {b.type == "mouse" ? "󰍽" : b.type == "keyboard" ? "󰌌" : b.type == "headset" || b.type == "headphones" ? "󰋋" : b.type == "gaming-input" ? "󰊴" : b.type == "phone" ? "󰏲" : b.type == "tablet" ? "󰓶" : "󰂄"})
           (label :xalign 0 :hexpand true :limit-width 28 :text {b.name})
           (label :class "${b.level < 20 ? 'low' : 'dim'}" :text "${b.level}%"))))
-    (box :class "actions" :spacing 8 :space-evenly true
-      (button :class "action" :onclick "forge-pop launch forge-shot area" :tooltip "Screenshot" (label :text "󰄀"))
-      (button :class "action ${cc.rec ?: false ? 'stop' : ''}" :onclick "forge-pop launch forge-shot ${cc.rec ?: false ? 'stop' : 'record'}"
-        :tooltip {cc.rec ?: false ? "Stop recording" : "Record the screen"} (label :text {cc.rec ?: false ? "󰓛" : "󰑊"}))
-      (button :class "action" :onclick "forge-pop launch loginctl lock-session" :tooltip "Lock" (label :text "󰌾"))
-      (button :class "action" :onclick "forge-pop launch hyde-shell logoutlaunch" :tooltip "Power" (label :text "󰐥")))))
+    (box :class "cbtns" :space-evenly true :spacing 6
+      (cbtn :icon "󰅍" :tip "Clipboard" :on false :cmd "forge-pop launch forge-clip")
+      (cbtn :icon "󰄀" :tip "Screenshot" :on false :cmd "forge-pop launch forge-shot area")
+      (cbtn :icon "󰸉" :tip "Wallpaper" :on false :cmd "forge-pop launch forge-wallpicker")
+      (cbtn :icon "󰆞" :tip {cc.corners ?: true ? "Hot corners on" : "Hot corners off"} :on {cc.corners ?: true} :cmd "forge-pop corners")
+      (cbtn :icon "󰑐" :tip {cc.session ?: false ? "Reopen apps at login: on" : "Reopen apps at login: off"} :on {cc.session ?: false} :cmd "forge-pop session")
+      (cbtn :icon {cc.sounds ?: true ? "󰗅" : "󰗆"} :tip {cc.sounds ?: true ? "Interface sounds on" : "Interface sounds off"} :on {cc.sounds ?: true} :cmd "forge-pop sounds")
+      (cbtn :icon "󰒓" :tip "Settings" :on false :cmd "forge-pop launch forge-settings")
+      (cbtn :icon "󰌾" :tip "Lock" :on false :cmd "forge-pop launch loginctl lock-session")
+      (cbtn :icon "󰐥" :tip "Power" :on false :cmd "forge-pop launch hyde-shell logoutlaunch"))))
 
 (defwidget updatespop []
   (box :class "pop" :orientation "v" :space-evenly false :spacing 10
