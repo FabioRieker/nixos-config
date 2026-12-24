@@ -48,6 +48,13 @@ in
     kotlin
     scenebuilder # JavaFX form designer
 
+    # --- Python: uv makes projects and venvs (`uv init`, `uv add`), and
+    # installs Python CLI tools (`uv tool install jupyterlab`).
+    python3
+    uv
+    ruff
+    pyright
+
     lazydocker
   ];
 
