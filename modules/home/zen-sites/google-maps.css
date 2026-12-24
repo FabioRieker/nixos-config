@@ -1,0 +1,4 @@
+/* Google Maps: the side panel and search box, never the map */
+@-moz-document domain("maps.google.com"), url-prefix("https://www.google.com/maps") {
+  #searchbox, .m6QErb, .w6VYqd { background-color: var(--forge-raised) !important; }
+}

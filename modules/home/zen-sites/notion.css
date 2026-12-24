@@ -1,0 +1,7 @@
+/* Notion (dark) */
+@-moz-document domain("notion.so"), domain("notion.site") {
+  .notion-dark-theme .notion-frame, .notion-dark-theme .notion-cursor-listener, .notion-dark-theme .notion-app-inner, .notion-dark-theme .whenContentEditable {
+    background-color: var(--forge-page) !important;
+  }
+  .notion-dark-theme .notion-sidebar { background-color: var(--forge-raised) !important; }
+}

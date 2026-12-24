@@ -1,0 +1,4 @@
+/* ProtonDB */
+@-moz-document domain("protondb.com") {
+  html, body, #root { background-color: var(--forge-page) !important; }
+}

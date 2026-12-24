@@ -1,0 +1,13 @@
+/* docs.rs and crates.io (dark) */
+@-moz-document domain("docs.rs"), domain("crates.io") {
+  :root[data-theme="dark"], html[data-color-scheme="dark"] {
+    --main-background-color: var(--forge-page) !important;
+    --main-color: var(--forge-fg) !important;
+    --sidebar-background-color: var(--forge-raised) !important;
+    --code-block-background-color: var(--forge-raised) !important;
+    --link-color: var(--forge-accent) !important;
+    --main-bg-color: var(--forge-page) !important;
+    --main-color-dark: var(--forge-fg) !important;
+    --header-bg-color: var(--forge-bg) !important;
+  }
+}

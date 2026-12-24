@@ -1,0 +1,13 @@
+/* Instagram (dark) */
+@-moz-document domain("instagram.com") {
+  :root, .__ig-dark-mode, html {
+    --ig-primary-background: var(--forge-page) !important;
+    --ig-secondary-background: var(--forge-raised) !important;
+    --ig-elevated-background: var(--forge-raised) !important;
+    --ig-banner-background: var(--forge-raised) !important;
+    --ig-primary-text: var(--forge-fg) !important;
+    --ig-secondary-text: var(--forge-muted) !important;
+    --ig-separator: var(--forge-line) !important;
+    --ig-elevated-separator: var(--forge-line) !important;
+  }
+}

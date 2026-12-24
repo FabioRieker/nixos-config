@@ -1,0 +1,5 @@
+/* Kick */
+@-moz-document domain("kick.com") {
+  html, body, #main-view { background-color: var(--forge-page) !important; }
+  nav, header { background-color: var(--forge-bg) !important; }
+}

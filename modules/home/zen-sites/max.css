@@ -1,0 +1,4 @@
+/* Max: the browsing pages, never the player */
+@-moz-document domain("max.com"), domain("hbomax.com"), domain("play.max.com"), domain("play.hbomax.com") {
+  html:not(:has(video)), body:not(:has(video)) { background-color: var(--forge-page) !important; }
+}

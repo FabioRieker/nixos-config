@@ -1,0 +1,5 @@
+/* Crunchyroll: the browsing pages */
+@-moz-document domain("crunchyroll.com") {
+  html:not(:has(.video-player-wrapper)), body:not(:has(.video-player-wrapper)), .app-layout__content { background-color: var(--forge-page) !important; }
+  .erc-large-header, .app-layout__header { background-color: var(--forge-bg) !important; }
+}

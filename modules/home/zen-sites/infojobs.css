@@ -1,0 +1,4 @@
+/* InfoJobs: the header */
+@-moz-document domain("infojobs.net") {
+  header, .ij-Header { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

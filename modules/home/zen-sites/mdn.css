@@ -1,0 +1,17 @@
+/* MDN Web Docs (dark) */
+@-moz-document domain("developer.mozilla.org") {
+  :root.dark, .dark {
+    --background-primary: var(--forge-page) !important;
+    --background-secondary: var(--forge-raised) !important;
+    --background-tertiary: var(--forge-hover) !important;
+    --text-primary: var(--forge-fg) !important;
+    --text-secondary: var(--forge-muted) !important;
+    --text-link: var(--forge-accent) !important;
+    --border-primary: var(--forge-line) !important;
+    --border-secondary: var(--forge-line) !important;
+    --code-background-inline: var(--forge-raised) !important;
+    --code-background-block: var(--forge-raised) !important;
+  }
+  html.dark { background-color: var(--forge-page) !important; }
+  html.dark body { background-color: transparent !important; }
+}

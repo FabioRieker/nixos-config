@@ -1,0 +1,4 @@
+/* AliExpress: the header */
+@-moz-document domain("aliexpress.com"), domain("es.aliexpress.com") {
+  #_full_container_header_23_, .pc-header--headerWrap--, header { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

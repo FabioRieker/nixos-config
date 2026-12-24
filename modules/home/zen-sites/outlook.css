@@ -1,0 +1,12 @@
+/* Outlook and Office on the web (dark) */
+@-moz-document domain("outlook.live.com"), domain("outlook.office.com"), domain("office.com"), domain("www.microsoft365.com") {
+  html, body {
+    --colorNeutralBackground1: var(--forge-page) !important;
+    --colorNeutralBackground2: var(--forge-raised) !important;
+    --colorNeutralBackground3: var(--forge-raised) !important;
+    --colorNeutralForeground1: var(--forge-fg) !important;
+    --colorNeutralForeground2: var(--forge-muted) !important;
+    --colorNeutralStroke1: var(--forge-line) !important;
+    --colorBrandBackground: var(--forge-accent) !important;
+  }
+}

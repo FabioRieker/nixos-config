@@ -1,0 +1,4 @@
+/* Bing (dark) */
+@-moz-document domain("bing.com") {
+  html, body, #b_header, #b_content { background-color: var(--forge-page) !important; }
+}

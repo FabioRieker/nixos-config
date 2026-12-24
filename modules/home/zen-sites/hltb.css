@@ -1,0 +1,5 @@
+/* HowLongToBeat (dark) */
+@-moz-document domain("howlongtobeat.com") {
+  html, body, .dark { background-color: var(--forge-page) !important; }
+  header, nav { background-color: var(--forge-bg) !important; }
+}

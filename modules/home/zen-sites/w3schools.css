@@ -1,0 +1,4 @@
+/* W3Schools: the top bars */
+@-moz-document domain("w3schools.com") {
+  #topnav, #pagetop, .topnav, #subtopnav { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

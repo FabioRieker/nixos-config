@@ -1,0 +1,15 @@
+/* YouTube Music */
+@-moz-document domain("music.youtube.com") {
+  html, html[dark] {
+    --ytmusic-background: var(--forge-page) !important;
+    --ytmusic-color-black4: var(--forge-raised) !important;
+    --yt-spec-base-background: var(--forge-page) !important;
+    --yt-spec-raised-background: var(--forge-raised) !important;
+    --yt-spec-menu-background: var(--forge-raised) !important;
+    --yt-spec-text-primary: var(--forge-fg) !important;
+    --yt-spec-text-secondary: var(--forge-muted) !important;
+  }
+  ytmusic-app, ytmusic-nav-bar, #nav-bar-background, #player-bar-background, ytmusic-app-layout > [slot="guide"] { background: var(--forge-bg) !important; }
+  html { background-color: var(--forge-page) !important; }
+  body { background-color: transparent !important; }
+}

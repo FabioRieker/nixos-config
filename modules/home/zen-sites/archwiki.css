@@ -1,0 +1,4 @@
+/* ArchWiki: the header */
+@-moz-document domain("wiki.archlinux.org"), domain("archlinux.org") {
+  #archnavbar, .vector-header-container { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

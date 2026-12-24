@@ -1,0 +1,4 @@
+/* Docker Hub: the top bar */
+@-moz-document domain("hub.docker.com") {
+  header, .MuiAppBar-root { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

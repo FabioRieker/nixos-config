@@ -1,0 +1,4 @@
+/* Indeed: the header */
+@-moz-document domain("indeed.com"), domain("es.indeed.com") {
+  header, #gnav-main-container, .gnav { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

@@ -1,0 +1,16 @@
+/* Telegram Web (dark) */
+@-moz-document domain("web.telegram.org") {
+  html.night, .night {
+    --color-background: var(--forge-page) !important;
+    --color-background-secondary: var(--forge-raised) !important;
+    --color-chat-hover: var(--forge-hover) !important;
+    --color-text: var(--forge-fg) !important;
+    --color-text-secondary: var(--forge-muted) !important;
+    --color-borders: var(--forge-line) !important;
+    --surface-color: var(--forge-raised) !important;
+    --background-color: var(--forge-page) !important;
+    --primary-text-color: var(--forge-fg) !important;
+    --secondary-text-color: var(--forge-muted) !important;
+    --border-color: var(--forge-line) !important;
+  }
+}

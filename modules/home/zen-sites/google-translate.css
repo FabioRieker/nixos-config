@@ -1,0 +1,4 @@
+/* Google Translate (dark) */
+@-moz-document domain("translate.google.com") {
+  html, body, c-wiz { background-color: var(--forge-page) !important; }
+}

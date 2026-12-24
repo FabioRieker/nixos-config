@@ -1,0 +1,5 @@
+/* Prime Video: the browsing pages, never the player */
+@-moz-document domain("primevideo.com") {
+  html:not(:has(.webPlayerContainer)), body:not(:has(.webPlayerContainer)) { background-color: var(--forge-page) !important; }
+  #pv-nav-container, header { background-color: color-mix(in srgb, var(--forge-bg) 92%, transparent) !important; }
+}

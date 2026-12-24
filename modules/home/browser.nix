@@ -70,8 +70,8 @@ let
           var off = {};
           try {
             (await win.IOUtils.readUTF8(toml)).split("\n").forEach(function (line) {
-              var m = line.match(/^\s*([\w-]+)\s*=\s*false\b/);
-              if (m) off[m[1]] = true;
+              var m = line.match(/^\s*([\w-]+)\s*=\s*(true|false)\b/);
+              if (m) off[m[1]] = m[2] === "false";
             });
           } catch (e) {}
           // own sheets for more sites: ~/.config/forge/web-theme.d/NAME.css
@@ -84,7 +84,8 @@ let
           files.forEach(function (nf) {
             var n = nf[0];
             var uri = io.newURI("file://" + nf[1]);
-            var want = !off[n];
+            // the catch-all only when switched on
+            var want = n === "generic-dark" ? off[n] === false : !off[n];
             if (want && !on[n]) sss.loadAndRegisterSheet(uri, USER);
             if (!want && on[n] && sss.sheetRegistered(uri, USER)) sss.unregisterSheet(uri, USER);
             on[n] = want;
@@ -146,17 +147,19 @@ in
   # owner's to edit (a change applies within seconds, no restart)
   home.activation.forgeWebTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     f="${webThemeToml}"
+    # every site on, except the catch-all for other dark sites
+    default() { case "$1" in generic-dark) echo false ;; *) echo true ;; esac; }
     if [ ! -e "$f" ]; then
       run mkdir -p "$(dirname "$f")"
       {
         echo "# Sites shown in the desktop's colours in Zen. Set one to false to"
         echo "# leave it as the site draws it (applies within a few seconds)."
-        for n in ${lib.concatStringsSep " " siteNames}; do echo "$n = true"; done
+        for n in ${lib.concatStringsSep " " siteNames}; do echo "$n = $(default "$n")"; done
       } >"$f"
     else
-      # sites added later are listed too, switched on
+      # sites added later are listed too
       for n in ${lib.concatStringsSep " " siteNames}; do
-        grep -q "^$n[[:space:]]*=" "$f" || echo "$n = true" >>"$f"
+        grep -q "^$n[[:space:]]*=" "$f" || echo "$n = $(default "$n")" >>"$f"
       done
     fi
   '';

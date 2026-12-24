@@ -1,0 +1,4 @@
+/* Wallapop: the header */
+@-moz-document domain("wallapop.com") {
+  header, tsl-topbar, .Topbar { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

@@ -1,0 +1,4 @@
+/* SoundCloud: the header and the player bar */
+@-moz-document domain("soundcloud.com") {
+  .header, .playControls__bg, .playControls__inner { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

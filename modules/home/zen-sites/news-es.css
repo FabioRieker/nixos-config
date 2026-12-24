@@ -1,0 +1,4 @@
+/* El Mundo, El País, Marca: the header and the page behind it */
+@-moz-document domain("elmundo.es"), domain("elpais.com"), domain("marca.com") {
+  header, .ue-c-main-header, ._hd, .ue-c-header { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

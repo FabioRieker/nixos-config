@@ -1,0 +1,4 @@
+/* npm: the header */
+@-moz-document domain("npmjs.com") {
+  header, #top { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

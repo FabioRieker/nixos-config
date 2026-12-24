@@ -1,0 +1,4 @@
+/* Trello: the header */
+@-moz-document domain("trello.com") {
+  header, [data-testid="header-container"] { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

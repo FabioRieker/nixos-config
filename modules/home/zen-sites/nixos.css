@@ -1,0 +1,4 @@
+/* NixOS: search, wiki and the main site, the top bar */
+@-moz-document domain("nixos.org"), domain("search.nixos.org"), domain("wiki.nixos.org") {
+  header, .navbar, #mw-head, .vector-header-container { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

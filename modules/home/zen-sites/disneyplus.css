@@ -1,0 +1,4 @@
+/* Disney+: the browsing pages, never the player */
+@-moz-document domain("disneyplus.com") {
+  html:not(:has(disney-web-player)), body:not(:has(disney-web-player)) { background-color: var(--forge-page) !important; }
+}

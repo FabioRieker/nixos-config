@@ -1,0 +1,4 @@
+/* PcComponentes: the header */
+@-moz-document domain("pccomponentes.com") {
+  header, #header { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

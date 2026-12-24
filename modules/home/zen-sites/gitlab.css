@@ -1,0 +1,12 @@
+/* GitLab (dark mode) */
+@-moz-document domain("gitlab.com") {
+  html.gl-dark, .gl-dark {
+    --gl-background-color-default: var(--forge-page) !important;
+    --gl-background-color-subtle: var(--forge-raised) !important;
+    --gl-background-color-strong: var(--forge-hover) !important;
+    --gl-text-color-default: var(--forge-fg) !important;
+    --gl-text-color-subtle: var(--forge-muted) !important;
+    --gl-border-color-default: var(--forge-line) !important;
+    --gl-text-color-link: var(--forge-accent) !important;
+  }
+}

@@ -1,0 +1,5 @@
+/* Steam store and community */
+@-moz-document domain("store.steampowered.com"), domain("steamcommunity.com") {
+  html, body, body.v6, .responsive_page_frame, .page_background_holder { background-color: var(--forge-page) !important; background-image: none !important; }
+  #global_header, .responsive_header { background-color: var(--forge-bg) !important; }
+}

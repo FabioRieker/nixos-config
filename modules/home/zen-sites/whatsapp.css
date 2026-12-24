@@ -1,0 +1,15 @@
+/* WhatsApp Web (dark) */
+@-moz-document domain("web.whatsapp.com") {
+  .dark, body.dark {
+    --app-background: var(--forge-bg) !important;
+    --panel-background: var(--forge-raised) !important;
+    --panel-header-background: var(--forge-raised) !important;
+    --conversation-panel-background: var(--forge-page) !important;
+    --background-default: var(--forge-raised) !important;
+    --background-default-hover: var(--forge-hover) !important;
+    --primary: var(--forge-fg) !important;
+    --secondary: var(--forge-muted) !important;
+    --primary-strong: var(--forge-fg) !important;
+    --border-stronger: var(--forge-line) !important;
+  }
+}

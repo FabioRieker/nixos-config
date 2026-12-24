@@ -1,0 +1,4 @@
+/* Figma: the browser files list, never the canvas */
+@-moz-document domain("figma.com") {
+  [class*="file_browser"] header, [class*="toolbar_view--toolbar"] { background-color: var(--forge-bg) !important; color: var(--forge-fg) !important; }
+}

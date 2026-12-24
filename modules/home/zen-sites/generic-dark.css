@@ -1,0 +1,25 @@
+/* Any other site that already draws itself dark (it says so with a
+   color-scheme meta tag): its common colour variables in the desktop's
+   colours. Off unless switched on in web-theme.toml. */
+@-moz-document regexp("https?://.*") {
+  :root:has(meta[name="color-scheme"][content="dark"]),
+  :root:has(meta[name="color-scheme"][content="dark light"]),
+  :root.dark, :root[data-theme="dark"], :root[data-bs-theme="dark"] {
+    --background: var(--forge-page) !important;
+    --bg-color: var(--forge-page) !important;
+    --background-color: var(--forge-page) !important;
+    --surface: var(--forge-raised) !important;
+    --text: var(--forge-fg) !important;
+    --text-color: var(--forge-fg) !important;
+    --foreground: var(--forge-fg) !important;
+    --bs-body-bg: var(--forge-page) !important;
+    --bs-body-color: var(--forge-fg) !important;
+    --bs-tertiary-bg: var(--forge-raised) !important;
+    --bs-border-color: var(--forge-line) !important;
+    --md-sys-color-background: var(--forge-page) !important;
+    --md-sys-color-surface: var(--forge-page) !important;
+    --md-sys-color-surface-container: var(--forge-raised) !important;
+    --md-sys-color-on-surface: var(--forge-fg) !important;
+    --md-sys-color-primary: var(--forge-accent) !important;
+  }
+}

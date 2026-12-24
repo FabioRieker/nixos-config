@@ -1,0 +1,5 @@
+/* Epic Games Store */
+@-moz-document domain("store.epicgames.com") {
+  html, body, #dieselReactWrapper { background-color: var(--forge-page) !important; }
+  egs-navigation, header { background-color: var(--forge-bg) !important; }
+}
