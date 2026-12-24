@@ -6,6 +6,7 @@
     ./shell.nix
     ./apps.nix
     ./dev.nix
+    ./office.nix
     ./browser.nix
     ./neovim.nix
     ./webapps.nix

@@ -280,11 +280,13 @@ hl.exec_cmd("forge-gamemode reapply")
 -- in the bottom-right corner.
 local homes = {
 	{ "zen", "^zen-beta$", 1 },
-	{ "code", "^(jetbrains-.*)$", 3 },
+	{ "code", "^(jetbrains-.*|DBeaver|Postman|postman|com\\.oracle\\.javafx\\.scenebuilder.*)$", 3 },
 	{ "chat", "^(vesktop|Vesktop)$", 4 },
 	{ "games", "^(steam|heroic|lutris|net\\.lutris\\.Lutris|steam_app_[0-9]+|gamescope)$", 5 },
 	{ "obs", "^(com\\.obsproject\\.Studio|obs)$", 6 },
 	{ "music", "^(spotify|Spotify)$", 7 },
+	{ "notes", "^(obsidian|md\\.obsidian\\.Obsidian)$", 9 },
+	{ "torrents", "^(org\\.qbittorrent\\.qBittorrent|qbittorrent)$", 10 },
 }
 for _, h in ipairs(homes) do
 	hl.window_rule({ name = "forge_home_" .. h[1], match = { class = h[2] }, workspace = tostring(h[3]) })
