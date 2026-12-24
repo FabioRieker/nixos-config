@@ -62,7 +62,7 @@ in
             } catch (e) {}
           };
           Services.obs.addObserver(function (win) {
-            if (!win.gZenThemePicker) return;
+            // the theme picker comes a little later, once the spaces are read
             win.setTimeout(function () { apply(win); }, 1500);
             win.setInterval(function () { apply(win); }, 3000);
           }, "browser-delayed-startup-finished");
