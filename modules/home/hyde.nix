@@ -283,6 +283,10 @@ let
     kitty
     kdePackages.dolphin
     kdePackages.ark
+    # image viewer and PDF reader: KDE apps like Dolphin, so they take the
+    # same wallbash colours (kdeglobals) and share its libraries
+    kdePackages.gwenview
+    kdePackages.okular
     kdePackages.kde-cli-tools
     kdePackages.kconfig # kwriteconfig6, used to theme Dolphin and Qt apps
     kdePackages.ffmpegthumbs
@@ -1009,13 +1013,34 @@ in
   xdg.configFile."waybar/styles/forge.css".source = ./hyde/waybar/forge.css;
 
   # SUPER+E and "open folder" go to Dolphin, never to whichever app last
-  # claimed inode/directory (an IDE did).
+  # claimed inode/directory (an IDE did). Pictures and documents below.
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
       "inode/directory" = "org.kde.dolphin.desktop";
       "application/x-directory" = "org.kde.dolphin.desktop";
-    };
+    }
+    # pictures open in Gwenview, documents in Okular (both follow the
+    # wallpaper colours through kdeglobals, as Dolphin does)
+    // lib.genAttrs [
+      "image/png"
+      "image/jpeg"
+      "image/gif"
+      "image/webp"
+      "image/bmp"
+      "image/tiff"
+      "image/svg+xml"
+      "image/avif"
+      "image/heif"
+      "image/jxl"
+      "image/x-icon"
+    ] (_: "org.kde.gwenview.desktop")
+    // lib.genAttrs [
+      "application/pdf"
+      "application/epub+zip"
+      "image/vnd.djvu"
+      "application/postscript"
+    ] (_: "org.kde.okular.desktop");
   };
 
   home.activation.hyde = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
