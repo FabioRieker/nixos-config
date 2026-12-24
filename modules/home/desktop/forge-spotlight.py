@@ -23,7 +23,21 @@ gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 from gi.repository import Gtk4LayerShell as Layer  # noqa: E402
 
+# What this process needed only to start (the layer-shell preload, the
+# typelib path, Python's settings) must not reach the apps it opens: a GTK3
+# app or Firefox with gtk4-layer-shell preloaded aborts at once (Zen, Lutris).
+for _v in ("LD_PRELOAD", "GI_TYPELIB_PATH", "PYTHONNOUSERSITE", "PYTHONPATH", "PYTHONHASHSEED", "GDK_DEBUG", "GSK_RENDERER"):
+    os.environ.pop(_v, None)
+
 HOME = os.path.expanduser("~")
+
+
+def spawn(argv):
+    """Start a program in a scope of its own: outside this service, so it is
+    not one of its processes (restarting the search would close it)."""
+    subprocess.Popen(["systemd-run", "--user", "--scope", "--collect", "--quiet", "--"] + argv,
+                     start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "forge")
 INDEX = os.path.join(CACHE, "spotlight-index")
 COLORS = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "swaync/forge-colors.css")
@@ -354,15 +368,18 @@ class Spotlight(Gtk.Application):
             return
         kind, val = row.action
         if kind == "app":
-            val.launch([], Gdk.Display.get_default().get_app_launch_context())
+            if val.get_filename():
+                spawn(["gio", "launch", val.get_filename()])
+            else:
+                val.launch([], Gdk.Display.get_default().get_app_launch_context())
         elif kind == "file":
             target = os.path.dirname(val) if shift else val
-            subprocess.Popen(["xdg-open", target], start_new_session=True)
+            spawn(["xdg-open", target])
         elif kind == "calc":
             subprocess.run(["wl-copy", val])
             subprocess.Popen(["notify-send", "-a", "Search", "-i", "accessories-calculator", "Copied", val])
         elif kind == "web":
-            subprocess.Popen(["xdg-open", "https://duckduckgo.com/?q=" + urllib.parse.quote(val)], start_new_session=True)
+            spawn(["xdg-open", "https://duckduckgo.com/?q=" + urllib.parse.quote(val)])
         self.dismiss()
 
 

@@ -535,6 +535,8 @@ let
             wl-clipboard
             xdg-utils
             libnotify
+            glib.bin # gio launch: apps start in a scope of their own
+            systemd
           ]
         }:$PATH"
         # wake the resident copy (started at login) instead of starting Python
