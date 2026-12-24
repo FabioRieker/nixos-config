@@ -55,8 +55,23 @@ in
     ruff
     pyright
 
+    # --- Rust: rustup manages the toolchain in ~/.rustup (stable, with
+    # rust-analyzer, clippy and rustfmt); links with clang + mold.
+    rustup
+    cargo-watch
+    bacon
+    mold
+
     lazydocker
   ];
+
+  # rustup-managed cargo links with clang and mold (much faster links).
+  home.file.".cargo/config.toml".text = ''
+    [target.x86_64-unknown-linux-gnu]
+    linker = "clang"
+    rustflags = ["-C", "link-arg=-fuse-ld=mold"]
+  '';
+  home.sessionPath = [ "${config.home.homeDirectory}/.cargo/bin" ];
 
   # `docker compose` and `docker buildx`: the CLI looks for its plugins here.
   home.file.".docker/cli-plugins/docker-compose".source = "${pkgs.docker-compose}/bin/docker-compose";
