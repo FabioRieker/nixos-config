@@ -14,6 +14,12 @@
 
 [[ -o interactive ]] || return 0
 
+# home-manager's session variables (JAVA_HOME, ANDROID_HOME, EDITOR, ~/.cargo/bin
+# on PATH...): programs.zsh is off, so nothing else loads them.
+hm_vars=/etc/profiles/per-user/$USER/etc/profile.d/hm-session-vars.sh
+[[ -r $hm_vars ]] && source $hm_vars
+unset hm_vars
+
 # ----------------------------------------------------------------- options --
 
 setopt auto_cd auto_pushd pushd_ignore_dups pushd_silent pushd_to_home

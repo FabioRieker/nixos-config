@@ -62,7 +62,33 @@ in
     bacon
     mold
 
+    # --- C and C++ (gcc is `cc`), Go, JavaScript
+    (lib.hiPrio gcc)
+    clang
+    clang-tools # clangd, clang-format
+    cmake
+    gnumake
+    ninja
+    gdb
+    lldb
+    go
+    nodejs_24
+    pnpm
+
+    # --- Databases: clients here, servers in Docker
+    dbeaver-bin
+    sqlite
+    mariadb.client
+    postgresql
+
+    # --- Everyday helpers
+    httpie
+    yq-go
+    gh
+    pre-commit
+    just
     lazydocker
+    postman # API client (sign-in optional: "Lightweight API Client")
   ];
 
   # rustup-managed cargo links with clang and mold (much faster links).
