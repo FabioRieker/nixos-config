@@ -162,6 +162,11 @@ cc() {
 
 refresh() { e update audio="$(audio)" bt="$(bt)" net="$(net)"; }
 
+# A toggle shows its new state at once (eww only runs a click's command for
+# a short while, and reading the real state back takes ~0.15 s); the real
+# state is read again once the change is made.
+flip() { e update cc="$(e get cc 2>/dev/null | jq -c --arg k "$1" '.[$k] = (.[$k] | not)' 2>/dev/null || cc)"; }
+
 case "${1:-}" in
   toggle) toggle "$2" ;;
   close) close_all ;;
@@ -171,12 +176,13 @@ case "${1:-}" in
   speed) speed ;;
   cc) cc ;;
   wifi) nmcli radio wifi "$([ "$(nmcli -t -f WIFI radio)" = enabled ] && echo off || echo on)"; e update cc="$(cc)" ;;
-  bt-toggle) bluetoothctl power "$([ "$(bt | jq -r .powered)" = true ] && echo off || echo on)" >/dev/null; e update cc="$(cc)" ;;
-  dnd) swaync-client -d >/dev/null; e update cc="$(cc)" ;;
-  game) forge-gamemode toggle; e update cc="$(cc)" ;;
-  focus) forge-focus toggle; e update cc="$(cc)" ;;
+  bt-toggle) flip bt; bluetoothctl power "$([ "$(bt | jq -r .powered)" = true ] && echo off || echo on)" >/dev/null; e update cc="$(cc)" ;;
+  dnd) flip dnd; swaync-client -d >/dev/null; e update cc="$(cc)" ;;
+  game) flip game; forge-gamemode toggle; e update cc="$(cc)" ;;
+  focus) flip focus; forge-focus toggle; e update cc="$(cc)" ;;
   refresh-cc) [ "$(e get pop 2>/dev/null)" = cc ] && e update cc="$(cc)" ;;
   night)
+    flip night
     if [ "$(hyprctl hyprsunset temperature | tr -dc 0-9)" -lt 5500 ]; then
       hyprctl hyprsunset identity >/dev/null
     else
@@ -184,9 +190,10 @@ case "${1:-}" in
     fi
     e update cc="$(cc)"
     ;;
-  session) forge-session toggle; e update cc="$(cc)" ;;
-  sounds) forge-sound toggle; e update cc="$(cc)" ;;
+  session) flip session; forge-session toggle; e update cc="$(cc)" ;;
+  sounds) flip sounds; forge-sound toggle; e update cc="$(cc)" ;;
   corners)
+    flip corners
     f="${XDG_CONFIG_HOME:-$HOME/.config}/forge/hotcorners"
     mkdir -p "$(dirname "$f")"
     if [ "$(cat "$f" 2>/dev/null)" = off ]; then echo on >"$f"; else echo off >"$f"; fi

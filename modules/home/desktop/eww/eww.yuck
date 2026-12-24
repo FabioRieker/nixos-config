@@ -284,7 +284,7 @@
 ; round toggles with a label and their state, square tiles, capsule sliders
 ; and a row of small round buttons. "on" is drawn with the accent fill.
 (defwidget ctoggle [icon label state on cmd ?tip]
-  (button :class "ctoggle ${on ? 'on' : ''}" :onclick cmd :hexpand true :tooltip {tip ?: ""}
+  (button :class "ctoggle ${on ? 'on' : ''}" :onclick cmd :timeout "5s" :hexpand true :tooltip {tip ?: ""}
     (box :space-evenly false :spacing 7
       (box :class "cdisc" :valign "center" :halign "center" (label :class "cdisc-icon" :text icon))
       (box :orientation "v" :space-evenly false :valign "center"
@@ -292,13 +292,13 @@
         (label :class "cstate" :xalign 0 :limit-width 15 :text state)))))
 
 (defwidget csquare [icon label on cmd]
-  (button :class "csquare ${on ? 'on' : ''}" :onclick cmd :hexpand true
+  (button :class "csquare ${on ? 'on' : ''}" :onclick cmd :timeout "5s" :hexpand true
     (box :orientation "v" :space-evenly false :spacing 6 :valign "center" :halign "center"
       (label :class "csq-icon" :text icon)
       (label :class "csq-label" :limit-width 12 :text label))))
 
 (defwidget cbtn [icon tip on cmd]
-  (button :class "cbtn ${on ? 'on' : ''}" :onclick cmd :tooltip tip
+  (button :class "cbtn ${on ? 'on' : ''}" :onclick cmd :timeout "5s" :tooltip tip
     (label :class "cbtn-icon" :text icon)))
 
 ; a capsule slider: the icon sits inside the fill and mutes on click
@@ -336,7 +336,7 @@
         (box :spacing 12 :space-evenly true
           (csquare :icon "󰖔" :label "Night light" :on {cc.night ?: false} :cmd "forge-pop night")
           (button :class "csquare rec ${cc.rec ?: false ? 'on' : ''}" :hexpand true
-            :onclick "forge-pop launch forge-shot ${cc.rec ?: false ? 'stop' : 'record'}"
+            :timeout "5s" :onclick "forge-pop launch forge-shot ${cc.rec ?: false ? 'stop' : 'record'}"
             (box :orientation "v" :space-evenly false :spacing 6 :valign "center" :halign "center"
               (box :class "rec-ring" :halign "center" :valign "center" (box :class "rec-dot" :halign "center" :valign "center"))
               (label :class "csq-label" :text {cc.rec ?: false ? "Stop" : "Record"}))))))
