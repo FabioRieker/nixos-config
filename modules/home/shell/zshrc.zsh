@@ -289,7 +289,22 @@ fi
 
 [[ -r $ZDOTDIR/local.zsh ]] && source $ZDOTDIR/local.zsh
 
-# System summary in a fresh terminal window; not in nested or scripted shells.
+# System summary sized to the window: the full one (large logo, bars) when
+# there is room, a compact one (small logo, ten lines) in a medium window, and
+# five plain lines in a narrow or short one (the drop-down, a half tile).
+_forge_fetch() {
+  local c=${COLUMNS:-80} l=${LINES:-24} d=${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch
+  if (( c >= 100 && l >= 22 )); then
+    command fastfetch "$@"
+  elif (( c >= 70 && l >= 13 )); then
+    command fastfetch -c "$d/compact.jsonc" "$@"
+  else
+    command fastfetch -c "$d/minimal.jsonc" "$@"
+  fi
+}
+alias fastfetch=_forge_fetch
+
+# Shown in a fresh terminal window; not in nested or scripted shells.
 if [[ -z $ZSH_EXECUTION_STRING && -n $KITTY_PID && $PPID == $KITTY_PID ]]; then
-  fastfetch
+  _forge_fetch
 fi

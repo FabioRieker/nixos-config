@@ -85,6 +85,8 @@ in
     "zsh/prompt.zsh".source = ./shell/prompt.zsh;
     "starship/starship.toml".source = ./shell/starship.toml;
     "fastfetch/config.jsonc".source = ./shell/fastfetch.jsonc;
+    "fastfetch/compact.jsonc".source = ./shell/fastfetch-compact.jsonc;
+    "fastfetch/minimal.jsonc".source = ./shell/fastfetch-minimal.jsonc;
   };
 
   # Shell history search with a local database. Sync is a hosted service;

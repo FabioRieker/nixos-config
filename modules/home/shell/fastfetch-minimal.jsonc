@@ -1,0 +1,19 @@
+// fastfetch, minimal (narrow or short terminals such as the drop-down; see
+// zshrc.zsh): no logo, five lines.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": { "type": "none" },
+  "display": {
+    "separator": "  ",
+    "color": { "keys": "blue", "title": "cyan", "output": "default" },
+    "key": { "width": 9 },
+    "size": { "binaryPrefix": "iec", "ndigits": 1 }
+  },
+  "modules": [
+    { "type": "title", "format": "{#1;36}{user-name}{#0;90} @ {#1;36}{host-name}" },
+    { "type": "os", "key": "\uf313 system", "format": "{name} {version-id}" },
+    { "type": "uptime", "key": "\uf017 uptime" },
+    { "type": "memory", "key": "\udb80\udf5b memory", "keyColor": "cyan", "format": "{used} {#90}/ {total}" },
+    { "type": "disk", "key": "\uf0a0 disk", "keyColor": "cyan", "folders": "/", "format": "{size-used} {#90}/ {size-total}" }
+  ]
+}
