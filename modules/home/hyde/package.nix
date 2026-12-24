@@ -260,8 +260,8 @@ stdenvNoCC.mkDerivation {
     substituteInPlace Configs/.local/lib/hyde/rofilaunch.sh \
       --replace-fail 'r_override="window {border: ''${hypr_width}px; border-radius: ''${wind_border}px;} element {border-radius: ''${elem_border}px;}"' \
                      'r_override="window {border: ''${hypr_width}px; border-radius: ''${wind_border}px;} element {border-radius: ''${elem_border}px;}"
-[[ $rofi_config == forge-* ]] && r_override=""
-[[ $rofi_config == style_* ]] && font_scale=$((font_scale * 4 / 3))'
+    [[ $rofi_config == forge-* ]] && r_override=""
+    [[ $rofi_config == style_* ]] && font_scale=$((font_scale * 4 / 3))'
 
         # GTK themes are extracted into ~/.local/share/themes, not into the
         # read-only system profile, so keep themesDir pointing at the former.
