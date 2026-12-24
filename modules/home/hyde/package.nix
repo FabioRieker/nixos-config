@@ -85,8 +85,11 @@ stdenvNoCC.mkDerivation {
         # a status file, so wallpaper.sh can still read its result later
         # without waiting on the process twice.)
         substituteInPlace Configs/.local/lib/hyde/wallpaper/core.sh \
-          --replace-fail '        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then' \
-                         '        # a still picture set any other way than as a video poster
+          --replace-fail '        local cache_output' \
+                         '        local cache_output
+            # the picture starts its transition before the cache check (which
+            # takes ~0.2 s even when everything is cached)
+            # a still picture set any other way than as a video poster
             # (next/previous keys, slideshow) ends an animated wallpaper
             if [ -z "''${FORGE_WALL_POSTER:-}" ]; then
                 pkill -x mpvpaper 2>/dev/null
@@ -99,8 +102,9 @@ stdenvNoCC.mkDerivation {
                 wenv="''${XDG_CONFIG_HOME:-$HOME/.config}/forge/wallpaper.env"
                 [ -f "$wenv" ] && . "$wenv"
                 for _ in $(seq 40); do [ -s "$early_backend_status" ] && break; sleep 0.025; done
-            fi
-            # the colours are rendered while the picture fades in, at low
+            fi' \
+          --replace-fail '        if ! "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then' \
+                         '        # the colours are rendered while the picture fades in, at low
             # priority so the transition keeps its frames, and every surface
             # reloads its style in place: picture and colours land together
             if ! nice -n 10 "$LIB_DIR/hyde/color.set.sh" "''${wallList[setIndex]}"; then'

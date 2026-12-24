@@ -13,3 +13,21 @@ $n = s{parallel fn_wallbash \{\} "\$\{wallbashDirs\[\@\]\}" ::: "\$\{deployList\
 die "color-fast: deploy list render not found\n" unless $n == 1;
 $n = s{\| parallel fn_wallbash \{\} "\$\{wallbashDirs\[\@\]\}"}{| forge_render}g;
 die "color-fast: expected two piped renders, found $n\n" unless $n == 2;
+# The substitution scripts (hundreds of sed rules) are rebuilt from the colour
+# file on every change, which was most of the step's time. Keep them next to
+# HyDE's per-wallpaper colour file, keyed by the colours actually used.
+$n = s{\npreprocess_substitutions\n}{
+forge_sub_key=\$(cat "\$dcol_file" \$( [ -f "\$HYDE_THEME_DIR/theme.dcol" ] && [ "\$enableWallDcol" -eq 0 ] && printf '%s' "\$HYDE_THEME_DIR/theme.dcol") 2>/dev/null | cksum | cut -d' ' -f1)
+forge_sub_cache="\$dcolDir/forge-\$forge_sub_key.sub"
+if [ -s "\$forge_sub_cache" ] && . "\$forge_sub_cache" && [ -n "\${NORMAL_SED_SCRIPT:-}" ]; then
+    export NORMAL_SED_SCRIPT INVERTED_SED_SCRIPT
+else
+    preprocess_substitutions
+    declare -p NORMAL_SED_SCRIPT INVERTED_SED_SCRIPT >"\$forge_sub_cache.\$\$" 2>/dev/null && mv -f "\$forge_sub_cache.\$\$" "\$forge_sub_cache"
+fi
+};
+die "color-fast: preprocess call not found\n" unless $n == 1;
+# KDE/dconf colours and the shader reload (~0.3 s) do not feed the templates:
+# let them finish in the background.
+$n = s{\nload_dconf_kdeglobals\n}{\nload_dconf_kdeglobals &\n};
+die "color-fast: load_dconf_kdeglobals call not found\n" unless $n == 1;
