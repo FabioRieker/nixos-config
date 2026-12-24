@@ -7,7 +7,7 @@
 
 configuration {
     show-icons:             true;
-    font:                   "Cantarell 11";
+    font:                   "Cantarell 12";
 }
 
 @theme "~/.config/rofi/theme.rasi"
@@ -26,7 +26,7 @@ window {
     anchor:                 center;
     cursor:                 "default";
     border:                 1px;
-    border-radius:          20px;
+    border-radius:          22px;
     border-color:           @main-br;
     background-color:       @main-bg;
 }
@@ -42,7 +42,7 @@ inputbar {
     padding:                0.75em 1em;
     spacing:                0.8em;
     border:                 1px;
-    border-radius:          12px;
+    border-radius:          13px;
     border-color:           @main-br;
     background-color:       transparent;
     children:               [ "prompt", "entry" ];
@@ -75,7 +75,7 @@ listview {
 element {
     padding:                0.55em 0.9em;
     spacing:                0.9em;
-    border-radius:          12px;
+    border-radius:          13px;
     cursor:                 pointer;
 }
 
@@ -116,7 +116,7 @@ error-message {
     padding:                1.6em 1.8em;
     background-color:       @main-bg;
     border:                 1px;
-    border-radius:          20px;
+    border-radius:          22px;
     border-color:           @main-br;
 }
 

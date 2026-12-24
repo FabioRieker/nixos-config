@@ -7,7 +7,7 @@
 
 configuration {
     show-icons:             true;
-    font:                   "Cantarell 11";
+    font:                   "Cantarell 12";
 }
 
 @theme "~/.config/rofi/theme.rasi"
@@ -25,7 +25,7 @@ window {
     location:               center;
     anchor:                 center;
     border:                 2px;
-    border-radius:          20px;
+    border-radius:          22px;
     border-color:           @main-br;
     background-color:       @main-bg;
 }
@@ -40,7 +40,7 @@ inputbar {
     padding:                0.75em 1em;
     spacing:                0.8em;
     border:                 1px;
-    border-radius:          12px;
+    border-radius:          13px;
     border-color:           @main-br;
     background-color:       @main-bg;
     children:               [ "prompt", "entry" ];
@@ -76,7 +76,7 @@ element {
     padding:                0.7em;
     spacing:                0.6em;
     border:                 2px;
-    border-radius:          16px;
+    border-radius:          18px;
     border-color:           transparent;
     cursor:                 pointer;
 }
@@ -108,7 +108,7 @@ mode-switcher {
 
 message {
     padding:                0.6em 1em;
-    border-radius:          10px;
+    border-radius:          11px;
     background-color:       @main-bg;
 }
 

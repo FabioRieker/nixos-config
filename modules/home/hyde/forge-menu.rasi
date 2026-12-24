@@ -28,8 +28,8 @@ element-text, element-icon {
 }
 
 scrollbar {
-    width:                  4px;
-    handle-width:           4px;
+    width:                  5px;
+    handle-width:           5px;
     handle-color:           @main-br;
     background-color:       transparent;
     border-radius:          2px;

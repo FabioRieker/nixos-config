@@ -178,11 +178,12 @@ let
     # Launcher with a visible search field (hyde/forge-launcher.rasi).
     rofi = {
       font = "Cantarell";
-      scale = 11;
+      # a step over plain 1x, like the rest of the desktop's text
+      scale = 12;
       # The launcher style is not pinned here, so SUPER+SHIFT+A can change
       # it; forge-launcher is the default through HyDE's state (step 3g).
       launch = {
-        scale = 11;
+        scale = 12;
       };
     };
     # Bar text and icons sized for the screen at scale 1 (about 10 % over
@@ -1138,6 +1139,14 @@ in
             -e '/^\[notification\]/,/^\[/{s/^font_size = 10$/font_size = 11/}' "$toml"
           "$HOME/.local/lib/hyde/config.lua" --no-daemon >>"$log_dir/config.log" 2>&1 || true
           touch "$scale_marker"
+        fi
+        # 3i. The same step for the menus (rofi), once.
+        rofi_marker="$XDG_STATE_HOME/hyde/.forge-scale1-rofi"
+        if [ -f "$toml" ] && [ ! -e "$rofi_marker" ]; then
+          sed -i -e '/^\[rofi\]/,/^\[/{s/^scale = 11$/scale = 12/}' \
+            -e '/^\[rofi\.launch\]/,/^\[/{s/^scale = 11$/scale = 12/}' "$toml"
+          "$HOME/.local/lib/hyde/config.lua" --no-daemon >>"$log_dir/config.log" 2>&1 || true
+          touch "$rofi_marker"
         fi
         launcher_marker="$XDG_STATE_HOME/hyde/.forge-launchpad-default"
         # forge-launcher is no longer a launcher style; move it to the grid

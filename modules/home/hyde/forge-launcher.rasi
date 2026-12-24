@@ -16,7 +16,7 @@ configuration {
     display-window:         "";
     drun-display-format:    "{name}";
     window-format:          "{w}  {c}  {t}";
-    font:                   "Cantarell 11";
+    font:                   "Cantarell 12";
 }
 
 @theme "~/.config/rofi/theme.rasi"
@@ -36,7 +36,7 @@ window {
     anchor:                 center;
     cursor:                 "default";
     border:                 2px;
-    border-radius:          20px;
+    border-radius:          22px;
     border-color:           @main-br;
     background-color:       @main-bg;
 }
@@ -63,7 +63,7 @@ inputbar {
     padding:                0.75em 1em;
     spacing:                0.8em;
     border:                 1px;
-    border-radius:          12px;
+    border-radius:          13px;
     border-color:           @main-br;
     background-color:       @main-bg;
     children:               [ "prompt", "entry" ];
@@ -96,7 +96,7 @@ listview {
 element {
     padding:                0.55em 0.9em;
     spacing:                0.9em;
-    border-radius:          10px;
+    border-radius:          11px;
     cursor:                 pointer;
 }
 
@@ -124,7 +124,7 @@ mode-switcher {
 
 message {
     padding:                0.6em 1em;
-    border-radius:          10px;
+    border-radius:          11px;
     background-color:       @main-bg;
 }
 
