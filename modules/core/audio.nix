@@ -22,10 +22,13 @@ in
 
     extraConfig.pipewire."92-low-latency"."context.properties" = {
       "default.clock.rate" = rate;
-      # 44.1 kHz content plays without resampling.
+      # The graph follows the source rate when nothing else is playing, so
+      # 44.1, 88.2 and 96 kHz content reaches the card without resampling.
       "default.clock.allowed-rates" = [
         44100
         48000
+        88200
+        96000
       ];
       "default.clock.quantum" = quantum;
       "default.clock.min-quantum" = 64;
@@ -46,5 +49,20 @@ in
         "node.latency" = latency;
       };
     };
+
+    wireplumber.extraConfig."60-onboard-analog"."monitor.alsa.rules" = [
+      {
+        # Cards on the PCI bus stay open while idle: no click or pop in the
+        # headphones when a sound starts after a pause.
+        matches = [ { "node.name" = "~alsa_output.pci-.*"; } ];
+        actions.update-props."session.suspend-timeout-seconds" = 0;
+      }
+      {
+        # The motherboard's analog output: 32-bit samples (24 bits of real
+        # resolution on the codec) instead of the 16-bit default.
+        matches = [ { "node.name" = "~alsa_output.pci-.*analog.*"; } ];
+        actions.update-props."audio.format" = "S32LE";
+      }
+    ];
   };
 }
