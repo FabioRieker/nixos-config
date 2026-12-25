@@ -61,7 +61,15 @@ in
         # The motherboard's analog output: 32-bit samples (24 bits of real
         # resolution on the codec) instead of the 16-bit default.
         matches = [ { "node.name" = "~alsa_output.pci-.*analog.*"; } ];
-        actions.update-props."audio.format" = "S32LE";
+        actions.update-props = {
+          "audio.format" = "S32LE";
+          # Named like the two filtered outputs, so all three read alike in
+          # the sound menu.
+          "node.description" = "Auriculares (sin efectos)";
+          # A passed-through card answers a little late now and then; a
+          # larger safety margin stops the crackle that causes.
+          "api.alsa.headroom" = 1024;
+        };
       }
     ];
   };
