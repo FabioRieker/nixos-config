@@ -66,6 +66,43 @@ check "bar-text-contrast" asuser bash -c '
     function L(s, p){split(s,p,\" \"); return 0.2126*ch(p[1])+0.7152*ch(p[2])+0.0722*ch(p[3])}
     BEGIN{x=L(a); y=L(b); r=(x>y)?(x+0.05)/(y+0.05):(y+0.05)/(x+0.05); exit !(r>=4.5)}"'
 
+# Terminal colours (forge-contrast --kitty): red/green/yellow stay red, green
+# and yellow on every wallpaper, and every colour is readable on kitty's
+# background: 1-7 and 9-15 at least 4.5:1, the dim grey (8) 3:1. The ratios
+# are computed here, apart from forge-contrast, from the file kitty reads.
+kitty_contrast() { # FILE -> "lowest-of-1-7/9-15 colour-8 red-hue green-hue yellow-hue"
+  awk 'function ch(c){c/=255; return c<=0.03928 ? c/12.92 : ((c+0.055)/1.055)^2.4}
+    function L(h){return 0.2126*ch(strtonum("0x" substr(h,1,2)))+0.7152*ch(strtonum("0x" substr(h,3,2)))+0.0722*ch(strtonum("0x" substr(h,5,2)))}
+    function R(a,b){a=L(a); b=L(b); return a>b ? (a+0.05)/(b+0.05) : (b+0.05)/(a+0.05)}
+    function hue(h,  r,g,b,mx,mn,d,x){r=strtonum("0x" substr(h,1,2)); g=strtonum("0x" substr(h,3,2)); b=strtonum("0x" substr(h,5,2))
+      mx=r; if(g>mx)mx=g; if(b>mx)mx=b; mn=r; if(g<mn)mn=g; if(b<mn)mn=b; d=mx-mn; if(d==0) return -1
+      if(mx==r) x=(g-b)/d; else if(mx==g) x=2+(b-r)/d; else x=4+(r-g)/d; x*=60; return x<0 ? x+360 : x}
+    $1 ~ /^(background|color[0-9]+)$/ {sub("#","",$2); c[$1]=$2}
+    END{m=99; for(i=1;i<16;i++) if(i!=8){r=R(c["color" i], c["background"]); if(r<m)m=r}
+      printf "%.2f %.2f %d %d %d\n", m, R(c["color8"], c["background"]), hue(c["color1"]), hue(c["color2"]), hue(c["color3"])}' "$1"
+}
+# readable, and the three semantic colours keep their hue family
+kitty_ok() { kitty_contrast "$1" | awk '{r=$3; exit !($1>=4.5 && $2>=3 && (r<=20 || r>=340) && $4>=95 && $4<=160 && $5>=30 && $5<=65)}'; }
+check "kitty-contrast-hook" grep -q 'forge-contrast --kitty' "$H/.local/share/wallbash/theme/kitty.dcol"
+check "kitty-ansi-contrast" kitty_ok "$H/.config/kitty/theme.conf"
+# The same rules on four sample wallpapers: dark warm, dark cool, light and
+# very saturated (printed, so a change in the palette shows in the log)
+kitty_tmp=$(asuser mktemp -d)
+kitty_sample() { # NAME BG FG then the four wallpaper colours
+  { printf 'foreground              #%s\nbackground              #%s\n' "$3" "$2"
+    for w in "$4" "$5" "$6" "$7"; do printf '# forge-wall c #%s\n' "$w"; done
+    for i in $(seq 0 15); do printf 'color%-6s #000000\n' "$i"; done; } >"$kitty_tmp/$1.in"
+  asuser forge-contrast --kitty "$kitty_tmp/$1" "$kitty_tmp/$1.in" 2>/dev/null
+  printf '     %-6s %s  (min 1-7/9-15, 8, hue of red green yellow)\n' "$1" "$(kitty_contrast "$kitty_tmp/$1" 2>/dev/null)"
+  printf '            %s\n' "$(sed -nE 's/^color([0-9]+) +#(.*)/\1:\2/p' "$kitty_tmp/$1" 2>/dev/null | tr '\n' ' ')"
+  check "kitty-sample-$1" kitty_ok "$kitty_tmp/$1"
+}
+kitty_sample warm 23170D FFFFFF 23170D 7C1708 E51906 F15B09
+kitty_sample cool 112033 FFFFFF 112033 2F4C7A 879CD4 CFAEBB
+kitty_sample light F2EEE6 101010 F2EEE6 C9A37A 6E8B5A 3E6A8F
+kitty_sample vivid 0A0020 FFFFFF 0A0020 FF00C8 00F0FF FFE600
+rm -rf "$kitty_tmp"
+
 # Wallpaper picker: categories from folders, cached thumbnails, bound key
 check "wallpicker-installed" asuser bash -lc "command -v forge-wallpicker"
 check "wallpicker-theme" test -s "$H/.config/rofi/themes/forge-wallgrid.rasi"

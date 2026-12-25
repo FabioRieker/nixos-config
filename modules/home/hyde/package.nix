@@ -167,11 +167,23 @@ stdenvNoCC.mkDerivation {
         substituteInPlace Configs/.local/share/wallbash/theme/rofi.dcol \
           --replace-fail '$HOME/.config/rofi/theme.rasi' '$HOME/.config/rofi/theme.rasi|forge-contrast "$HOME/.config/rofi/theme.rasi"'
 
-        # Terminal: color8 ("bright black") was the same near-black as the
-        # background, so dim text (fastfetch labels, shell suggestions) vanished.
-        # A mid tone of the accent instead.
+        # Terminal: wallbash's sixteen colours were all near the same light tint
+        # of the wallpaper (red, green and blue alike), and color8 the same
+        # near-black as the background. The template is rendered to a staging
+        # file with the wallpaper's four main colours as comments, and
+        # forge-contrast writes kitty's theme.conf from it in one rename: red,
+        # green and yellow keep their meaning, blue, magenta and cyan take the
+        # wallpaper's accents, everything readable on the background. kitty.sh
+        # then reloads every kitty window in place (SIGUSR1).
         substituteInPlace Configs/.local/share/wallbash/theme/kitty.dcol \
-          --replace-fail 'color8      #<wallbash_ansi_black>' 'color8      #<wallbash_1xa5>'
+          --replace-fail "\''${confDir}/kitty/theme.conf|\''${WALLBASH_SCRIPTS}/kitty.sh" \
+                         '$HOME/.cache/hyde/wallbash/kitty-theme.conf|forge-contrast --kitty "$HOME/.config/kitty/theme.conf" "$HOME/.cache/hyde/wallbash/kitty-theme.conf" || install -m 644 "$HOME/.cache/hyde/wallbash/kitty-theme.conf" "$HOME/.config/kitty/theme.conf"; ''${WALLBASH_SCRIPTS}/kitty.sh' \
+          --replace-fail 'cursor_text_color       #<wallbash_txt4>' 'cursor_text_color       #<wallbash_txt4>
+
+    # forge-wall pry1 #<wallbash_pry1>
+    # forge-wall pry2 #<wallbash_pry2>
+    # forge-wall pry3 #<wallbash_pry3>
+    # forge-wall pry4 #<wallbash_pry4>'
 
         # Notifications: swaync instead of dunst, drawn like the bar's popovers
         # (forge-desktop.lua starts it; the files are ../desktop/swaync).

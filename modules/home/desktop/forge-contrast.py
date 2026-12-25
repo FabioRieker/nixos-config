@@ -21,6 +21,14 @@ With --spotify OUT, the palette is written as Spicetify's colour variables.
 With --zen OUT, the palette is written as the colours of Zen's workspace
 theme (JSON, read by the browser's startup script, see browser.nix).
 
+With --kitty OUT, each FILE is instead a kitty colour theme (wallbash's
+render of the kitty template): its sixteen ANSI colours are rebuilt and
+the result written to OUT. Red, green and yellow keep their hue (tinted a
+little toward the wallpaper), blue, magenta and cyan carry the wallpaper's
+accents, and every colour reaches 4.5:1 against the terminal background
+(the dim grey, colour 8, 3:1), with a margin for the see-through window.
+--check-kitty FILE prints the lowest contrasts and fails under those.
+
 With --install DEST, the fixed FILE is also copied to DEST (the bar reads
 DEST, so it sees one finished palette instead of two steps).
 
@@ -29,6 +37,8 @@ so a reader (or a run that is killed half way) never sees it empty. An empty
 or unreadable FILE changes nothing.
 
 Usage: forge-contrast [--eww OUT] [--gtk OUT] [--zen OUT] [--spotify OUT] [--install DEST] FILE...
+       forge-contrast --kitty OUT FILE
+       forge-contrast --check-kitty FILE
 """
 
 import colorsys
@@ -238,6 +248,178 @@ def spotify_css(cols):
     return "/* written by forge-contrast from the bar palette */\n:root {\n" + "\n".join(lines) + "\n}\n"
 
 
+# --- the terminal's sixteen colours (kitty) -----------------------------------
+
+KITTY_LINE = re.compile(r"^(\w+)[ \t]+#([0-9A-Fa-f]{6})[ \t]*$", re.M)
+KITTY_WALL = re.compile(r"^# forge-wall[ \t]+(\w+)[ \t]+#([0-9A-Fa-f]{6})[ \t]*$", re.M)
+# kitty draws its background at 0.72 over the wallpaper: a margin over the
+# plain WCAG ratios keeps text readable where the picture shows through
+MARGIN = 1.15
+SEMANTIC = {1: 0.0, 2: 130 / 360, 3: 45 / 360}  # red, green, yellow keep their meaning
+MIN_HUE = 40 / 360  # blue, magenta and cyan are told apart at a glance
+SEMANTIC_GAP = 30 / 360  # ...and from red, green and yellow
+
+
+def unhex(h):
+    return tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
+
+
+def hue_dist(a, b):
+    d = abs(a - b) % 1.0
+    return min(d, 1.0 - d)
+
+
+def toward(h, target, most):
+    """Hue h turned at most `most` (fraction of the circle) toward target."""
+    d = (target - h + 0.5) % 1.0 - 0.5
+    return (h + max(-most, min(most, d))) % 1.0
+
+
+def solve(h, s, l0, bg, ratio):
+    """The colour of hue h and saturation s nearest lightness l0 that reaches
+    ratio against bg: lighter on a dark background, darker on a light one."""
+    dark = lum(bg) < 0.18
+    l = l0
+    c = rgb(h, l, s)
+    while contrast(c, bg) < ratio and 0.0 < l < 1.0:
+        l = min(1.0, l + 0.01) if dark else max(0.0, l - 0.01)
+        c = rgb(h, l, s)
+    return c, l
+
+
+def accent_hues(wall, base, taken):
+    """Three hues for blue, magenta and cyan: the wallpaper's own colours, the
+    most saturated first, at least MIN_HUE apart and clear of the hues in
+    taken (red, green, yellow); when the wallpaper has fewer distinct hues,
+    neighbours of its main one fill in."""
+
+    def clear(h):
+        return all(hue_dist(h, t) >= SEMANTIC_GAP for t in taken)
+
+    def nearest_clear(h):
+        for step in range(181):
+            for d in (step, -step):
+                x = (h + d / 360) % 1.0
+                if clear(x):
+                    return x
+        return h
+
+    hues = []
+    for h, _, s in sorted((hls(c) for c in wall), key=lambda x: -x[2]):
+        # a wallpaper colour that sits on red, green or yellow is moved off
+        # it a little; one that would have to move far is left out
+        x = nearest_clear(h)
+        if hue_dist(x, h) > 20 / 360:
+            continue
+        h = x
+        if s >= 0.15 and all(hue_dist(h, y) >= MIN_HUE for y in hues):
+            hues.append(h)
+        if len(hues) == 3:
+            return hues
+    if not hues:
+        hues.append(nearest_clear(base))
+    h0 = hues[0]
+    for off in (-45, 45, -90, 90, -135, 135, 180, -60, 60, -120, 120):
+        h = (h0 + off / 360) % 1.0
+        if clear(h) and all(hue_dist(h, y) >= MIN_HUE for y in hues):
+            hues.append(h)
+        if len(hues) == 3:
+            break
+    return hues
+
+
+def ansi(bg, wall):
+    """The sixteen colours for a terminal background bg and the wallpaper's
+    colours wall: red/green/yellow keep their hue, tinted toward the wallpaper;
+    blue/magenta/cyan are its accents; every colour reaches WCAG 4.5:1 (dim
+    grey 3:1) against bg, with MARGIN."""
+    dark = lum(bg) < 0.18
+    bh, _, bs = hls(bg)
+    sats = [hls(c)[2] for c in wall if hls(c)[2] >= 0.15]
+    # the wallpaper's main hue: its most saturated colour
+    main_h = hls(max(wall, key=lambda c: hls(c)[2]))[0] if sats else bh
+    text = TEXT * MARGIN
+    out = {}
+    taken = []
+    # 1-3: fixed hue, turned a little toward the wallpaper, calm saturation
+    for i, h in SEMANTIC.items():
+        h = toward(h, main_h, (6 if i == 3 else 10) / 360)
+        taken.append(h)
+        s = 0.62 if i != 3 else 0.68
+        c, l = solve(h, s, 0.64 if dark else 0.36, bg, text)
+        out[i] = c
+        out[i + 8] = solve(h, min(s + 0.08, 0.8), l + 0.08 if dark else l - 0.06, bg, text)[0]
+    # 4-6: the wallpaper's accents
+    # (and not the olive/lime between yellow and green either: next to them
+    # it reads as a muddy copy of both)
+    for i, h in zip((4, 5, 6), accent_hues(wall, bh, taken + [80 / 360])):
+        # as calm as the wallpaper, but never grey
+        s = min(max(max(sats or [0.4]), 0.38), 0.65)
+        c, l = solve(h, s, 0.68 if dark else 0.34, bg, text)
+        out[i] = c
+        out[i + 8] = solve(h, s, l + 0.08 if dark else l - 0.06, bg, text)[0]
+    # 0/7/8/15: neutrals in the background's hue. On a light background the
+    # roles turn round (7 is the dark ink, 0 the paper), so 0 still contrasts
+    # with 7 for programs like nmtui.
+    ns = min(bs, 0.18)
+    out[0] = rgb(bh, 0.12 if dark else 0.92, ns)
+    out[7] = solve(bh, ns, 0.82 if dark else 0.25, bg, text)[0]
+    out[15] = solve(bh, ns, 0.93 if dark else 0.12, bg, text)[0]
+    # dim grey: just past 3:1, so it still reads as dimmer than the text
+    out[8] = solve(bh, min(bs, 0.22), 0.30 if dark else 0.62, bg, ACCENT * MARGIN)[0]
+    return out
+
+
+def kitty_theme(text):
+    """Wallbash's kitty theme with the sixteen colours rebuilt.
+
+    The forge kitty template carries the wallpaper's colours as
+    `# forge-wall NAME #RRGGBB` lines; a file without them (a fixed theme's
+    own palette) keeps its colours and only has them lifted to contrast."""
+    vals = {m[1]: unhex(m[2]) for m in KITTY_LINE.finditer(text)}
+    if "background" not in vals:
+        return None
+    bg = vals["background"]
+    fg = vals.get("foreground", (255, 255, 255))
+    wall = [unhex(m[2]) for m in KITTY_WALL.finditer(text)]
+    if wall:
+        cols = ansi(bg, wall)
+    else:
+        cols = {}
+        for i in range(16):
+            c = vals.get(f"color{i}")
+            if c is None:
+                continue
+            ratio = None if i == 0 else ACCENT * MARGIN if i == 8 else TEXT * MARGIN
+            if ratio:
+                h, l, s = hls(c)
+                c = solve(h, s, l, bg, ratio)[0]
+            cols[i] = c
+
+    def sub(m):
+        if m[1].startswith("color") and m[1][5:].isdigit() and int(m[1][5:]) in cols:
+            return f"{m[1]:<11} {hexc(cols[int(m[1][5:])])}"
+        if m[1] == "foreground":
+            return f"{m[1]:<23} {hexc(readable(fg, bg, 7.0) if lum(bg) < 0.18 else fg)}"
+        return m[0]
+
+    new = KITTY_LINE.sub(sub, text)
+    missing = [i for i in range(16) if i in cols and not re.search(rf"^color{i}\s", new, re.M)]
+    if missing:
+        new += "\n" + "".join(f"color{i:<6} {hexc(cols[i])}\n" for i in missing)
+    if not new.startswith("# written by forge-contrast"):
+        new = "# written by forge-contrast from the wallpaper palette (kitty reloads it on SIGUSR1)\n" + new
+    return new
+
+
+def kitty_check(text):
+    """Lowest contrast of colours 1-7/9-15 and of 8 against the background."""
+    vals = {m[1]: unhex(m[2]) for m in KITTY_LINE.finditer(text)}
+    bg = vals["background"]
+    body = min(contrast(vals[f"color{i}"], bg) for i in (*range(1, 8), *range(9, 16)))
+    return body, contrast(vals["color8"], bg)
+
+
 def put(path, text):
     """Write path in one step, mode 644, never leaving it empty."""
     d = os.path.dirname(path) or "."
@@ -254,10 +436,28 @@ def put(path, text):
 
 
 def main(args):
+    if len(args) == 2 and args[0] == "--check-kitty":
+        with open(args[1]) as f:
+            body, dim = kitty_check(f.read())
+        print(f"colours 1-7/9-15 >= {body:.2f}:1, colour 8 {dim:.2f}:1")
+        return 0 if body >= TEXT and dim >= ACCENT else 1
     out = {}
-    while len(args) >= 2 and args[0] in ("--eww", "--gtk", "--zen", "--spotify", "--install"):
+    while len(args) >= 2 and args[0] in ("--eww", "--gtk", "--zen", "--spotify", "--install", "--kitty"):
         out[args[0][2:]] = args[1]
         args = args[2:]
+    if "kitty" in out:
+        for p in args:
+            try:
+                with open(p) as f:
+                    new = kitty_theme(f.read())
+            except OSError as e:
+                print(f"forge-contrast: {e}", file=sys.stderr)
+                continue
+            if new:
+                put(out["kitty"], new)
+            else:
+                print(f"forge-contrast: {p} has no background colour, left as it is", file=sys.stderr)
+        return 0
     eww, gtk, install = out.get("eww"), out.get("gtk"), out.get("install")
     for p in args:
         try:
@@ -286,4 +486,4 @@ def main(args):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    sys.exit(main(sys.argv[1:]))
