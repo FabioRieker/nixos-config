@@ -301,9 +301,9 @@ hl.exec_cmd("forge-gamemode reapply")
 -- in the bottom-right corner.
 local homes = {
 	{ "zen", "^zen-beta$", 1 },
-	{ "code", "^(jetbrains-.*|DBeaver|Postman|postman|com\\.oracle\\.javafx\\.scenebuilder.*)$", 3 },
+	{ "code", "^(jetbrains-.*|VSCodium|codium|DBeaver|Postman|postman|com\\.oracle\\.javafx\\.scenebuilder.*)$", 3 },
 	{ "chat", "^(vesktop|Vesktop)$", 4 },
-	{ "games", "^(steam|heroic|lutris|net\\.lutris\\.Lutris|steam_app_[0-9]+|gamescope)$", 5 },
+	{ "games", "^(steam|heroic|net\\.davidotek\\.pupgui2|lutris|net\\.lutris\\.Lutris|steam_app_[0-9]+|gamescope)$", 5 },
 	{ "obs", "^(com\\.obsproject\\.Studio|obs)$", 6 },
 	{ "music", "^(spotify|Spotify)$", 7 },
 	{ "notes", "^(obsidian|md\\.obsidian\\.Obsidian)$", 9 },

@@ -19,6 +19,16 @@ in
     # (game-library.nix seeds its settings).
     pkgs.heroic
 
+    # Installs and updates community Proton builds (GE-Proton) for Steam,
+    # Lutris and Heroic, for games the stock Proton does not run well.
+    pkgs.protonup-qt
+
+    # Image editing.
+    pkgs.gimp
+
+    # Password manager app (rbw stays for the SUPER+SHIFT+B picker).
+    pkgs.bitwarden-desktop
+
     (pkgs.lutris.override {
       extraPkgs = p: [
         p.wineWow64Packages.stagingFull

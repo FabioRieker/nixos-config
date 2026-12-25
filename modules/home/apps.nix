@@ -14,5 +14,8 @@
 
     pkgs.android-studio
     pkgs.android-tools # adb / fastboot for real devices
+
+    # VS Code without the vendor telemetry, for courses and tutorials that use it.
+    pkgs.vscodium
   ];
 }
