@@ -4,7 +4,7 @@
 -- Input: Spanish layout.
 hl.config({ input = { kb_layout = "es" } })
 
--- Display. A 34" 3440x1440 panel is about 110 PPI. It runs at scale 1, so
+-- Display. The monitor (3440x1440) is about 110 PPI. It runs at scale 1, so
 -- every surface (including GTK3 ones like the bar, which cannot draw at a
 -- fractional scale) maps pixel for pixel and stays sharp. Text is made about
 -- 10 % larger by the toolkits instead (GTK text scaling, Qt and X11 DPI) and
@@ -33,7 +33,7 @@ if hyde and hyde.config and hyde.config.ui then
 	hl.exec_cmd("hyprctl setcursor " .. hyde.config.ui.cursor_theme .. " 28")
 end
 
--- Geometry shared by every theme: gaps sized for an ultrawide, one corner
+-- Geometry shared by every theme: gaps sized for a wide screen, one corner
 -- radius everywhere (rofi and the bar read it back from Hyprland), a soft
 -- shadow for depth instead of heavy borders.
 hl.config({

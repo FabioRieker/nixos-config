@@ -8,7 +8,7 @@ _: {
     # Only root may change how the store builds and what it trusts; rebuilds
     # go through sudo (or root over ssh).
     trusted-users = [ "root" ];
-    # Builds use part of the 12 threads so the desktop stays responsive.
+    # Builds use part of the CPU threads so the desktop stays responsive.
     max-jobs = 3;
     cores = 4;
     # Collect garbage when the disk runs low during a build.

@@ -1,4 +1,4 @@
-# NVIDIA (RTX 3070, passed through to this guest).
+# NVIDIA GPU (passed through to this guest).
 #
 # The GPU is only attached in some boots; the rest of the time the guest has a
 # plain virtual display. Everything here is written so that a boot without the
@@ -52,7 +52,7 @@ in
 
   hardware.nvidia = {
     branch = "production";
-    # Open kernel modules: recommended by NVIDIA for Turing and newer (RTX 30xx).
+    # Open kernel modules: recommended by NVIDIA for current GPUs.
     open = true;
     # Required by Wayland compositors; also sets nvidia-drm.fbdev=1 (driver >= 545).
     modesetting.enable = true;

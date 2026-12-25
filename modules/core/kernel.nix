@@ -4,8 +4,8 @@
 #   - bore:  BORE is CachyOS' default scheduler; it is the fallback whenever the
 #            sched_ext scheduler below is not loaded (early boot, crash, stopped).
 #   - lto:   built with Clang + ThinLTO, like CachyOS' own default kernel.
-#   - v3:    x86-64-v3 (AVX2) is the highest level a Zen 3 CPU supports; v4 and
-#            zen4 need AVX-512. The guest sees the host CPU model, so this is safe.
+#   - v3:    x86-64-v3 (AVX2) is the highest level the host CPU supports; v4
+#            needs AVX-512. The guest sees the host CPU model, so this is safe.
 # All of the above are prebuilt in the kernel flake's binary cache.
 { inputs, pkgs, ... }:
 {
