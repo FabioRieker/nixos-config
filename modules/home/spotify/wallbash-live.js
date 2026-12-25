@@ -1,8 +1,8 @@
 // Applies a new palette while Spotify is running.
 //
 // colors.css is a link to the file wallbash rewrites on every wallpaper
-// change. This re-reads it four times a second and, when it differs, eases
-// every --spice-* colour from the old value to the new one in 0.7 s (the
+// change. This re-reads it four times a second and, when it differs,
+// cross-fades the window into the new --spice-* colours in 0.7 s (the
 // time the wallpaper takes), set inline on :root. Spotify's own colour
 // tokens are built from these variables, so the whole window changes
 // together, in step. Nothing leaves the client.
@@ -16,7 +16,7 @@
   const status = { started: new Date().toISOString(), polls: 0, changes: 0, applied: 0 };
   let lastText = null;
   let current = null; // name -> [r, g, b] as shown right now
-  let frame = 0;
+
 
   function note(fields) {
     Object.assign(status, fields, { at: new Date().toISOString() });
@@ -49,30 +49,41 @@
     }
   }
 
-  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  // The new colours are set once, inside a view transition: the browser
+  // keeps a picture of the window as it was and cross-fades it into the new
+  // one on the GPU, so the fade is smooth however big the page is (easing
+  // each colour frame by frame re-styles the whole page every frame and
+  // stutters).
+  function transitionStyle() {
+    if (document.getElementById("wallbash-fade")) return;
+    const s = document.createElement("style");
+    s.id = "wallbash-fade";
+    s.textContent = `::view-transition-old(root), ::view-transition-new(root) {
+      animation-duration: ${FADE_MS}ms;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }`;
+    document.head.appendChild(s);
+  }
   function fadeTo(target) {
-    cancelAnimationFrame(frame);
-    const from = current || target;
-    const start = performance.now();
-    const step = (now) => {
-      const t = Math.min(1, (now - start) / FADE_MS);
-      const k = ease(t);
-      const mid = {};
-      for (const [name, to] of Object.entries(target)) {
-        const a = from[name] || to;
-        mid[name] = a.map((x, i) => x + (to[i] - x) * k);
-      }
-      paint(mid);
-      current = mid;
-      if (t < 1) frame = requestAnimationFrame(step);
-      else note({ applied: status.applied + 1 });
-    };
-    // a hidden window gets no frames: then just set the end colours
-    if (document.hidden) {
-      paint(target);
+    const done = () => {
       current = target;
       note({ applied: status.applied + 1 });
-    } else frame = requestAnimationFrame(step);
+    };
+    if (!document.hidden && typeof document.startViewTransition === "function") {
+      transitionStyle();
+      try {
+        const vt = document.startViewTransition(() => paint(target));
+        vt.finished.then(done, () => {
+          paint(target);
+          done();
+        });
+        return;
+      } catch (_) {
+        // a transition already running: fall through to a plain change
+      }
+    }
+    paint(target);
+    done();
   }
 
   let busy = false;
@@ -87,7 +98,7 @@
       if (!css.includes("--spice-")) note({ error: `unexpected reply (${res.status})` });
       else if (lastText === null) {
         current = parse(css); // what the sheet already shows at start-up
-        note({ status: res.status, length: css.length, error: null });
+        note({ status: res.status, length: css.length, error: null, viewTransitions: typeof document.startViewTransition === "function" });
         lastText = css;
       } else if (css !== lastText) {
         note({ changes: status.changes + 1, error: null });
