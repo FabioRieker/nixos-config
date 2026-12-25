@@ -2,7 +2,7 @@
 //
 // A NixOS snowflake and a short list in three groups (system, session,
 // hardware). Every colour is an ANSI name, so it follows the terminal palette
-// that wallbash rewrites with each wallpaper: the logo and the keys take the
+// rebuilt with each wallpaper (forge-contrast): the logo and the keys take the
 // wallpaper's accents, the values stay in the normal text colour and the
 // details are dimmed.
 {
@@ -22,7 +22,7 @@
     },
     "key": { "width": 11 },
     "size": { "binaryPrefix": "iec", "ndigits": 1 },
-    "percent": { "type": 3, "color": { "green": "cyan", "yellow": "yellow", "red": "red" } },
+    "percent": { "type": 3, "color": { "green": "green", "yellow": "yellow", "red": "red" } },
     "bar": { "char": { "elapsed": "■", "total": "■" }, "width": 10, "border": null, "color": { "total": "90" } },
     "freq": { "ndigits": 1 }
   },
