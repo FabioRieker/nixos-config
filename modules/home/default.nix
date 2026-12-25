@@ -21,6 +21,7 @@
     ./lazygit.nix
     ./mangohud.nix
     ./restore.nix
+    ./headphones.nix
   ];
 
   home.username = user;
