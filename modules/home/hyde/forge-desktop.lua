@@ -237,6 +237,10 @@ hl.bind("SUPER + SHIFT + F1", hl.dsp.exec_cmd("forge-gamemode hud"), {
 })
 hl.bind("SUPER + F2", hl.dsp.exec_cmd("forge-focus toggle"), { description = "[Utilities] study mode (timer, no distractions)" })
 hl.bind("SUPER + ALT + G", hl.dsp.exec_cmd("forge-gamemode toggle"), { description = "[Utilities] game mode" })
+-- Headphones: EQ -> virtual surround -> no processing (forge-audio).
+hl.bind("SUPER + F3", hl.dsp.exec_cmd("forge-audio toggle"), {
+	description = "[Hardware Controls|Audio] headphones: EQ, surround or plain",
+})
 
 -- Volume, microphone and lock keys show an on-screen indicator (forge-osd).
 local function osd(key, action, what, extra)
