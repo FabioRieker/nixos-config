@@ -28,20 +28,43 @@
 
   // A fresh <link> next to the old one; the old one goes once the new one
   // has loaded, so the window never shows the default colours in between.
+  //
+  // While the new sheet takes over, every colour eases across in 0.7 s, the
+  // same time the wallpaper takes; the transitions are dropped afterwards so
+  // they never slow down hovering or scrolling.
+  const FADE_MS = 700;
+  function fadeStyle() {
+    if (document.getElementById("wallbash-fade")) return;
+    const s = document.createElement("style");
+    s.id = "wallbash-fade";
+    s.textContent = `html.wallbash-fade *, html.wallbash-fade *::before, html.wallbash-fade *::after {
+      transition: background-color ${FADE_MS}ms ease, color ${FADE_MS}ms ease,
+        border-color ${FADE_MS}ms ease, fill ${FADE_MS}ms ease, stroke ${FADE_MS}ms ease,
+        box-shadow ${FADE_MS}ms ease !important;
+    }`;
+    document.head.appendChild(s);
+  }
+  let fadeTimer = null;
   function reload(link) {
     pending = true;
+    fadeStyle();
     const next = link.cloneNode();
     next.setAttribute("href", `/colors.css?t=${Date.now()}`);
     next.addEventListener("load", () => {
       link.remove();
+      clearTimeout(fadeTimer);
+      fadeTimer = setTimeout(() => document.documentElement.classList.remove("wallbash-fade"), FADE_MS + 150);
       pending = false;
       note({ applied: status.applied + 1 });
     });
     next.addEventListener("error", () => {
       next.remove();
+      document.documentElement.classList.remove("wallbash-fade");
       pending = false;
       note({ error: "sheet reload failed" });
     });
+    // transitions on first, so the new sheet is what eases in
+    document.documentElement.classList.add("wallbash-fade");
     link.after(next);
   }
 
@@ -69,4 +92,8 @@
 
   poll();
   setInterval(poll, 2000);
+  // Timers in a hidden window may be held back: check again as soon as
+  // Spotify is shown or focused.
+  document.addEventListener("visibilitychange", () => document.hidden || poll());
+  window.addEventListener("focus", poll);
 })();
