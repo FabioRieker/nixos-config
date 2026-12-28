@@ -1,0 +1,30 @@
+Logos drawn from fonts
+======================
+
+Eleven of the logos (src/picked.rs) are the name "ElSeto" drawn beforehand
+with the fonts below and stored as character art. No font file is shipped
+or needed at run time.
+
+Typefaces (SIL Open Font License 1.1, https://openfontlicense.org), taken
+from the Google Fonts collection (https://github.com/google/fonts, ofl/)
+and rasterised to block characters:
+
+  maguntia  UnifrakturMaguntia   (c) 2010 j. 'mach' wust
+  pirata    Pirata One           (c) 2012 Rodrigo Fuenzalida, Nicolas Massi
+  medieval  MedievalSharp        (c) 2011 wmk69
+  uncial    Uncial Antiqua       (c) 2011 Brian J. Bonislawsky, Astigmatic (AOETI)
+  rocker    New Rocker           (c) 2011 Pablo Impallari
+  eagle     Eagle Lake           (c) 2012 Brian J. Bonislawsky, Astigmatic (AOETI)
+  fell      IM Fell English SC   (c) 2010 Igino Marini
+  metal     Metal Mania          (c) 2012 Open Window
+
+The Reserved Font Names belong to their authors; these drawings are not
+fonts and carry none of those names as a font.
+
+FIGlet fonts (text made with figlet, fonts from the collection at
+https://github.com/xero/figlet-fonts):
+
+  delta     Delta Corps Priest 1  font author CoSMiC cHiLD, made with the
+                                  patorjk.com FIGFont editor
+  rebel     DOS Rebel             Valerie Mates, based on a font by Ron Bliss
+  bloody    Bloody                FIGlet conversion by patorjk (2008)

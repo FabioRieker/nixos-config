@@ -16,7 +16,20 @@
 
 use std::f32::consts::PI;
 
-use crate::art;
+use crate::{art, picked};
+
+/// A logo drawn beforehand: one or more sizes (widest first), which letter
+/// each cell belongs to (or found from the gaps), whether it may grow
+/// taller than the stroke lettering, and whether it may be scaled up.
+struct Art {
+    sizes: Vec<&'static [&'static str]>,
+    slots: Option<&'static [&'static str]>,
+    tall: bool,
+    scale: bool,
+}
+
+/// The slot of the frame of "sello": it casts no shadow.
+const FRAME: u16 = 99;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Role {
@@ -82,9 +95,35 @@ pub enum Style {
     Runa,
     Gotica,
     Sello,
+    Delta,
+    Rebel,
+    Bloody,
+    Maguntia,
+    Pirata,
+    Medieval,
+    Uncial,
+    Rocker,
+    Eagle,
+    Fell,
+    Metal,
 }
 
-pub const STYLES: [(&str, Style, &str); 7] = [
+/// The logos in turn by default ("elegidos").
+pub const PICKED: [Style; 11] = [
+    Style::Delta,
+    Style::Rebel,
+    Style::Bloody,
+    Style::Maguntia,
+    Style::Pirata,
+    Style::Medieval,
+    Style::Uncial,
+    Style::Rocker,
+    Style::Eagle,
+    Style::Fell,
+    Style::Metal,
+];
+
+pub const STYLES: [(&str, Style, &str); 18] = [
     ("bloque", Style::Bloque, "letras gruesas con relieve 3D"),
     ("sombra", Style::Sombra, "bloques llenos con sombra de linea"),
     ("contorno", Style::Contorno, "borde brillante y relleno tenue"),
@@ -92,6 +131,17 @@ pub const STYLES: [(&str, Style, &str); 7] = [
     ("runa", Style::Runa, "trazo fino tallado, como una inscripcion runica"),
     ("gotica", Style::Gotica, "letra gotica: astas gruesas, pies de diamante"),
     ("sello", Style::Sello, "runas dentro de un emblema entre dos espadas"),
+    ("delta", Style::Delta, "FIGlet Delta Corps Priest 1: bloques afilados"),
+    ("rebel", Style::Rebel, "FIGlet DOS Rebel: bloques con sombra tramada"),
+    ("bloody", Style::Bloody, "FIGlet Bloody: letras que gotean"),
+    ("maguntia", Style::Maguntia, "UnifrakturMaguntia: fraktur clasica"),
+    ("pirata", Style::Pirata, "Pirata One: gotica condensada"),
+    ("medieval", Style::Medieval, "MedievalSharp: medieval afilada"),
+    ("uncial", Style::Uncial, "Uncial Antiqua: uncial celta"),
+    ("rocker", Style::Rocker, "New Rocker: gotica con espinas"),
+    ("eagle", Style::Eagle, "Eagle Lake: caligrafia de pluma"),
+    ("fell", Style::Fell, "IM Fell English SC: versalitas de imprenta antigua"),
+    ("metal", Style::Metal, "Metal Mania: metal, bordes rotos"),
 ];
 
 impl Style {
@@ -105,15 +155,29 @@ impl Style {
             _ => 1.75,
         }
     }
-    /// The character art of an angular logo.
-    fn art(self) -> Option<(&'static [&'static str], &'static [&'static str])> {
-        match self {
-            Style::Filo => Some(art::FILO),
-            Style::Runa => Some(art::RUNA),
-            Style::Gotica => Some(art::GOTICA),
-            Style::Sello => Some(art::SELLO),
-            _ => None,
-        }
+    /// The character art of a logo drawn beforehand.
+    fn art(self) -> Option<Art> {
+        let own = |a: (&'static [&'static str], &'static [&'static str])| Art { sizes: vec![a.0], slots: Some(a.1), tall: false, scale: true };
+        let fig = |a: &'static [&'static [&'static str]]| Art { sizes: a.to_vec(), slots: None, tall: true, scale: true };
+        let face = |a: &'static [&'static [&'static str]]| Art { sizes: a.to_vec(), slots: None, tall: true, scale: false };
+        Some(match self {
+            Style::Filo => own(art::FILO),
+            Style::Runa => own(art::RUNA),
+            Style::Gotica => own(art::GOTICA),
+            Style::Sello => own(art::SELLO),
+            Style::Delta => fig(picked::DELTA),
+            Style::Rebel => fig(picked::REBEL),
+            Style::Bloody => fig(picked::BLOODY),
+            Style::Maguntia => face(picked::MAGUNTIA),
+            Style::Pirata => face(picked::PIRATA),
+            Style::Medieval => face(picked::MEDIEVAL),
+            Style::Uncial => face(picked::UNCIAL),
+            Style::Rocker => face(picked::ROCKER),
+            Style::Eagle => face(picked::EAGLE),
+            Style::Fell => face(picked::FELL),
+            Style::Metal => face(picked::METAL),
+            _ => return None,
+        })
     }
 }
 
@@ -287,7 +351,7 @@ pub fn build(content: &Content, style: Style, cols: i32, rows: i32, area: (f32, 
     let half = w / 2.0;
 
     match style {
-        Style::Bloque | Style::Filo | Style::Runa | Style::Gotica | Style::Sello => {
+        Style::Bloque => {
             // half-block pixels: one column wide, half a row tall (square)
             let (pw, ph) = (tw + 4, th * 2 + 4);
             let mut face = vec![0u16; (pw * ph) as usize]; // slot+1
@@ -451,6 +515,8 @@ pub fn build(content: &Content, style: Style, cols: i32, rows: i32, area: (f32, 
                 }
             }
         }
+        // the drawn logos are lettered as bloque (see above)
+        _ => {}
     }
 
     let strokes: Vec<Vec<(f32, f32)>> = sh
@@ -501,26 +567,58 @@ fn scaled(c: char, k: i32, i: i32, j: i32) -> Option<char> {
         '◤' => r(i + j < k - 1, i + j == k - 1, '◤'),
         '◣' => r(j > i, j == i, '◣'),
         '◥' => r(i > j, i == j, '◥'),
-        _ => None,
+        ' ' => None,
+        // shades, quadrants and anything else: repeated
+        c => Some(c),
     }
 }
 
 /// An angular logo: the art scaled up by the largest whole factor that
 /// fits, with a hard shadow one cell down and to the right.
-fn build_art(a: (&[&str], &[&str]), cols: i32, rows: i32, area: (f32, f32, f32, f32)) -> Text {
+fn build_art(a: Art, cols: i32, rows: i32, area: (f32, f32, f32, f32)) -> Text {
     let (cx, cy, maxw, maxh) = area;
-    let grid: Vec<Vec<char>> = a.0.iter().map(|r| r.chars().collect()).collect();
-    let slots: Vec<Vec<char>> = a.1.iter().map(|r| r.chars().collect()).collect();
-    let (aw, ah) = (grid.iter().map(|r| r.len()).max().unwrap_or(1) as i32, grid.len().max(1) as i32);
-    // the frame of "sello" may be taller than the usual lettering
-    let k = ((maxw / aw as f32).min(maxh * 1.25 / ah as f32).floor() as i32).max(1);
+    // the frame of "sello" and the drawn logos may be taller than the
+    // stroke lettering
+    let maxh = maxh * if a.tall { 1.75 } else { 1.25 };
+    let dims = |g: &[&str]| (g.iter().map(|r| r.chars().count()).max().unwrap_or(1).max(1) as i32, g.len().max(1) as i32);
+    // the widest size that fits, scaled up by a whole factor if allowed
+    let mut pick = (*a.sizes.last().unwrap_or(&&[][..]), 1);
+    for g in &a.sizes {
+        let (aw, ah) = dims(g);
+        let k = (maxw / aw as f32).min(maxh / ah as f32).floor() as i32;
+        if k >= 1 {
+            pick = (*g, if a.scale { k } else { 1 });
+            break;
+        }
+    }
+    let (g, k) = pick;
+    let grid: Vec<Vec<char>> = g.iter().map(|r| r.chars().collect()).collect();
+    let (aw, ah) = dims(g);
+    // which letter a cell belongs to: given, or counted from the gaps
+    let slot_of: Vec<Vec<u16>> = match a.slots {
+        Some(sl) => sl.iter().map(|r| r.chars().map(|c| match c.to_digit(10) { Some(6) => FRAME, Some(d) => d as u16, None => 0 }).collect()).collect(),
+        None => {
+            let used = |x: usize| grid.iter().any(|r| r.get(x).is_some_and(|&c| c != ' '));
+            let mut col = vec![0u16; aw as usize];
+            let (mut n, mut prev) = (0u16, false);
+            for (x, c) in col.iter_mut().enumerate() {
+                let u = used(x);
+                if u && !prev && x > 0 {
+                    n = (n + 1).min(FRAME - 1);
+                }
+                prev = u;
+                *c = n;
+            }
+            grid.iter().map(|r| (0..r.len()).map(|x| col[x]).collect()).collect()
+        }
+    };
     let (tw, th) = (aw * k, ah * k);
     let ox = (cx - tw as f32 / 2.0).round() as i32;
     let oy = (cy - th as f32 / 2.0).round() as i32;
     let mut face: Vec<Option<(char, u16)>> = vec![None; (tw * th) as usize];
     for (y, row) in grid.iter().enumerate() {
         for (x, &c) in row.iter().enumerate() {
-            let slot = slots.get(y).and_then(|r| r.get(x)).and_then(|c| c.to_digit(10)).unwrap_or(0) as u16;
+            let slot = slot_of.get(y).and_then(|r| r.get(x)).copied().unwrap_or(0);
             for j in 0..k {
                 for i in 0..k {
                     if let Some(ch) = scaled(c, k, i, j) {
@@ -535,10 +633,12 @@ fn build_art(a: (&[&str], &[&str]), cols: i32, rows: i32, area: (f32, f32, f32, 
     for y in 0..=th {
         for x in 0..=tw {
             let (ch, role, slot) = match (at(x, y), at(x - 1, y - 1)) {
+                // light shade is the art's own shadow
+                (Some(('░', s)), _) => ('░', Role::Shade, s),
                 (Some((c, s)), _) => (c, Role::Face, s),
-                // the frame of "sello" (slot 6) casts no shadow: it would
-                // double every line
-                (None, Some((c, s))) if s != 6 => (c, Role::Shade, s),
+                // the frame of "sello" casts no shadow: it would double
+                // every line
+                (None, Some((c, s))) if s != FRAME && c != '░' => (c, Role::Shade, s),
                 _ => continue,
             };
             glyphs.push(Glyph {

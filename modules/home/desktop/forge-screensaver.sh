@@ -11,15 +11,16 @@
 #   forge-screensaver list          the effects
 #   forge-screensaver logos         the logos
 #   forge-screensaver logo [NAME]   show or choose the logo: one name, several
-#                                   separated by commas (they take turns), or
-#                                   "aleatorio" for all of them in turn
+#                                   separated by commas (they take turns),
+#                                   "elegidos" (the default: the eleven drawn
+#                                   from fonts, in turn) or "aleatorio" (all)
 #   forge-screensaver off|on|toggle start it when idle, or not
 #   forge-screensaver status        on or off
 #   forge-screensaver why           what keeps it from starting now
 #   forge-screensaver stop          close it
 #
 # Settings in ~/.config/forge/screensaver.toml (all optional):
-#   logo = "bloque"     see `forge-screensaver logos` (`logo NAME` wins)
+#   logo = "elegidos"   see `forge-screensaver logos` (`logo NAME` wins)
 #   fps = 60
 #   font_size = 13
 #
@@ -116,7 +117,7 @@ start() { # EFFECT
     q+=" -o window_padding_width=0 -o background=#${bg:-05070c} -o background_opacity=1"
     q+=" -o confirm_os_window_close=0 -o enable_audio_bell=no -o shell_integration=disabled"
     q+=" -o allow_remote_control=no -o mouse_hide_wait=0 -o sync_to_monitor=yes -o repaint_delay=6 -o input_delay=1"
-    q+=" -e forge-screensaver-run --effect $effect --logo ${logo:-bloque} --fps ${fps:-60} --pidfile $dir/screensaver.$m.pid"
+    q+=" -e forge-screensaver-run --effect $effect --logo ${logo:-elegidos} --fps ${fps:-60} --pidfile $dir/screensaver.$m.pid"
     hyprctl dispatch "hl.dsp.exec_cmd(\"$q\", { monitor = \"$m\" })" >/dev/null
   done
   # the watcher outlives this script (hypridle does not wait for it)
@@ -142,9 +143,9 @@ case "${1:-start}" in
   logo)
     if [ -z "${2:-}" ]; then
       l=$(cat "$logo_file" 2>/dev/null || get logo)
-      echo "${l:-bloque}"
-    elif [ "$2" = aleatorio ] || [ "$2" = random ]; then
-      echo aleatorio >"$logo_file"
+      echo "${l:-elegidos}"
+    elif [ "$2" = aleatorio ] || [ "$2" = random ] || [ "$2" = elegidos ]; then
+      echo "$2" >"$logo_file"
     else
       for n in ${2//,/ }; do
         if ! forge-screensaver-run logos | grep -q "^$n "; then

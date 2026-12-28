@@ -6,7 +6,8 @@
 //!                         [--pidfile FILE]
 //!       run in this terminal; any key, mouse movement or losing focus ends it
 //!   forge-screensaver-run list     the effects
-//!   forge-screensaver-run logos    the logos (aleatorio: all of them in turn)
+//!   forge-screensaver-run logos    the logos (default "elegidos": the eleven
+//!                                  drawn ones in turn; aleatorio: all)
 //!   forge-screensaver-run record OUT.mp4|OUT.png [--effect NAME]
 //!       [--cols C --rows R | --screen WxH] [--seconds S] [--fps F]
 //!       [--speed X] [--size WxH] [--at T] [--font FILE] [--font-px PX]
@@ -17,6 +18,7 @@
 //!       print the terminal output of S seconds to stdout (tests)
 
 mod art;
+mod picked;
 mod canvas;
 mod font;
 mod fx;
@@ -80,7 +82,7 @@ impl Args {
     fn opts(&self) -> Opts {
         // one logo, several separated by commas, or "aleatorio" for all
         let styles: Vec<font::Style> = match self.kv.get("logo").map(|s| s.as_str()) {
-            None => vec![font::Style::Bloque],
+            None | Some("elegidos") => font::PICKED.to_vec(),
             Some("aleatorio") | Some("random") => font::STYLES.iter().map(|s| s.1).collect(),
             Some(s) => s
                 .split(',')
