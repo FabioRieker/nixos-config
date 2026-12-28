@@ -33,6 +33,9 @@ let
     };
     home = timeline // {
       SUBVOLUME = "/home";
+      # Wallpapers and videos churn a lot here: keep one week, not a month.
+      TIMELINE_LIMIT_DAILY = 3;
+      TIMELINE_LIMIT_WEEKLY = 1;
       ALLOW_USERS = [ user ]; # list/browse home snapshots without sudo
       SYNC_ACL = true;
     };
