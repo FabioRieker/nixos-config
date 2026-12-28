@@ -11,7 +11,7 @@
 #     (wallpaper.toml: pause_games, on by default)
 #   - the windows on the wallpaper's screen cover it entirely
 #     (pause_covered, on by default)
-#   - the screen is locked or switched off (always)
+#   - the screen is locked or switched off, or the screensaver is on (always)
 # A fullscreen window is left to mpvpaper itself (pause_fullscreen,
 # forge-wallapply). Game mode calls `check` when it changes.
 set -u
@@ -23,7 +23,7 @@ mkdir -p "$dir"
 get() { sed -n "s/^$1[[:space:]]*=[[:space:]]*\"\{0,1\}\([^\"#[:space:]]*\).*/\1/p" "$conf" 2>/dev/null | head -1; }
 # FORGE_WALLPAUSE_STATE (tests) replaces the live session with a folder:
 # monitors.json and clients.json (hyprctl -j), "locked" and "gamemode"
-# files, and bin/mpvpaper standing in for the player.
+# files, a "screensaver" file, and bin/mpvpaper standing in for the player.
 st="${FORGE_WALLPAUSE_STATE:-}"
 [ -n "$st" ] && dir="$st"
 players() { pgrep -u "$(id -u)" -f "${st:+$st}/bin/mpvpaper( |\$)"; }
@@ -39,6 +39,9 @@ why() {
   fi
   if { [ -n "$st" ] && [ -e "$st/locked" ]; } || { [ -z "$st" ] && pgrep -u "$(id -u)" -f '/bin/hyprlock( |$)|hyprlock-wrapped' >/dev/null; }; then
     echo locked
+  fi
+  if { [ -n "$st" ] && [ -e "$st/screensaver" ]; } || { [ -z "$st" ] && [ -e "$dir/screensaver" ]; }; then
+    echo screensaver
   fi
   if [ "$(get pause_games)" != false ]; then
     if { [ -n "$st" ] && [ -e "$st/gamemode" ]; } || { [ -z "$st" ] && [ -e "$dir/gamemode" ]; } ||

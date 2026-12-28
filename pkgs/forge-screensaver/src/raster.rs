@@ -1,0 +1,147 @@
+//! Headless previews: frames drawn to pixels with the terminal font and
+//! piped to ffmpeg, so a scene can be watched without opening a window.
+
+use crate::canvas::{Canvas, Cell};
+use crate::util::Rgb;
+use std::collections::{HashMap, HashSet};
+
+pub struct Raster {
+    font: fontdue::Font,
+    px: f32,
+    pub cw: usize,
+    pub chh: usize,
+    base: i32,
+    cache: HashMap<char, Vec<u8>>,
+    pub fb: Vec<u8>,
+    prev: Vec<Cell>,
+    cols: usize,
+    rows: usize,
+    pub missing: HashSet<char>,
+}
+
+impl Raster {
+    pub fn new(font_path: &str, px: f32, cols: usize, rows: usize) -> Result<Raster, String> {
+        let data = std::fs::read(font_path).map_err(|e| format!("{font_path}: {e}"))?;
+        let font = fontdue::Font::from_bytes(data, fontdue::FontSettings::default()).map_err(|e| e.to_string())?;
+        let (cw, chh, base) = Self::metrics(&font, px);
+        Ok(Raster {
+            font,
+            px,
+            cw,
+            chh,
+            base,
+            cache: HashMap::new(),
+            fb: vec![0; cols * cw * rows * chh * 3],
+            prev: Vec::new(),
+            cols,
+            rows,
+            missing: HashSet::new(),
+        })
+    }
+
+    pub fn metrics(font: &fontdue::Font, px: f32) -> (usize, usize, i32) {
+        let lm = font.horizontal_line_metrics(px).unwrap();
+        let cw = font.metrics('M', px).advance_width.round().max(1.0) as usize;
+        let chh = (lm.ascent - lm.descent + lm.line_gap).ceil().max(1.0) as usize;
+        (cw, chh, (lm.ascent + lm.line_gap / 2.0).round() as i32)
+    }
+
+    /// Cell size for a font file at a pixel size (to size the grid).
+    pub fn cell_size(font_path: &str, px: f32) -> Option<(usize, usize)> {
+        let data = std::fs::read(font_path).ok()?;
+        let font = fontdue::Font::from_bytes(data, fontdue::FontSettings::default()).ok()?;
+        let (w, h, _) = Self::metrics(&font, px);
+        Some((w, h))
+    }
+
+    pub fn width(&self) -> usize {
+        self.cols * self.cw
+    }
+    pub fn height(&self) -> usize {
+        self.rows * self.chh
+    }
+
+    /// Coverage mask (cw x chh) for a character. Block elements and shades
+    /// are drawn exactly, as terminals do, so they tile without gaps.
+    fn mask(&mut self, c: char) -> &Vec<u8> {
+        if !self.cache.contains_key(&c) {
+            let (w, h) = (self.cw, self.chh);
+            let mut m = vec![0u8; w * h];
+            let fill = |m: &mut Vec<u8>, x0: f32, y0: f32, x1: f32, y1: f32, v: u8| {
+                let (x0, x1) = ((x0 * w as f32).round() as usize, (x1 * w as f32).round() as usize);
+                let (y0, y1) = ((y0 * h as f32).round() as usize, (y1 * h as f32).round() as usize);
+                for y in y0..y1.min(h) {
+                    for x in x0..x1.min(w) {
+                        m[y * w + x] = v;
+                    }
+                }
+            };
+            match c {
+                '█' => fill(&mut m, 0., 0., 1., 1., 255),
+                '▀' => fill(&mut m, 0., 0., 1., 0.5, 255),
+                '▄' => fill(&mut m, 0., 0.5, 1., 1., 255),
+                '▌' => fill(&mut m, 0., 0., 0.5, 1., 255),
+                '▐' => fill(&mut m, 0.5, 0., 1., 1., 255),
+                '░' => fill(&mut m, 0., 0., 1., 1., 64),
+                '▒' => fill(&mut m, 0., 0., 1., 1., 128),
+                '▓' => fill(&mut m, 0., 0., 1., 1., 192),
+                '\u{2581}'..='\u{2587}' => {
+                    let k = (c as u32 - 0x2580) as f32 / 8.0;
+                    fill(&mut m, 0., 1. - k, 1., 1., 255)
+                }
+                ' ' => {}
+                _ => {
+                    let c2 = if self.font.lookup_glyph_index(c) == 0 {
+                        self.missing.insert(c);
+                        '?'
+                    } else {
+                        c
+                    };
+                    let (mt, bm) = self.font.rasterize(c2, self.px);
+                    let ox = mt.xmin;
+                    let oy = self.base - (mt.ymin + mt.height as i32);
+                    for y in 0..mt.height {
+                        for x in 0..mt.width {
+                            let (tx, ty) = (ox + x as i32, oy + y as i32);
+                            if tx >= 0 && ty >= 0 && (tx as usize) < w && (ty as usize) < h {
+                                m[ty as usize * w + tx as usize] = bm[y * mt.width + x];
+                            }
+                        }
+                    }
+                }
+            }
+            self.cache.insert(c, m);
+        }
+        &self.cache[&c]
+    }
+
+    /// Redraw the cells that changed.
+    pub fn draw(&mut self, cv: &Canvas) {
+        if self.prev.len() != cv.cells.len() {
+            self.prev = vec![Cell { ch: '\0', fg: Rgb(1, 2, 3), bg: Rgb(3, 2, 1) }; cv.cells.len()];
+        }
+        let (cw, chh, fw) = (self.cw, self.chh, self.width());
+        for y in 0..(cv.h as usize).min(self.rows) {
+            for x in 0..(cv.w as usize).min(self.cols) {
+                let i = y * cv.w as usize + x;
+                let c = cv.cells[i];
+                if self.prev[i] == c {
+                    continue;
+                }
+                self.prev[i] = c;
+                let m = self.mask(c.ch).clone();
+                let (f, b) = (c.fg.f(), c.bg.f());
+                for py in 0..chh {
+                    let row = ((y * chh + py) * fw + x * cw) * 3;
+                    for px in 0..cw {
+                        let a = m[py * cw + px] as f32 / 255.0;
+                        let o = row + px * 3;
+                        self.fb[o] = (b[0] + (f[0] - b[0]) * a) as u8;
+                        self.fb[o + 1] = (b[1] + (f[1] - b[1]) * a) as u8;
+                        self.fb[o + 2] = (b[2] + (f[2] - b[2]) * a) as u8;
+                    }
+                }
+            }
+        }
+    }
+}

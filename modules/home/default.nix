@@ -22,6 +22,7 @@
     ./mangohud.nix
     ./restore.nix
     ./headphones.nix
+    ./screensaver.nix
   ];
 
   home.username = user;

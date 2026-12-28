@@ -1,0 +1,21 @@
+[package]
+name = "forge-screensaver"
+version = "0.1.0"
+edition = "2021"
+description = "Animated text-mode screensaver: a logo and the time, told through thirteen small scenes"
+license = "MIT"
+
+[[bin]]
+name = "forge-screensaver-run"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+fontdue = "0.9"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "abort"
