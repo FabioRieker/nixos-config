@@ -8,7 +8,10 @@ use crate::palette::Palette;
 use crate::util::*;
 
 pub struct Opts {
+    /// the logo of the current scene
     pub style: Style,
+    /// the logos to take turns with (one each logo scene, at random)
+    pub styles: Vec<Style>,
     pub only: Option<String>,
     /// Some(true): clock scenes only, Some(false): logo only
     pub kind: Option<bool>,
@@ -136,6 +139,14 @@ impl Show {
     pub fn start(&mut self, now: f32) {
         let clock = self.opts.kind.unwrap_or(self.next_clock);
         self.next_clock = !clock;
+        if !clock && self.opts.styles.len() > 1 {
+            let n = self.opts.styles.len();
+            let mut s = self.opts.styles[self.rng.below(n)];
+            if s == self.opts.style && self.count > 0 {
+                s = self.opts.styles[(self.opts.styles.iter().position(|&x| x == s).unwrap_or(0) + 1 + self.rng.below(n - 1)) % n];
+            }
+            self.opts.style = s;
+        }
         let seed = self.rng.u64() ^ self.count;
         self.count += 1;
         let at = self.clock_at(now);

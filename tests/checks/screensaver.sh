@@ -15,19 +15,33 @@ ss_scene() { # EFFECT [ARGS...]
 ss_all() {
   local e
   for e in $(asuser forge-screensaver-run list | awk '{ print $1 }'); do
-    ss_scene "$e" --logo-only || return 1
+    ss_scene "$e" --logo-only "$@" || return 1
   done
 }
 check "screensaver-every-effect" ss_all
+# the angular logos in every effect, taking turns
+check "screensaver-every-effect-every-logo" ss_all --logo aleatorio
 # the clock across midnight: digits and the date re-form in the hold
 check "screensaver-clock-midnight" ss_scene disolver --clock --clock-start 23:59:52
 ss_styles() {
   local s
-  for s in bloque sombra contorno; do
+  for s in $(asuser forge-screensaver-run logos | awk '{ print $1 }') aleatorio; do
     asuser forge-screensaver-run frames --logo "$s" --cols 90 --rows 30 --seconds 3 --no-palette >/dev/null 2>&1 || return 1
   done
 }
 check "screensaver-styles" ss_styles
+check "screensaver-seven-logos" test "$(asuser forge-screensaver-run logos | wc -l)" -eq 7
+# the logo choice, in a state folder of its own
+ss_logo() {
+  local st="XDG_STATE_HOME=$ss_dir"
+  [ "$(asuser env "$st" XDG_CONFIG_HOME="$ss_dir/none" forge-screensaver logo)" = bloque ] &&
+    asuser env "$st" forge-screensaver logo filo,sello &&
+    [ "$(asuser env "$st" forge-screensaver logo)" = filo,sello ] &&
+    ! asuser env "$st" forge-screensaver logo nada 2>/dev/null &&
+    asuser env "$st" forge-screensaver logo aleatorio &&
+    [ "$(asuser env "$st" forge-screensaver logo)" = aleatorio ]
+}
+check "screensaver-logo-choice" ss_logo
 # the idle switch, in a state folder of its own
 ss_toggle() {
   local st="XDG_STATE_HOME=$ss_dir"

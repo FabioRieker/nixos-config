@@ -4,8 +4,19 @@
 //!   bloque  solid letters in half blocks with a deep 3D extrusion
 //!   sombra  full-block letters with a thin box-line shadow
 //!   contorno  a bright rim round every stroke over a dim fill
+//!
+//! and four angular logos drawn as character art (art.rs), scaled up whole:
+//!
+//!   filo    wide heavy blocks, square counters, chamfered corners
+//!   runa    thin carved strokes with barbs and diagonal cuts
+//!   gotica  blackletter: heavy stems, pointed tops, diamond feet
+//!   sello   the runa letters in an angular frame between two swords
+//!
+//! The clock keeps the stroke font (bloque for the angular logos).
 
 use std::f32::consts::PI;
+
+use crate::art;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Role {
@@ -67,22 +78,41 @@ pub enum Style {
     Bloque,
     Sombra,
     Contorno,
+    Filo,
+    Runa,
+    Gotica,
+    Sello,
 }
+
+pub const STYLES: [(&str, Style, &str); 7] = [
+    ("bloque", Style::Bloque, "letras gruesas con relieve 3D"),
+    ("sombra", Style::Sombra, "bloques llenos con sombra de linea"),
+    ("contorno", Style::Contorno, "borde brillante y relleno tenue"),
+    ("filo", Style::Filo, "bloques anchos y afilados, esquinas cortadas"),
+    ("runa", Style::Runa, "trazo fino tallado, como una inscripcion runica"),
+    ("gotica", Style::Gotica, "letra gotica: astas gruesas, pies de diamante"),
+    ("sello", Style::Sello, "runas dentro de un emblema entre dos espadas"),
+];
 
 impl Style {
     pub fn parse(s: &str) -> Option<Style> {
-        match s {
-            "bloque" => Some(Style::Bloque),
-            "sombra" => Some(Style::Sombra),
-            "contorno" => Some(Style::Contorno),
-            _ => None,
-        }
+        STYLES.iter().find(|(n, _, _)| *n == s).map(|(_, st, _)| *st)
     }
     fn stroke(self) -> f32 {
         match self {
-            Style::Bloque => 1.75,
             Style::Sombra => 1.8,
             Style::Contorno => 2.0,
+            _ => 1.75,
+        }
+    }
+    /// The character art of an angular logo.
+    fn art(self) -> Option<(&'static [&'static str], &'static [&'static str])> {
+        match self {
+            Style::Filo => Some(art::FILO),
+            Style::Runa => Some(art::RUNA),
+            Style::Gotica => Some(art::GOTICA),
+            Style::Sello => Some(art::SELLO),
+            _ => None,
         }
     }
 }
@@ -235,6 +265,10 @@ pub fn date_es(wday: u32, mday: u32, mon: u32) -> String {
 /// and no larger than `maxw` x `maxh` cells.
 pub fn build(content: &Content, style: Style, cols: i32, rows: i32, area: (f32, f32, f32, f32)) -> Text {
     let (cx, cy, maxw, maxh) = area;
+    if let (Content::Logo, Some(a)) = (content, style.art()) {
+        return build_art(a, cols, rows, area);
+    }
+    let style = if style.art().is_some() { Style::Bloque } else { style };
     let w = style.stroke();
     let (s, tabular, date) = match content {
         Content::Logo => (LOGO.to_string(), false, None),
@@ -253,7 +287,7 @@ pub fn build(content: &Content, style: Style, cols: i32, rows: i32, area: (f32, 
     let half = w / 2.0;
 
     match style {
-        Style::Bloque => {
+        Style::Bloque | Style::Filo | Style::Runa | Style::Gotica | Style::Sello => {
             // half-block pixels: one column wide, half a row tall (square)
             let (pw, ph) = (tw + 4, th * 2 + 4);
             let mut face = vec![0u16; (pw * ph) as usize]; // slot+1
@@ -447,6 +481,111 @@ pub fn build(content: &Content, style: Style, cols: i32, rows: i32, area: (f32, 
                 slot: nslots,
                 small: true,
             });
+        }
+    }
+    finish(glyphs, strokes, cols, rows)
+}
+
+/// One design cell scaled to `k` x `k` cells: the character at (i, j).
+fn scaled(c: char, k: i32, i: i32, j: i32) -> Option<char> {
+    let h = k / 2;
+    let odd = k % 2 == 1;
+    let r = |full: bool, part: bool, ch: char| if full { Some('█') } else if part { Some(ch) } else { None };
+    match c {
+        '█' => Some('█'),
+        '▀' => r(j < h, odd && j == h, '▀'),
+        '▄' => r(j > h || (!odd && j == h), odd && j == h, '▄'),
+        '▌' => r(i < h, odd && i == h, '▌'),
+        '▐' => r(i > h || (!odd && i == h), odd && i == h, '▐'),
+        '◢' => r(i + j > k - 1, i + j == k - 1, '◢'),
+        '◤' => r(i + j < k - 1, i + j == k - 1, '◤'),
+        '◣' => r(j > i, j == i, '◣'),
+        '◥' => r(i > j, i == j, '◥'),
+        _ => None,
+    }
+}
+
+/// An angular logo: the art scaled up by the largest whole factor that
+/// fits, with a hard shadow one cell down and to the right.
+fn build_art(a: (&[&str], &[&str]), cols: i32, rows: i32, area: (f32, f32, f32, f32)) -> Text {
+    let (cx, cy, maxw, maxh) = area;
+    let grid: Vec<Vec<char>> = a.0.iter().map(|r| r.chars().collect()).collect();
+    let slots: Vec<Vec<char>> = a.1.iter().map(|r| r.chars().collect()).collect();
+    let (aw, ah) = (grid.iter().map(|r| r.len()).max().unwrap_or(1) as i32, grid.len().max(1) as i32);
+    // the frame of "sello" may be taller than the usual lettering
+    let k = ((maxw / aw as f32).min(maxh * 1.25 / ah as f32).floor() as i32).max(1);
+    let (tw, th) = (aw * k, ah * k);
+    let ox = (cx - tw as f32 / 2.0).round() as i32;
+    let oy = (cy - th as f32 / 2.0).round() as i32;
+    let mut face: Vec<Option<(char, u16)>> = vec![None; (tw * th) as usize];
+    for (y, row) in grid.iter().enumerate() {
+        for (x, &c) in row.iter().enumerate() {
+            let slot = slots.get(y).and_then(|r| r.get(x)).and_then(|c| c.to_digit(10)).unwrap_or(0) as u16;
+            for j in 0..k {
+                for i in 0..k {
+                    if let Some(ch) = scaled(c, k, i, j) {
+                        face[((y as i32 * k + j) * tw + x as i32 * k + i) as usize] = Some((ch, slot));
+                    }
+                }
+            }
+        }
+    }
+    let at = |x: i32, y: i32| if x < 0 || y < 0 || x >= tw || y >= th { None } else { face[(y * tw + x) as usize] };
+    let mut glyphs = Vec::new();
+    for y in 0..=th {
+        for x in 0..=tw {
+            let (ch, role, slot) = match (at(x, y), at(x - 1, y - 1)) {
+                (Some((c, s)), _) => (c, Role::Face, s),
+                // the frame of "sello" (slot 6) casts no shadow: it would
+                // double every line
+                (None, Some((c, s))) if s != 6 => (c, Role::Shade, s),
+                _ => continue,
+            };
+            glyphs.push(Glyph {
+                x: ox + x,
+                y: oy + y,
+                ch,
+                fg: role,
+                bg: Role::None,
+                gx: x as f32 / tw.max(1) as f32,
+                gy: y as f32 / th.max(1) as f32,
+                slot,
+                small: false,
+            });
+        }
+    }
+    // strokes for the drawn-in effects: the runs of the design grid
+    let filled = |x: i32, y: i32| x >= 0 && y >= 0 && y < ah && grid[y as usize].get(x as usize).is_some_and(|&c| c != ' ');
+    let p = |x: f32, y: f32| (ox as f32 + x * k as f32, oy as f32 + y * k as f32);
+    let mut strokes = Vec::new();
+    for y in 0..ah {
+        let mut x = 0;
+        while x < aw {
+            if filled(x, y) && !filled(x, y - 1) || filled(x, y) && !filled(x, y + 1) {
+                let s = x;
+                while x < aw && filled(x, y) && (!filled(x, y - 1) || !filled(x, y + 1)) {
+                    x += 1;
+                }
+                if x - s >= 3 {
+                    strokes.push(vec![p(s as f32 + 0.5, y as f32 + 0.5), p(x as f32 - 0.5, y as f32 + 0.5)]);
+                }
+            }
+            x += 1;
+        }
+    }
+    for x in 0..aw {
+        let mut y = 0;
+        while y < ah {
+            if filled(x, y) && !filled(x - 1, y) {
+                let s = y;
+                while y < ah && filled(x, y) && !filled(x - 1, y) {
+                    y += 1;
+                }
+                if y - s >= 2 {
+                    strokes.push(vec![p(x as f32 + 0.5, s as f32 + 0.5), p(x as f32 + 0.5, y as f32 - 0.5)]);
+                }
+            }
+            y += 1;
         }
     }
     finish(glyphs, strokes, cols, rows)

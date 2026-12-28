@@ -1,11 +1,12 @@
 //! forge-screensaver-run: an animated text-mode screensaver. The logo and
 //! the time take turns, each told by one of thirteen scenes at random.
 //!
-//!   forge-screensaver-run [--effect NAME] [--logo bloque|sombra|contorno]
+//!   forge-screensaver-run [--effect NAME] [--logo NAME[,NAME...]|aleatorio]
 //!                         [--fps N] [--clock | --logo-only] [--seed N]
 //!                         [--pidfile FILE]
 //!       run in this terminal; any key, mouse movement or losing focus ends it
-//!   forge-screensaver-run list
+//!   forge-screensaver-run list     the effects
+//!   forge-screensaver-run logos    the logos (aleatorio: all of them in turn)
 //!   forge-screensaver-run record OUT.mp4|OUT.png [--effect NAME]
 //!       [--cols C --rows R | --screen WxH] [--seconds S] [--fps F]
 //!       [--speed X] [--size WxH] [--at T] [--font FILE] [--font-px PX]
@@ -15,6 +16,7 @@
 //!       [--seconds S] [--fps F] [--clock]
 //!       print the terminal output of S seconds to stdout (tests)
 
+mod art;
 mod canvas;
 mod font;
 mod fx;
@@ -49,7 +51,7 @@ fn parse() -> Args {
             } else {
                 a.kv.insert(k.into(), it.next().unwrap_or_default());
             }
-        } else if a.cmd == "run" && ["list", "record", "frames", "run"].contains(&x.as_str()) {
+        } else if a.cmd == "run" && ["list", "logos", "record", "frames", "run"].contains(&x.as_str()) {
             a.cmd = x;
         } else {
             a.out = Some(x);
@@ -76,10 +78,18 @@ impl Args {
         Some((w.parse().ok()?, h.parse().ok()?))
     }
     fn opts(&self) -> Opts {
-        let style = match self.kv.get("logo") {
-            Some(s) => font::Style::parse(s).unwrap_or_else(|| die(&format!("unknown logo style: {s} (bloque, sombra, contorno)"))),
-            None => font::Style::Bloque,
+        // one logo, several separated by commas, or "aleatorio" for all
+        let styles: Vec<font::Style> = match self.kv.get("logo").map(|s| s.as_str()) {
+            None => vec![font::Style::Bloque],
+            Some("aleatorio") | Some("random") => font::STYLES.iter().map(|s| s.1).collect(),
+            Some(s) => s
+                .split(',')
+                .filter(|x| !x.is_empty())
+                .map(|x| font::Style::parse(x).unwrap_or_else(|| die(&format!("unknown logo: {x} (see: forge-screensaver-run logos)"))))
+                .collect(),
         };
+        let styles = if styles.is_empty() { vec![font::Style::Bloque] } else { styles };
+        let style = styles[0];
         let only = self.kv.get("effect").filter(|e| e.as_str() != "random").cloned();
         if let Some(e) = &only {
             if !fx::LIST.iter().any(|(n, _)| n == e) {
@@ -104,7 +114,7 @@ impl Args {
             today + secs
         });
         let palette = if self.flags.contains("--no-palette") { palette::Palette::fallback() } else { palette::Palette::load() };
-        Opts { style, only, kind, seed, clock_base, palette }
+        Opts { style, styles, only, kind, seed, clock_base, palette }
     }
 }
 
@@ -117,6 +127,11 @@ fn main() {
     match a.cmd.as_str() {
         "list" => {
             for (n, d) in fx::LIST {
+                println!("{n:<13} {d}");
+            }
+        }
+        "logos" => {
+            for (n, _, d) in font::STYLES {
                 println!("{n:<13} {d}");
             }
         }

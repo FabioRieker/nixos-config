@@ -9,13 +9,17 @@
 #   forge-screensaver force         start it whatever is on screen
 #   forge-screensaver test [EFFECT] start it now with one effect (or random)
 #   forge-screensaver list          the effects
+#   forge-screensaver logos         the logos
+#   forge-screensaver logo [NAME]   show or choose the logo: one name, several
+#                                   separated by commas (they take turns), or
+#                                   "aleatorio" for all of them in turn
 #   forge-screensaver off|on|toggle start it when idle, or not
 #   forge-screensaver status        on or off
 #   forge-screensaver why           what keeps it from starting now
 #   forge-screensaver stop          close it
 #
 # Settings in ~/.config/forge/screensaver.toml (all optional):
-#   logo = "bloque"     bloque, sombra or contorno
+#   logo = "bloque"     see `forge-screensaver logos` (`logo NAME` wins)
 #   fps = 60
 #   font_size = 13
 #
@@ -28,6 +32,7 @@ set -u
 dir="${XDG_RUNTIME_DIR:-/tmp}/forge"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/forge"
 off_file="$state/screensaver-off"
+logo_file="$state/screensaver-logo"
 conf="${XDG_CONFIG_HOME:-$HOME/.config}/forge/screensaver.toml"
 flag="$dir/screensaver"
 mkdir -p "$dir" "$state"
@@ -96,7 +101,7 @@ watch() {
 start() { # EFFECT
   [ -z "$(pids)" ] || return 0
   local effect=${1:-random} logo fps size bg mons m q
-  logo=$(get logo)
+  logo=$(cat "$logo_file" 2>/dev/null || get logo)
   fps=$(get fps)
   size=$(get font_size)
   bg=$(sed -n 's/^background[[:space:]]*#\{0,1\}\([0-9A-Fa-f]\{6\}\).*/\1/p' "${XDG_CONFIG_HOME:-$HOME/.config}/kitty/theme.conf" 2>/dev/null | head -1)
@@ -133,6 +138,23 @@ case "${1:-start}" in
     start "${2:-random}"
     ;;
   list) forge-screensaver-run list ;;
+  logos) forge-screensaver-run logos ;;
+  logo)
+    if [ -z "${2:-}" ]; then
+      l=$(cat "$logo_file" 2>/dev/null || get logo)
+      echo "${l:-bloque}"
+    elif [ "$2" = aleatorio ] || [ "$2" = random ]; then
+      echo aleatorio >"$logo_file"
+    else
+      for n in ${2//,/ }; do
+        if ! forge-screensaver-run logos | grep -q "^$n "; then
+          echo "unknown logo: $n (forge-screensaver logos)" >&2
+          exit 2
+        fi
+      done
+      echo "$2" >"$logo_file"
+    fi
+    ;;
   off) touch "$off_file" ;;
   on) rm -f "$off_file" ;;
   toggle) if [ -e "$off_file" ]; then rm -f "$off_file"; else touch "$off_file"; fi ;;

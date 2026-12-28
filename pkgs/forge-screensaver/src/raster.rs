@@ -89,6 +89,28 @@ impl Raster {
                     let k = (c as u32 - 0x2580) as f32 / 8.0;
                     fill(&mut m, 0., 1. - k, 1., 1., 255)
                 }
+                '◢' | '◣' | '◤' | '◥' => {
+                    // a triangle corner to corner, smoothed by 4x4 samples
+                    for y in 0..h {
+                        for x in 0..w {
+                            let mut n = 0;
+                            for sy in 0..4 {
+                                for sx in 0..4 {
+                                    let u = (x as f32 + (sx as f32 + 0.5) / 4.0) / w as f32;
+                                    let v = (y as f32 + (sy as f32 + 0.5) / 4.0) / h as f32;
+                                    let inside = match c {
+                                        '◢' => u + v >= 1.0,
+                                        '◤' => u + v < 1.0,
+                                        '◣' => v >= u,
+                                        _ => u > v,
+                                    };
+                                    n += inside as u32;
+                                }
+                            }
+                            m[y * w + x] = (n * 255 / 16) as u8;
+                        }
+                    }
+                }
                 ' ' => {}
                 _ => {
                     let c2 = if self.font.lookup_glyph_index(c) == 0 {
