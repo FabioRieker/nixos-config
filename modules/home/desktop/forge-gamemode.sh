@@ -10,7 +10,7 @@
 #   forge-gamemode hud             show or hide MangoHud in the game (SUPER+SHIFT+F1)
 #
 # On: no animations, blur, shadows, rounding or gaps, the animated wallpaper
-# paused, notifications held back (do not disturb). Off: Hyprland reloads its
+# paused (forge-wallpause, unless turned off in the wallpaper settings), notifications held back (do not disturb). Off: Hyprland reloads its
 # config, which restores every one of those exactly, and do not disturb goes
 # back to what it was. The CPU governor is not touched: in this VM there is
 # no cpufreq driver, and gamemoded already renices the game.
@@ -30,7 +30,7 @@ on() {
   echo "${dnd:-false}" >"$lock.dnd"
   lean
   swaync-client -dn >/dev/null 2>&1
-  pkill -STOP -u "$(id -u)" -f '/bin/mpvpaper( |$)' 2>/dev/null
+  forge-wallpause check 2>/dev/null
   notify
   forge-osd message input-gaming "Game mode on"
 }
@@ -42,7 +42,7 @@ off() {
   hyprctl reload >/dev/null
   [ "$(cat "$lock.dnd" 2>/dev/null)" = true ] || swaync-client -df >/dev/null 2>&1
   rm -f "$lock.dnd"
-  pkill -CONT -u "$(id -u)" -f '/bin/mpvpaper( |$)' 2>/dev/null
+  forge-wallpause check 2>/dev/null
   notify
   forge-osd message input-gaming "Game mode off"
 }

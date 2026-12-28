@@ -317,6 +317,10 @@ transition = \"auto\"    # auto (fade from the picker, wipe for next/previous), 
 duration = 0.7         # seconds
 animated = false       # animated wallpapers in the slideshow
 pause_fullscreen = true # animated wallpapers pause while a window is fullscreen
+pause_games = true     # ... and with a game or game mode (forge-wallpause)
+pause_covered = true   # ... and while windows cover the whole screen
+anim_fps = \"native\"    # frame rate of animated wallpapers: native, 60, 30, 24 or 15
+anim_hwdec = true      # decode animated wallpapers on the graphics card
 ";
 
 impl Settings {
@@ -442,4 +446,62 @@ pub fn cover_file(c: &Category) -> Option<PathBuf> {
             .flat_map(|e| [d.join(format!("cover.{e}")), d.join(format!(".cover.{e}"))])
             .find(|p| p.is_file())
     })
+}
+
+// ------------------------------------------------------- animated wallpaper
+
+/// What the animated wallpaper costs now: how it decodes (asked from the
+/// player, forge-wallapply gives it a socket) and its CPU use over a
+/// second. "none playing" when there is none.
+pub fn measure_animated() -> String {
+    use std::io::{BufRead, BufReader, Write};
+    let uid = fs::metadata("/proc/self").map(|m| std::os::unix::fs::MetadataExt::uid(&m)).unwrap_or(0);
+    let pid = fs::read_dir("/proc").ok().and_then(|rd| {
+        rd.flatten().find_map(|e| {
+            let pid: u32 = e.file_name().to_str()?.parse().ok()?;
+            let owner = std::os::unix::fs::MetadataExt::uid(&e.metadata().ok()?);
+            let cmd = fs::read(e.path().join("cmdline")).ok()?;
+            let first = cmd.split(|b| *b == 0).next()?;
+            (owner == uid && first.ends_with(b"/bin/mpvpaper")).then_some(pid)
+        })
+    });
+    let Some(pid) = pid else { return "none playing".into() };
+    let stat = |pid: u32| -> Option<(char, u64)> {
+        let s = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+        let rest = &s[s.rfind(')')? + 2..];
+        let f: Vec<&str> = rest.split_whitespace().collect();
+        Some((f.first()?.chars().next()?, f.get(11)?.parse::<u64>().ok()? + f.get(12)?.parse::<u64>().ok()?))
+    };
+    let Some((state, t0)) = stat(pid) else { return "none playing".into() };
+    if state == 'T' {
+        return "paused".into();
+    }
+    let ipc = env_dir("XDG_RUNTIME_DIR", "/tmp").join("forge/wallanim-ipc");
+    let dec = fs::read_to_string(ipc)
+        .ok()
+        .and_then(|p| std::os::unix::net::UnixStream::connect(p.trim()).ok())
+        .and_then(|mut s| {
+            s.set_read_timeout(Some(std::time::Duration::from_millis(500))).ok()?;
+            s.write_all(b"{\"command\": [\"get_property\", \"hwdec-current\"], \"request_id\": 7}\n").ok()?;
+            let mut r = BufReader::new(s);
+            let mut line = String::new();
+            for _ in 0..20 {
+                line.clear();
+                r.read_line(&mut line).ok()?;
+                if line.contains("\"request_id\":7") {
+                    break;
+                }
+            }
+            let v = line.split("\"data\":").nth(1)?;
+            Some(v.trim_start().trim_start_matches('"').split(['"', ',', '}']).next()?.to_string())
+        });
+    let dec = match dec.as_deref() {
+        Some("no") | Some("null") | Some("") => "software decoding".to_string(),
+        Some(d) => d.to_string(),
+        None => "decoder unknown".to_string(),
+    };
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    let Some((_, t1)) = stat(pid) else { return "none playing".into() };
+    // USER_HZ is 100 on Linux
+    format!("{dec}, {} % CPU", t1.saturating_sub(t0))
 }

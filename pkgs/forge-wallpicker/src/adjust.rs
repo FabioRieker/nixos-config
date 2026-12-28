@@ -12,8 +12,15 @@
 //!          0.5 centred, 1 right/bottom
 //!   zoom   1 or more
 //!
-//! Keys this module does not know are kept as they are (other settings
-//! share the line).
+//! and how it looks (a picture's screen copy is made with it, a video gets
+//! the same through mpv):
+//!
+//!   bright, contrast, sat   -100 to 100, 0 unchanged
+//!   blur                    0 to 100 (0.3 screen pixels of radius each)
+//!   tint, amount            a colour (rrggbb) laid over it, 0 to 100 %
+//!   speed                   videos, 0.25 to 2
+//!
+//! Keys this module does not know are kept as they are.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -42,7 +49,176 @@ impl Default for Framing {
     }
 }
 
-const KEYS: [&str; 4] = ["mode", "x", "y", "zoom"];
+const KEYS: [&str; 11] = ["mode", "x", "y", "zoom", "bright", "contrast", "sat", "blur", "tint", "amount", "speed"];
+
+/// How a wallpaper looks, over its framing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Look {
+    pub bright: i32,
+    pub contrast: i32,
+    pub sat: i32,
+    pub blur: i32,
+    pub tint: Option<[u8; 3]>,
+    pub amount: i32,
+    pub speed: f64,
+}
+
+impl Default for Look {
+    fn default() -> Look {
+        Look { bright: 0, contrast: 0, sat: 0, blur: 0, tint: None, amount: 0, speed: 1.0 }
+    }
+}
+
+pub fn parse_hex(v: &str) -> Option<[u8; 3]> {
+    if v.len() != 6 || !v.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let b = |i: usize| u8::from_str_radix(&v[i..i + 2], 16).ok();
+    Some([b(0)?, b(2)?, b(4)?])
+}
+
+impl Look {
+    pub fn clamped(self) -> Look {
+        let mut l = Look {
+            bright: self.bright.clamp(-100, 100),
+            contrast: self.contrast.clamp(-100, 100),
+            sat: self.sat.clamp(-100, 100),
+            blur: self.blur.clamp(0, 100),
+            tint: self.tint,
+            amount: self.amount.clamp(0, 100),
+            speed: ((self.speed.clamp(0.25, 2.0)) * 100.0).round() / 100.0,
+        };
+        if l.tint.is_none() || l.amount == 0 {
+            l.tint = None;
+            l.amount = 0;
+        }
+        l
+    }
+
+    pub fn is_default(&self) -> bool {
+        self.clamped() == Look::default()
+    }
+
+    fn from_fields(fields: &[(String, String)]) -> Look {
+        let mut l = Look::default();
+        let int = |v: &str, lo: i32, hi: i32| v.parse::<i32>().ok().filter(|n| (lo..=hi).contains(n));
+        for (k, v) in fields {
+            match k.as_str() {
+                "bright" => l.bright = int(v, -100, 100).unwrap_or(0),
+                "contrast" => l.contrast = int(v, -100, 100).unwrap_or(0),
+                "sat" => l.sat = int(v, -100, 100).unwrap_or(0),
+                "blur" => l.blur = int(v, 0, 100).unwrap_or(0),
+                "amount" => l.amount = int(v, 0, 100).unwrap_or(0),
+                "tint" => l.tint = parse_hex(v),
+                "speed" => {
+                    l.speed = v.parse::<f64>().ok().filter(|n| (0.25..=2.0).contains(n)).unwrap_or(1.0);
+                }
+                _ => {}
+            }
+        }
+        l.clamped()
+    }
+
+    fn to_fields(self) -> Vec<(String, String)> {
+        let l = self.clamped();
+        let mut f = vec![];
+        let mut put = |k: &str, v: String| f.push((k.to_string(), v));
+        if l.bright != 0 {
+            put("bright", l.bright.to_string());
+        }
+        if l.contrast != 0 {
+            put("contrast", l.contrast.to_string());
+        }
+        if l.sat != 0 {
+            put("sat", l.sat.to_string());
+        }
+        if l.blur != 0 {
+            put("blur", l.blur.to_string());
+        }
+        if let Some([r, g, b]) = l.tint {
+            put("tint", format!("{r:02x}{g:02x}{b:02x}"));
+            put("amount", l.amount.to_string());
+        }
+        if l.speed != 1.0 {
+            put("speed", format!("{:.2}", l.speed));
+        }
+        f
+    }
+
+    /// One pixel (0-255 RGB) as forge-wallscale's ImageMagick steps make it,
+    /// for the preview: brightness and contrast, saturation, then the tint
+    /// (blur is drawn separately).
+    pub fn pixel(&self, p: [u8; 3]) -> [u8; 3] {
+        let mut c = [p[0] as f64 / 255.0, p[1] as f64 / 255.0, p[2] as f64 / 255.0];
+        if self.bright != 0 || self.contrast != 0 {
+            // -brightness-contrast: a line through the middle grey
+            let b = self.bright as f64;
+            let slope = (((self.contrast as f64 + 100.0) * std::f64::consts::PI / 400.0).tan()).max(0.0);
+            let icept = b / 100.0 + ((100.0 - b) / 200.0) * (1.0 - slope);
+            for v in c.iter_mut() {
+                *v = (*v * slope + icept).clamp(0.0, 1.0);
+            }
+        }
+        if self.sat != 0 {
+            // -modulate 100,S: HSL saturation times S %
+            let (h, s, l) = to_hsl(c);
+            c = from_hsl(h, (s * (100.0 + self.sat as f64) / 100.0).clamp(0.0, 1.0), l);
+        }
+        if let (Some(t), true) = (self.tint, self.amount > 0) {
+            let a = self.amount as f64 / 100.0;
+            for (v, t) in c.iter_mut().zip(t) {
+                *v = *v * (1.0 - a) + t as f64 / 255.0 * a;
+            }
+        }
+        [(c[0] * 255.0).round() as u8, (c[1] * 255.0).round() as u8, (c[2] * 255.0).round() as u8]
+    }
+}
+
+fn to_hsl(c: [f64; 3]) -> (f64, f64, f64) {
+    let (mx, mn) = (c[0].max(c[1]).max(c[2]), c[0].min(c[1]).min(c[2]));
+    let l = (mx + mn) / 2.0;
+    let d = mx - mn;
+    if d < 1e-9 {
+        return (0.0, 0.0, l);
+    }
+    let s = if l > 0.5 { d / (2.0 - mx - mn) } else { d / (mx + mn) };
+    let h = if mx == c[0] {
+        (c[1] - c[2]) / d + if c[1] < c[2] { 6.0 } else { 0.0 }
+    } else if mx == c[1] {
+        (c[2] - c[0]) / d + 2.0
+    } else {
+        (c[0] - c[1]) / d + 4.0
+    };
+    (h / 6.0, s, l)
+}
+
+fn from_hsl(h: f64, s: f64, l: f64) -> [f64; 3] {
+    if s < 1e-9 {
+        return [l, l, l];
+    }
+    let q = if l < 0.5 { l * (1.0 + s) } else { l + s - l * s };
+    let p = 2.0 * l - q;
+    let f = |t: f64| {
+        let t = t.rem_euclid(1.0);
+        if t < 1.0 / 6.0 {
+            p + (q - p) * 6.0 * t
+        } else if t < 0.5 {
+            q
+        } else if t < 2.0 / 3.0 {
+            p + (q - p) * (2.0 / 3.0 - t) * 6.0
+        } else {
+            p
+        }
+    };
+    [f(h + 1.0 / 3.0), f(h), f(h - 1.0 / 3.0)]
+}
+
+/// Everything saved for one wallpaper.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Adjust {
+    pub framing: Framing,
+    pub look: Look,
+}
 
 impl Framing {
     /// Within range, rounded the way it is written.
@@ -130,20 +306,20 @@ fn parse_line(line: &str) -> Option<(Fields, &str)> {
     Some((fields, path))
 }
 
-/// The framing of `path` in the text of the file (the last line wins).
-pub fn read_from(text: &str, path: &Path) -> Framing {
+/// What is saved for `path` in the text of the file (the last line wins).
+pub fn read_from(text: &str, path: &Path) -> Adjust {
     let p = path.to_string_lossy();
     text.lines()
         .filter_map(parse_line)
         .filter(|(_, lp)| *lp == p)
         .last()
-        .map(|(f, _)| Framing::from_fields(&f))
+        .map(|(f, _)| Adjust { framing: Framing::from_fields(&f), look: Look::from_fields(&f) })
         .unwrap_or_default()
 }
 
-/// The file's text with `path` framed as `framing`: its line updated in
-/// place (other keys kept), dropped when nothing is left on it, or added.
-pub fn write_into(text: &str, path: &Path, framing: Framing) -> String {
+/// The file's text with `path` set to `adj`: its line updated in place
+/// (other keys kept), dropped when nothing is left on it, or added.
+pub fn write_into(text: &str, path: &Path, adj: Adjust) -> String {
     let p = path.to_string_lossy();
     let mut out: Vec<String> = vec![];
     let mut kept: Fields = vec![];
@@ -160,7 +336,8 @@ pub fn write_into(text: &str, path: &Path, framing: Framing) -> String {
         }
     }
     kept.retain(|(k, _)| !KEYS.contains(&k.as_str()));
-    let mut fields = framing.to_fields();
+    let mut fields = adj.framing.to_fields();
+    fields.extend(adj.look.to_fields());
     fields.extend(kept);
     if !fields.is_empty() {
         let f: Vec<String> = fields.iter().map(|(k, v)| format!("{k}={v}")).collect();
@@ -172,14 +349,14 @@ pub fn write_into(text: &str, path: &Path, framing: Framing) -> String {
     out.join("\n") + "\n"
 }
 
-pub fn load(wallpaper: &Path) -> Framing {
+pub fn load(wallpaper: &Path) -> Adjust {
     read_from(&fs::read_to_string(file()).unwrap_or_default(), &key(wallpaper))
 }
 
-pub fn save(wallpaper: &Path, framing: Framing) -> std::io::Result<()> {
+pub fn save(wallpaper: &Path, adj: Adjust) -> std::io::Result<()> {
     let path = file();
     let old = fs::read_to_string(&path).unwrap_or_default();
-    let mut text = write_into(&old, &key(wallpaper), framing);
+    let mut text = write_into(&old, &key(wallpaper), adj);
     if old.is_empty() && !text.is_empty() {
         text = "# Wallpaper framing, written by the wallpaper picker (Alt+A on a wallpaper).\n".to_string() + &text;
     }
@@ -271,30 +448,64 @@ mod tests {
 
     #[test]
     fn reads_the_file() {
-        let text = "# comment\nmode=fit x=0.2 y=0.9 zoom=1.5 bright=1.1\t/a b.jpg\nmode=bogus x=7 zoom=0.5\t/c.jpg\n";
-        let f = read_from(text, Path::new("/a b.jpg"));
-        assert_eq!(f, Framing { mode: Mode::Fit, x: 0.2, y: 0.9, zoom: 1.5 });
-        assert_eq!(read_from(text, Path::new("/c.jpg")), Framing::default());
-        assert_eq!(read_from(text, Path::new("/none.jpg")), Framing::default());
-        assert_eq!(read_from("garbage\n\n", Path::new("/a")), Framing::default());
+        let text = "# comment\nmode=fit x=0.2 y=0.9 zoom=1.5 bright=10 tint=FF8800 amount=30 speed=0.5 other=1\t/a b.jpg\nmode=bogus x=7 zoom=0.5 blur=300 sat=-20\t/c.jpg\n";
+        let a = read_from(text, Path::new("/a b.jpg"));
+        assert_eq!(a.framing, Framing { mode: Mode::Fit, x: 0.2, y: 0.9, zoom: 1.5 });
+        assert_eq!(a.look, Look { bright: 10, tint: Some([255, 136, 0]), amount: 30, speed: 0.5, ..Default::default() });
+        let c = read_from(text, Path::new("/c.jpg"));
+        assert_eq!(c.framing, Framing::default());
+        assert_eq!(c.look, Look { sat: -20, ..Default::default() });
+        assert_eq!(read_from(text, Path::new("/none.jpg")), Adjust::default());
+        assert_eq!(read_from("garbage\n\n", Path::new("/a")), Adjust::default());
+        // a tint without an amount is no tint
+        assert_eq!(read_from("tint=ff0000\t/t\n", Path::new("/t")).look, Look::default());
     }
 
     #[test]
     fn writes_the_file_keeping_other_keys() {
-        let text = "# comment\nmode=fit x=0.2 y=0.9 zoom=1.5 bright=1.1\t/a b.jpg\nx=0.1\t/c.jpg\n";
-        let f = Framing { x: 0.25, ..Default::default() };
+        let text = "# comment\nmode=fit x=0.2 y=0.9 zoom=1.5 other=1\t/a b.jpg\nx=0.1\t/c.jpg\n";
+        let f = Adjust { framing: Framing { x: 0.25, ..Default::default() }, ..Default::default() };
         let out = write_into(text, Path::new("/a b.jpg"), f);
-        assert_eq!(out, "# comment\nx=0.1\t/c.jpg\nmode=fill x=0.250 y=0.500 zoom=1.000 bright=1.1\t/a b.jpg\n");
+        assert_eq!(out, "# comment\nx=0.1\t/c.jpg\nmode=fill x=0.250 y=0.500 zoom=1.000 other=1\t/a b.jpg\n");
         assert_eq!(read_from(&out, Path::new("/a b.jpg")), f);
-        // centred again: the framing goes, the other key stays
-        let out = write_into(&out, Path::new("/a b.jpg"), Framing::default());
-        assert!(out.ends_with("bright=1.1\t/a b.jpg\n"), "{out}");
+        // centred again: the framing goes, the unknown key stays
+        let out = write_into(&out, Path::new("/a b.jpg"), Adjust::default());
+        assert!(out.ends_with("other=1\t/a b.jpg\n"), "{out}");
         // a line with nothing left is dropped
-        let out = write_into(&out, Path::new("/c.jpg"), Framing::default());
+        let out = write_into(&out, Path::new("/c.jpg"), Adjust::default());
         assert!(!out.contains("/c.jpg"));
-        // new file
-        let out = write_into("", Path::new("/n.png"), Framing { zoom: 9.0, ..Default::default() });
-        assert_eq!(out, "mode=fill x=0.500 y=0.500 zoom=4.000\t/n.png\n");
-        assert_eq!(write_into("", Path::new("/n.png"), Framing::default()), "");
+        // the look alone, out-of-range values clamped
+        let look = Look { blur: 300, sat: -20, tint: Some([0x8a, 0x5c, 0xff]), amount: 25, speed: 3.0, ..Default::default() };
+        let out = write_into("", Path::new("/n.png"), Adjust { look, ..Default::default() });
+        assert_eq!(out, "sat=-20 blur=100 tint=8a5cff amount=25 speed=2.00\t/n.png\n");
+        assert_eq!(write_into("", Path::new("/n.png"), Adjust::default()), "");
+    }
+
+    #[test]
+    fn look_pixels() {
+        let none = Look::default();
+        assert_eq!(none.pixel([12, 200, 99]), [12, 200, 99]);
+        // brightness lifts, grey stays grey
+        let up = Look { bright: 20, ..Default::default() };
+        let g = up.pixel([100, 100, 100]);
+        assert!(g[0] > 100 && g[0] == g[1] && g[1] == g[2]);
+        // contrast pushes away from the middle
+        let c = Look { contrast: 40, ..Default::default() };
+        assert!(c.pixel([60, 60, 60])[0] < 60 && c.pixel([200, 200, 200])[0] > 200);
+        // no saturation: grey of the same lightness
+        let grey = Look { sat: -100, ..Default::default() }.pixel([200, 40, 40]);
+        assert_eq!(grey[0], grey[1]);
+        assert_eq!(grey[1], grey[2]);
+        // a full tint is the tint colour
+        let t = Look { tint: Some([10, 20, 30]), amount: 100, ..Default::default() };
+        assert_eq!(t.pixel([255, 255, 255]), [10, 20, 30]);
+        // hsl round trip
+        for p in [[255, 0, 0], [0, 128, 255], [33, 66, 99], [250, 250, 10]] {
+            let (h, s, l) = to_hsl([p[0] as f64 / 255.0, p[1] as f64 / 255.0, p[2] as f64 / 255.0]);
+            let q = from_hsl(h, s, l);
+            for k in 0..3 {
+                assert!((q[k] * 255.0 - p[k] as f64).abs() < 0.5);
+            }
+        }
     }
 }

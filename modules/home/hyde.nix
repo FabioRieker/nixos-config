@@ -645,6 +645,14 @@ let
       systemd
       util-linux
     ])
+    (forgeTool "forge-wallpause" [
+      jq
+      socat
+      procps
+      coreutils
+      util-linux
+      gnused
+    ])
     (forgeTool "forge-wallpaths" [
       findutils
       coreutils

@@ -115,6 +115,17 @@ button.frame-btn, button.frame-btn:hover, button.frame-btn:active {
 }
 flowboxchild:hover button.frame-btn, flowboxchild:selected button.frame-btn { opacity: 1; }
 .adjust-bar { margin-top: 12px; }
+.frame-view, .frame-view:focus, .frame-view:focus-visible { outline: none; }
+.adjust-side { padding: 4px 4px 0 0; }
+.look-name { font-size: 14px; color: @forge-fg; margin-top: 10px; }
+.look-value { font-size: 14px; color: alpha(@forge-fg, 0.60); margin-top: 10px; }
+scale.look { margin: 0; padding: 4px 0; }
+scale.look trough { background: alpha(@forge-fg, 0.14); min-height: 4px; border-radius: 99px; }
+scale.look highlight { background: @forge-accent; border-radius: 99px; }
+scale.look slider { background: @forge-fg; border: none; box-shadow: 0 1px 3px alpha(black, 0.4); }
+.swatches { margin-top: 6px; }
+button.swatch, button.swatch:hover { background: none; border: none; box-shadow: none; padding: 2px; min-width: 0; min-height: 0; border-radius: 99px; }
+button.swatch:hover { background: alpha(@forge-fg, 0.12); }
 .adjust-info { font-size: 15px; color: alpha(@forge-fg, 0.65); }
 button.action {
   border-radius: 12px; padding: 7px 18px; margin-left: 8px; font-size: 15px;
@@ -319,6 +330,7 @@ struct Preview {
     blur: gtk::cairo::ImageSurface,
     w: f64,
     h: f64,
+    soft: RefCell<Option<(f64, gtk::cairo::ImageSurface)>>,
 }
 
 fn surface_from(w: usize, h: usize, rgba: &[u8]) -> Option<gtk::cairo::ImageSurface> {
@@ -343,6 +355,22 @@ fn surface_from(w: usize, h: usize, rgba: &[u8]) -> Option<gtk::cairo::ImageSurf
     Some(s)
 }
 
+/// The picture with a look's colours (not its blur) applied, through a
+/// table per colour for brightness and contrast.
+fn with_look(rgba: &[u8], look: &adjust::Look) -> Vec<u8> {
+    if (look.bright, look.contrast, look.sat, look.amount) == (0, 0, 0, 0) {
+        return rgba.to_vec();
+    }
+    let mut out = rgba.to_vec();
+    for px in out.chunks_exact_mut(4) {
+        let [r, g, b] = look.pixel([px[0], px[1], px[2]]);
+        px[0] = r;
+        px[1] = g;
+        px[2] = b;
+    }
+    out
+}
+
 impl Preview {
     fn new(w: usize, h: usize, rgba: &[u8]) -> Option<Preview> {
         let full = surface_from(w, h, rgba)?;
@@ -355,8 +383,110 @@ impl Preview {
             cr.source().set_filter(gtk::cairo::Filter::Good);
             cr.paint().ok()?;
         }
-        Some(Preview { full, blur, w: w as f64, h: h as f64 })
+        Some(Preview { full, blur, w: w as f64, h: h as f64, soft: RefCell::new(None) })
     }
+
+    /// The picture blurred by about `sigma` of its own pixels: drawn small,
+    /// then enlarged smoothly (kept for the next frame).
+    fn softened(&self, sigma: f64) -> Option<(gtk::cairo::ImageSurface, f64)> {
+        let d = (sigma * 1.6).clamp(1.0, 96.0).round();
+        if let Some((k, s)) = self.soft.borrow().as_ref() {
+            if *k == d {
+                return Some((s.clone(), d));
+            }
+        }
+        let (w, h) = ((self.w / d).ceil().max(1.0), (self.h / d).ceil().max(1.0));
+        let s = gtk::cairo::ImageSurface::create(gtk::cairo::Format::ARgb32, w as i32, h as i32).ok()?;
+        {
+            let cr = gtk::cairo::Context::new(&s).ok()?;
+            cr.scale(1.0 / d, 1.0 / d);
+            cr.set_source_surface(&self.full, 0.0, 0.0).ok()?;
+            cr.source().set_filter(gtk::cairo::Filter::Good);
+            cr.paint().ok()?;
+        }
+        *self.soft.borrow_mut() = Some((d, s.clone()));
+        Some((s, d))
+    }
+}
+
+/// The look's sliders: key, title, range and step.
+const LOOK_CONTROLS: [(&str, &str, f64, f64, f64); 6] = [
+    ("bright", "Brightness", -100.0, 100.0, 1.0),
+    ("contrast", "Contrast", -100.0, 100.0, 1.0),
+    ("sat", "Saturation", -100.0, 100.0, 1.0),
+    ("blur", "Blur", 0.0, 100.0, 1.0),
+    ("amount", "Tint strength", 0.0, 100.0, 1.0),
+    ("speed", "Speed", 0.25, 2.0, 0.05),
+];
+
+/// Colours offered for the tint.
+const TINTS: [[u8; 3]; 6] = [
+    [0xff, 0x9a, 0x3c],
+    [0xff, 0x5c, 0x93],
+    [0x8a, 0x5c, 0xff],
+    [0x3c, 0x8c, 0xff],
+    [0x2e, 0xc4, 0xb6],
+    [0x10, 0x10, 0x18],
+];
+
+fn look_value(l: &adjust::Look, k: &str) -> f64 {
+    match k {
+        "bright" => l.bright as f64,
+        "contrast" => l.contrast as f64,
+        "sat" => l.sat as f64,
+        "blur" => l.blur as f64,
+        "amount" => l.amount as f64,
+        _ => l.speed,
+    }
+}
+
+fn look_with(l: adjust::Look, k: &str, v: f64) -> adjust::Look {
+    let i = v.round() as i32;
+    match k {
+        "bright" => adjust::Look { bright: i, ..l },
+        "contrast" => adjust::Look { contrast: i, ..l },
+        "sat" => adjust::Look { sat: i, ..l },
+        "blur" => adjust::Look { blur: i, ..l },
+        // a strength with no colour picked takes the first one
+        "amount" => adjust::Look { amount: i, tint: l.tint.or(Some(TINTS[0])), ..l },
+        _ => adjust::Look { speed: (v * 20.0).round() / 20.0, ..l },
+    }
+}
+
+fn look_text(k: &str, v: f64) -> String {
+    match k {
+        "speed" => format!("{v:.2}\u{00D7}"),
+        "blur" | "amount" => format!("{v:.0}"),
+        _ if v > 0.0 => format!("+{v:.0}"),
+        _ => format!("{v:.0}"),
+    }
+}
+
+/// A round colour swatch (none: a crossed-out circle).
+fn swatch(c: Option<[u8; 3]>, fg: Rc<Cell<Rgb>>) -> gtk::Button {
+    let area = gtk::DrawingArea::builder().content_width(24).content_height(24).build();
+    area.set_draw_func(move |_, cr, w, h| {
+        let (cx, cy, r) = (w as f64 / 2.0, h as f64 / 2.0, 10.0);
+        cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
+        let Rgb(fr, fgc, fb) = fg.get();
+        match c {
+            Some([r8, g8, b8]) => {
+                cr.set_source_rgb(r8 as f64 / 255.0, g8 as f64 / 255.0, b8 as f64 / 255.0);
+                let _ = cr.fill_preserve();
+                cr.set_source_rgba(fr, fgc, fb, 0.35);
+            }
+            None => {
+                cr.set_source_rgba(fr, fgc, fb, 0.6);
+                cr.move_to(cx - r * 0.7, cy + r * 0.7);
+                cr.line_to(cx + r * 0.7, cy - r * 0.7);
+            }
+        }
+        cr.set_line_width(1.5);
+        let _ = cr.stroke();
+    });
+    let b = gtk::Button::builder().child(&area).css_classes(["swatch"]).focusable(false).build();
+    b.set_cursor_from_name(Some("pointer"));
+    b
 }
 
 /// The framing view's state: the wallpaper, its framing as it is being
@@ -365,6 +495,12 @@ impl Preview {
 struct Adjuster {
     wallpaper: Wallpaper,
     framing: Cell<adjust::Framing>,
+    look: Cell<adjust::Look>,
+    /// the picture as read, before the look
+    source: RefCell<Option<(usize, usize, Vec<u8>)>>,
+    redo: Cell<bool>,
+    /// the look's controls, set again on Reset
+    controls: RefCell<Vec<(&'static str, gtk::Scale, gtk::Label)>>,
     drag_from: Cell<adjust::Framing>,
     per_unit: Cell<(f64, f64)>,
     preview: RefCell<Option<Preview>>,
@@ -387,6 +523,39 @@ impl Adjuster {
         }
         self.mode.set_label(other);
         self.area.queue_draw();
+    }
+
+    /// A new look: the colours are worked out again once the main loop is
+    /// idle (a slider being dragged sends many values).
+    fn set_look(self: &Rc<Self>, l: adjust::Look) {
+        let l = adjust::Look { tint: l.tint, ..l };
+        let old = self.look.replace(l);
+        for (k, scale, value) in self.controls.borrow().iter() {
+            let v = look_value(&l, k);
+            if (scale.value() - v).abs() > 1e-9 {
+                scale.set_value(v);
+            }
+            value.set_text(&look_text(k, v));
+        }
+        let colours = |l: &adjust::Look| (l.bright, l.contrast, l.sat, l.tint, l.amount);
+        if colours(&old) != colours(&l) && !self.redo.replace(true) {
+            let me = Rc::downgrade(self);
+            glib::idle_add_local_once(move || {
+                if let Some(a) = me.upgrade() {
+                    a.redo.set(false);
+                    a.rebuild();
+                }
+            });
+        }
+        self.area.queue_draw();
+    }
+
+    fn rebuild(&self) {
+        let p = self.source.borrow().as_ref().and_then(|(w, h, px)| Preview::new(*w, *h, &with_look(px, &self.look.get())));
+        if let Some(p) = p {
+            *self.preview.borrow_mut() = Some(p);
+            self.area.queue_draw();
+        }
     }
 
     fn step(&self, dx: f64, dy: f64) {
@@ -448,11 +617,18 @@ impl Adjuster {
         let c = adjust::cut(p.w, p.h, sw, sh, f);
         let m = 6.0;
         let good = gtk::cairo::Filter::Good;
+        // the blur, in the picture's own pixels (0.3 screen pixels a step)
+        let blur = self.look.get().blur as f64 * 0.3 * c.w / c.screen_w.max(1.0);
+        let soft = if blur > 0.3 { p.softened(blur) } else { None };
+        let picture = |cr: &gtk::cairo::Context, x: f64, y: f64, k: f64| match &soft {
+            Some((s, d)) => Self::paint(cr, s, x, y, k * d, gtk::cairo::Filter::Bilinear),
+            None => Self::paint(cr, &p.full, x, y, k, good),
+        };
         match f.mode {
             adjust::Mode::Fill => {
                 let k = ((aw - 2.0 * m) / p.w).min((ah - 2.0 * m) / p.h);
                 let (ox, oy) = ((aw - p.w * k) / 2.0, (ah - p.h * k) / 2.0);
-                Self::paint(cr, &p.full, ox, oy, k, good);
+                picture(cr, ox, oy, k);
                 cr.rectangle(ox, oy, p.w * k, p.h * k);
                 cr.set_source_rgba(0.0, 0.0, 0.0, 0.62);
                 let _ = cr.fill();
@@ -460,7 +636,7 @@ impl Adjuster {
                 cr.save().ok();
                 cr.rectangle(fx, fy, fw, fh);
                 cr.clip();
-                Self::paint(cr, &p.full, ox, oy, k, good);
+                picture(cr, ox, oy, k);
                 cr.restore().ok();
                 Self::outline(cr, fx, fy, fw, fh, fg);
                 // dragging the frame: it follows the pointer
@@ -483,7 +659,7 @@ impl Adjuster {
                 let s = dw / c.w;
                 cr.rectangle(dx, dy, dw, dh);
                 cr.clip();
-                Self::paint(cr, &p.full, dx - c.x * s, dy - c.y * s, s, good);
+                picture(cr, dx - c.x * s, dy - c.y * s, s);
                 cr.restore().ok();
                 Self::outline(cr, fx, fy, fw, fh, fg);
                 // dragging the picture inside the frame: the other way round
@@ -539,6 +715,9 @@ struct App {
     /// the screen's size, for the framing view
     screen: (f64, f64),
     adjuster: RefCell<Option<Rc<Adjuster>>>,
+    /// what the animated wallpaper costs now (settings page)
+    perf: RefCell<Option<String>>,
+    measuring: Cell<bool>,
     t0: Instant,
 }
 
@@ -643,7 +822,7 @@ impl App {
             Screen::Home => "Enter open  \u{00B7}  type to search  \u{00B7}  Esc close",
             Screen::Animated => "Enter open  \u{00B7}  type to search  \u{00B7}  Esc back",
             Screen::Grid(_) => "Enter apply  \u{00B7}  Alt+F favourite  \u{00B7}  Alt+A adjust  \u{00B7}  type to search  \u{00B7}  Esc back",
-            Screen::Adjust(_) => "Drag or arrows move  \u{00B7}  scroll or +/\u{2212} zoom  \u{00B7}  F fit or fill  \u{00B7}  R centre  \u{00B7}  Enter apply  \u{00B7}  Esc back",
+            Screen::Adjust(_) => "Drag or arrows move  \u{00B7}  scroll or +/\u{2212} zoom  \u{00B7}  F fit or fill  \u{00B7}  R centre  \u{00B7}  sliders: the look  \u{00B7}  Enter apply  \u{00B7}  Esc back",
             Screen::Settings => "Enter change  \u{00B7}  Esc back",
             Screen::Choice(_) => "Enter choose  \u{00B7}  Esc back",
         };
@@ -709,6 +888,12 @@ impl App {
     }
 
     fn focus_first(&self) {
+        // the framing view takes the keys itself: with nothing focused the
+        // keyboard went nowhere once its sliders were on the page
+        if let Some(a) = self.adjuster.borrow().as_ref() {
+            a.area.grab_focus();
+            return;
+        }
         if let Some(flow) = self.flow.borrow().as_ref() {
             if let Some(c) = flow.child_at_index(0) {
                 flow.select_child(&c);
@@ -974,7 +1159,7 @@ impl App {
     // ----------------------------------------------------------- framing
 
     fn adjust_page(self: &Rc<Self>, w: &Wallpaper) -> gtk::Widget {
-        let area = gtk::DrawingArea::builder().hexpand(true).vexpand(true).build();
+        let area = gtk::DrawingArea::builder().hexpand(true).vexpand(true).focusable(true).css_classes(["frame-view"]).build();
         area.set_cursor_from_name(Some("grab"));
         let info = gtk::Label::builder().label("Loading\u{2026}").css_classes(["adjust-info"]).xalign(0.0).hexpand(true).build();
         let button = |label: &str, tip: &str| {
@@ -984,21 +1169,31 @@ impl App {
         };
         let centre = button("Centre", "Centred, no zoom (R)");
         let mode = button("Fit", "Fit the whole picture or fill the screen (F)");
-        let apply = button("Apply", "Apply and keep this framing (Enter)");
+        let reset = button("Reset", "Back to how the wallpaper comes: centred, no changes");
+        let apply = button("Apply", "Apply and keep these settings (Enter)");
         apply.add_css_class("primary");
         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         bar.add_css_class("adjust-bar");
         bar.append(&info);
+        bar.append(&reset);
         bar.append(&centre);
         bar.append(&mode);
         bar.append(&apply);
-        let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        page.append(&area);
-        page.append(&bar);
 
+        // the look: sliders and the tint's colours, beside the picture
+        let side = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        side.add_css_class("adjust-side");
+        side.set_width_request(280);
+        // (the sliders would otherwise widen it at the picture's expense)
+        side.set_hexpand(false);
+        let saved = adjust::load(&w.path);
         let a = Rc::new(Adjuster {
             wallpaper: w.clone(),
-            framing: Cell::new(adjust::load(&w.path)),
+            framing: Cell::new(saved.framing),
+            look: Cell::new(saved.look),
+            source: RefCell::new(None),
+            redo: Cell::new(false),
+            controls: RefCell::new(vec![]),
             drag_from: Cell::new(adjust::Framing::default()),
             per_unit: Cell::new((0.0, 0.0)),
             preview: RefCell::new(None),
@@ -1007,6 +1202,58 @@ impl App {
             mode: mode.clone(),
             screen: self.screen,
         });
+        for (k, title, lo, hi, step) in LOOK_CONTROLS {
+            if k == "speed" && !w.video {
+                continue;
+            }
+            let head = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+            head.append(&gtk::Label::builder().label(title).css_classes(["look-name"]).xalign(0.0).hexpand(true).build());
+            let v = look_value(&saved.look, k);
+            let value = gtk::Label::builder().label(look_text(k, v)).css_classes(["look-value"]).build();
+            head.append(&value);
+            let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, lo, hi, step);
+            scale.set_value(v);
+            scale.set_focusable(false);
+            scale.add_css_class("look");
+            if k != "blur" && k != "amount" {
+                scale.add_mark(if k == "speed" { 1.0 } else { 0.0 }, gtk::PositionType::Bottom, None);
+            }
+            let weak = Rc::downgrade(&a);
+            scale.connect_value_changed(move |s| {
+                if let Some(a) = weak.upgrade() {
+                    a.set_look(look_with(a.look.get(), k, s.value()));
+                }
+            });
+            if k == "amount" {
+                let row = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+                row.add_css_class("swatches");
+                for c in std::iter::once(None).chain(TINTS.iter().copied().map(Some)) {
+                    let b = swatch(c, self.fg.clone());
+                    b.set_tooltip_text(Some(if c.is_none() { "No tint" } else { "Tint" }));
+                    let weak = Rc::downgrade(&a);
+                    b.connect_clicked(move |_| {
+                        let Some(a) = weak.upgrade() else { return };
+                        let l = a.look.get();
+                        let amount = if c.is_none() { 0 } else if l.amount == 0 { 25 } else { l.amount };
+                        a.set_look(adjust::Look { tint: c, amount, ..l });
+                    });
+                    row.append(&b);
+                }
+                let name = gtk::Label::builder().label("Tint").css_classes(["look-name"]).xalign(0.0).build();
+                side.append(&name);
+                side.append(&row);
+            }
+            side.append(&head);
+            side.append(&scale);
+            a.controls.borrow_mut().push((k, scale, value));
+        }
+        let page_row = gtk::Box::new(gtk::Orientation::Horizontal, 18);
+        page_row.append(&area);
+        page_row.append(&side);
+        let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        page.append(&page_row);
+        page.append(&bar);
+
         a.set(a.framing.get());
         *self.adjuster.borrow_mut() = Some(a.clone());
 
@@ -1057,6 +1304,13 @@ impl App {
             }
         });
         let weak = Rc::downgrade(&a);
+        reset.connect_clicked(move |_| {
+            if let Some(a) = weak.upgrade() {
+                a.set(adjust::Framing::default());
+                a.set_look(adjust::Look::default());
+            }
+        });
+        let weak = Rc::downgrade(&a);
         mode.connect_clicked(move |_| {
             if let Some(a) = weak.upgrade() {
                 a.toggle_mode();
@@ -1069,19 +1323,20 @@ impl App {
             }
         });
 
-        // the picture, upright and at most 1600 px, decoded off the main loop
+        // the picture, upright and at most 1400 px, decoded off the main loop
         let (tx, rx) = async_channel::bounded(1);
         let picture = w.picture.clone();
         std::thread::spawn(move || {
-            let _ = tx.send_blocking(thumbs::preview(&picture, 1600));
+            let _ = tx.send_blocking(thumbs::preview(&picture, 1400));
         });
         let weak = Rc::downgrade(&a);
         glib::spawn_future_local(async move {
             let Ok(got) = rx.recv().await else { return };
             let Some(a) = weak.upgrade() else { return };
-            match got.and_then(|(w, h, px)| Preview::new(w, h, &px)) {
-                Some(p) => {
-                    *a.preview.borrow_mut() = Some(p);
+            match got {
+                Some(src) => {
+                    *a.source.borrow_mut() = Some(src);
+                    a.rebuild();
                     a.set(a.framing.get());
                 }
                 None => a.info.set_text("This picture could not be read"),
@@ -1116,16 +1371,41 @@ impl App {
     /// transition.
     fn apply_adjusted(&self) {
         let Some(a) = self.adjuster.borrow().clone() else { return };
+        let adj = adjust::Adjust { framing: a.framing.get(), look: a.look.get() };
         if std::env::var_os("FORGE_WALLPICKER_DRY").is_some() {
-            let f = a.framing.get();
-            println!("frame {:?} {:.3} {:.3} {:.3} {}", f.mode, f.x, f.y, f.zoom, a.wallpaper.path.display());
-        } else if let Err(e) = adjust::save(&a.wallpaper.path, a.framing.get()) {
+            println!("adjust {:?} {}", adj, a.wallpaper.path.display());
+        } else if let Err(e) = adjust::save(&a.wallpaper.path, adj) {
             eprintln!("forge-wallpicker: framing: {e}");
         }
         self.apply(&a.wallpaper);
     }
 
     // ---------------------------------------------------------- settings
+
+    /// Measures the animated wallpaper (a second, off the main loop) and
+    /// shows it on the hardware decoding row.
+    fn measure_later(self: &Rc<Self>) {
+        if self.measuring.replace(true) {
+            return;
+        }
+        let (tx, rx) = async_channel::bounded(1);
+        std::thread::spawn(move || {
+            // a restarted video needs a moment to start
+            std::thread::sleep(Duration::from_millis(1500));
+            let _ = tx.send_blocking(data::measure_animated());
+        });
+        let me = Rc::downgrade(self);
+        glib::spawn_future_local(async move {
+            let Ok(m) = rx.recv().await else { return };
+            let Some(me) = me.upgrade() else { return };
+            me.measuring.set(false);
+            *me.perf.borrow_mut() = Some(m);
+            if matches!(me.current(), Screen::Settings) {
+                let keep = me.list.borrow().as_ref().and_then(|l| l.selected_row()).map(|r| r.index()).unwrap_or(0);
+                me.refresh_list(keep);
+            }
+        });
+    }
 
     fn settings_rows(&self) -> Vec<(&'static str, String)> {
         let s = &self.settings;
@@ -1153,6 +1433,16 @@ impl App {
             ("order", if s.get("order") == "random" { "On" } else { "Off" }.into()),
             ("animated", if s.get("animated") == "true" { "Yes" } else { "No" }.into()),
             ("pause_fullscreen", onoff("pause_fullscreen")),
+            ("pause_games", onoff("pause_games")),
+            ("pause_covered", onoff("pause_covered")),
+            ("anim_fps", fps_text(&s.get("anim_fps"))),
+            ("anim_hwdec", {
+                let on = s.get("anim_hwdec") != "false";
+                match self.perf.borrow().as_ref() {
+                    Some(m) => format!("{}  \u{00B7}  now: {m}", if on { "On" } else { "Off" }),
+                    None => if on { "On" } else { "Off" }.to_string(),
+                }
+            }),
             ("transition", data::pretty(&s.get("transition"))),
             ("duration", format!("{} s", s.get("duration"))),
             ("colours", colours.into()),
@@ -1197,6 +1487,9 @@ impl App {
     }
 
     fn settings_page(self: &Rc<Self>) -> gtk::Widget {
+        if self.perf.borrow().is_none() {
+            self.measure_later();
+        }
         let rows = self.settings_rows();
         let list = self.new_list(|me, i| {
             let key = me.settings_rows()[i as usize].0;
@@ -1209,7 +1502,19 @@ impl App {
                 }
                 "order" => flip("order", "random", "sequential"),
                 "animated" => flip("animated", "true", "false"),
-                "pause_fullscreen" => flip("pause_fullscreen", "true", "false"),
+                "pause_fullscreen" => {
+                    flip("pause_fullscreen", "true", "false");
+                    restart_animated();
+                }
+                "pause_games" | "pause_covered" => {
+                    flip(key, "true", "false");
+                    let _ = Command::new("forge-wallpause").arg("check").spawn();
+                }
+                "anim_hwdec" => {
+                    flip("anim_hwdec", "true", "false");
+                    restart_animated();
+                    me.measure_later();
+                }
                 "open" => {
                     let _ = Command::new("xdg-open").arg(data::root()).spawn();
                     me.window.close();
@@ -1252,6 +1557,10 @@ impl App {
             } else {
                 me.settings.put(key, v);
             }
+            if key == "anim_fps" {
+                restart_animated();
+                me.measure_later();
+            }
             me.stack.borrow_mut().pop();
             let idx = me.settings_rows().iter().position(|(k, _)| *k == key).unwrap_or(0) as i32;
             me.refresh_list(idx);
@@ -1282,6 +1591,18 @@ impl App {
     }
 }
 
+fn fps_text(v: &str) -> String {
+    match v {
+        "15" | "24" | "30" | "60" => format!("{v} per second"),
+        _ => "The video's own".into(),
+    }
+}
+
+/// The animated wallpaper again with new settings (nothing if none plays).
+fn restart_animated() {
+    let _ = Command::new("forge-wallapply").arg("--restore").spawn();
+}
+
 fn setting_title(k: &str) -> &'static str {
     match k {
         "slideshow" => "Slideshow",
@@ -1290,6 +1611,10 @@ fn setting_title(k: &str) -> &'static str {
         "order" => "Shuffle",
         "animated" => "Include animated in slideshow",
         "pause_fullscreen" => "Pause animated when fullscreen",
+        "pause_games" => "Pause animated with games",
+        "pause_covered" => "Pause animated when windows cover it",
+        "anim_fps" => "Animated frame rate",
+        "anim_hwdec" => "Hardware decoding",
         "transition" => "Transition",
         "duration" => "Transition length",
         "colours" => "Colours",
@@ -1327,6 +1652,7 @@ fn choices(key: &str) -> Vec<(String, String)> {
             ("wipe", "Wipe"),
             ("random", "Random"),
         ]),
+        "anim_fps" => v(&[("native", "The video's own"), ("60", "60 per second"), ("30", "30 per second"), ("24", "24 per second"), ("15", "15 per second")]),
         "duration" => v(&[("0.5", "0.5 s"), ("0.7", "0.7 s"), ("0.9", "0.9 s"), ("1.2", "1.2 s")]),
         "colours" => v(&[
             ("1", "From the wallpaper"),
@@ -1427,6 +1753,8 @@ fn build(gapp: &gtk::Application, start: Screen, t0: Instant) {
         cols,
         screen,
         adjuster: RefCell::new(None),
+        perf: RefCell::new(None),
+        measuring: Cell::new(false),
         t0,
     });
 

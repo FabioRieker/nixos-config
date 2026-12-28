@@ -237,9 +237,10 @@ hl.bind("SUPER + SHIFT + F1", hl.dsp.exec_cmd("forge-gamemode hud"), {
 })
 hl.bind("SUPER + F2", hl.dsp.exec_cmd("forge-focus toggle"), { description = "[Utilities] study mode (timer, no distractions)" })
 hl.bind("SUPER + ALT + G", hl.dsp.exec_cmd("forge-gamemode toggle"), { description = "[Utilities] game mode" })
--- Headphones: EQ -> virtual surround -> no processing (forge-audio).
+-- Headphones: EQ -> crossfeed -> virtual surround -> no processing
+-- (forge-audio); the EQ profile is picked in the sound popover.
 hl.bind("SUPER + F3", hl.dsp.exec_cmd("forge-audio toggle"), {
-	description = "[Hardware Controls|Audio] headphones: EQ, surround or plain",
+	description = "[Hardware Controls|Audio] headphones: EQ, crossfeed, surround or plain",
 })
 
 -- Volume, microphone and lock keys show an on-screen indicator (forge-osd).
@@ -260,7 +261,8 @@ hl.layer_rule({ name = "forge_osd", match = { namespace = "^swayosd$" }, animati
 hl.bind("Caps_Lock", hl.dsp.exec_cmd("forge-osd caps"), { release = true, non_consuming = true, locked = true })
 hl.bind("Num_Lock", hl.dsp.exec_cmd("forge-osd num"), { release = true, non_consuming = true, locked = true })
 
--- With the session: the dock, the indicators, the game-mode watcher, and
+-- With the session: the dock, the indicators, the game-mode watcher, the
+-- animated wallpaper's pause watcher (forge-wallpause), and
 -- the apps from last time if that is turned on (forge-session). The open
 -- apps are written down when Hyprland exits (and every 2 minutes).
 hl.on("hyprland.start", function()
@@ -269,6 +271,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("systemctl --user start forge-switcher.service")
 	hl.exec_cmd("systemctl --user restart forge-corners.service")
 	hl.exec_cmd("forge-gamemode watch")
+	hl.exec_cmd("forge-wallpause watch")
 	hl.exec_cmd("forge-session restore")
 end)
 -- An animated wallpaper is drawn on one screen; when a screen comes back

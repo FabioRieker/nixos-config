@@ -50,8 +50,50 @@ check "wallframe-fit" wf_fit
 wf_adjust() {
   printf "mode=fit x=0.2 y=0.9 zoom=1.5 other=1\t/a b.jpg\nmode=bogus x=7\t/c.jpg\n" >"$wf_dir/adj" &&
     chmod 644 "$wf_dir/adj" &&
-    [ "$(asuser env FORGE_WALL_ADJUST="$wf_dir/adj" forge-wallscale adjust "/a b.jpg")" = "fit 0.200 0.900 1.500" ] &&
-    [ "$(asuser env FORGE_WALL_ADJUST="$wf_dir/adj" forge-wallscale adjust /c.jpg)" = "fill 0.500 0.500 1.000" ]
+    [ "$(asuser env FORGE_WALL_ADJUST="$wf_dir/adj" forge-wallscale adjust "/a b.jpg")" = "fit 0.200 0.900 1.500 0 0 0 0 none 0 1.00" ] &&
+    [ "$(asuser env FORGE_WALL_ADJUST="$wf_dir/adj" forge-wallscale adjust /c.jpg)" = "fill 0.500 0.500 1.000 0 0 0 0 none 0 1.00" ]
 }
 check "wallframe-adjust-file" wf_adjust
+
+# --- the look (brightness, saturation, blur, tint) on a picture's copy ---
+wf_mean() { asuser magick "$1" -format "%[fx:mean]" info:; }
+wf_look() {
+  asuser magick -size 860x360 xc:"rgb(200,40,40)" "$wf_dir/red.png" &&
+    asuser magick -size 860x360 pattern:checkerboard "$wf_dir/check.png" &&
+    asuser forge-wallscale frame "$wf_dir/red.png" "$wf_dir/l0.jpg" 860x360 fill 0.5 0.5 1 0 0 0 0 none 0 &&
+    asuser forge-wallscale frame "$wf_dir/red.png" "$wf_dir/l1.jpg" 860x360 fill 0.5 0.5 1 30 0 0 0 none 0 &&
+    asuser forge-wallscale frame "$wf_dir/red.png" "$wf_dir/l2.jpg" 860x360 fill 0.5 0.5 1 0 0 -100 0 none 0 &&
+    asuser forge-wallscale frame "$wf_dir/red.png" "$wf_dir/l3.jpg" 860x360 fill 0.5 0.5 1 0 0 0 0 0000ff 100 &&
+    asuser forge-wallscale frame "$wf_dir/check.png" "$wf_dir/l4.jpg" 860x360 fill 0.5 0.5 1 0 0 0 60 none 0 &&
+    # brighter
+    awk -v a="$(wf_mean "$wf_dir/l0.jpg")" -v b="$(wf_mean "$wf_dir/l1.jpg")" 'BEGIN { exit !(b > a + 0.05) }' &&
+    # no saturation: red, green and blue alike
+    [ "$(asuser magick "$wf_dir/l2.jpg" -format '%[fx:abs(mean.r-mean.g)<0.02 && abs(mean.g-mean.b)<0.02]' info:)" = 1 ] &&
+    # a full blue tint
+    [ "$(asuser magick "$wf_dir/l3.jpg" -format '%[fx:mean.b>0.95 && mean.r<0.05]' info:)" = 1 ] &&
+    # blurred: the checkerboard turns grey
+    awk -v sd="$(asuser magick "$wf_dir/l4.jpg" -format '%[fx:standard_deviation]' info:)" 'BEGIN { exit !(sd < 0.1) }'
+}
+check "wallframe-look" wf_look
+
+# --- a video: the same settings as mpv options and a shader ---
+wf_video_opts() {
+  local v="$wf_dir/clip.mp4" o
+  asuser ffmpeg -v error -y -f lavfi -i testsrc=s=640x360:d=1 "$v" || return 1
+  mkdir -p "$wf_dir/cfg/forge" && chmod -R 777 "$wf_dir/cfg"
+  printf 'anim_fps = 30\nanim_hwdec = false\n' >"$wf_dir/cfg/forge/wallpaper.toml"
+  printf 'bright=10 sat=-20 blur=20 tint=ff0000 amount=50 speed=0.5\t%s\n' "$v" >"$wf_dir/adjv"
+  chmod 644 "$wf_dir/adjv" "$wf_dir/cfg/forge/wallpaper.toml"
+  o=$(asuser env XDG_CONFIG_HOME="$wf_dir/cfg" XDG_CACHE_HOME="$wf_dir/cache" FORGE_WALL_ADJUST="$wf_dir/adjv" forge-wallapply --options "$v") || return 1
+  for w in panscan=1.0 brightness=10 saturation=-20 speed=0.50 vf=fps=30 hwdec=no; do
+    grep -qw -- "$w" <<<"$o" || return 1
+  done
+  local sh
+  sh=$(grep -o 'glsl-shaders=[^ ]*' <<<"$o" | cut -d= -f2)
+  [ -s "$sh" ] && grep -q 'forge blur x' "$sh" && grep -q 'forge tint' "$sh" && grep -q 'vec3(1.0000, 0.0000, 0.0000), 0.5000' "$sh" &&
+    # nothing set: plain options, hardware decoded, no shader
+    o=$(asuser env XDG_CONFIG_HOME="$wf_dir/none" FORGE_WALL_ADJUST=/dev/null forge-wallapply --options "$v") &&
+    [ "$o" = "panscan=1.0 hwdec=auto-safe" ]
+}
+check "wallvideo-options" wf_video_opts
 rm -rf "$wf_dir"
