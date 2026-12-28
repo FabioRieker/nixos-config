@@ -665,3 +665,29 @@ window,
 .small-title {
   font-size: 14px;
 }
+
+// the spectrum (forge-visualizer): block characters in the bar's accent,
+// fading towards the text colour at the foot
+.viz {
+  padding: 2px 0 0 0;
+}
+.viz-row {
+  font-family: "CaskaydiaCove Nerd Font Mono", monospace;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: $accent;
+}
+.viz-row:last-child {
+  color: mix($accent, $fg, 70%);
+}
+.viz.desk {
+  background-color: transparent;
+}
+.viz.desk .viz-row {
+  font-size: 22px;
+  letter-spacing: 4px;
+  color: rgba($accent, 0.75);
+}
+.viz.desk .viz-row:last-child {
+  color: rgba(mix($accent, $fg, 70%), 0.75);
+}

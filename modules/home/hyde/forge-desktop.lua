@@ -262,6 +262,7 @@ hl.bind("Caps_Lock", hl.dsp.exec_cmd("forge-osd caps"), { release = true, non_co
 hl.bind("Num_Lock", hl.dsp.exec_cmd("forge-osd num"), { release = true, non_consuming = true, locked = true })
 
 -- With the session: the dock, the indicators, the game-mode watcher, the
+-- music spectrum if it is on (forge-visualizer), the
 -- animated wallpaper's pause watcher (forge-wallpause), and
 -- the apps from last time if that is turned on (forge-session). The open
 -- apps are written down when Hyprland exits (and every 2 minutes).
@@ -272,6 +273,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("systemctl --user restart forge-corners.service")
 	hl.exec_cmd("forge-gamemode watch")
 	hl.exec_cmd("forge-wallpause watch")
+	hl.exec_cmd("forge-visualizer start")
 	hl.exec_cmd("forge-session restore")
 end)
 -- An animated wallpaper is drawn on one screen; when a screen comes back

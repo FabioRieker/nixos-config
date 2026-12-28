@@ -35,8 +35,14 @@ close_popovers() {
   return 0
 }
 
+# the open popover, for the spectrum (forge-visualizer), which reads it
+# without asking eww
+popfile="${XDG_RUNTIME_DIR:-/tmp}/forge/pop"
+note_pop() { mkdir -p "${popfile%/*}" && echo "$1" >"$popfile"; }
+
 close_all() {
   e update pop=""
+  note_pop ""
   close_popovers
   hyprctl dispatch 'hl.dsp.submap("reset")' >/dev/null 2>&1
 }
@@ -66,6 +72,7 @@ toggle() {
   e open "$name" --screen "$mon" --pos "${wx}x${GAP}"
   e open closer --screen "$mon"
   e update pop="$name"
+  note_pop "$name"
   hyprctl dispatch 'hl.dsp.submap("forgepop")' >/dev/null 2>&1
   case "$name" in
     cc) e update cc="$(cc)" audio="$(audio)" ;;

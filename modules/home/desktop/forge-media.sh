@@ -104,16 +104,21 @@ pos() {
   printf '{"pos": %d, "txt": "%s"}\n' "$p" "$(hms "$p")"
 }
 
+# the open popover, for the spectrum (forge-visualizer; see forge-pop)
+note_pop() { local f="${XDG_RUNTIME_DIR:-/tmp}/forge/pop"; mkdir -p "${f%/*}" && echo "$1" >"$f"; }
+
 open_pop() {
   [ "$(e get pop 2>/dev/null)" = mediapop ] && return
   for w in sound network bluetooth calendar closer; do e close "$w" >/dev/null 2>&1; done
   e update pop=mediapop media_pos="$(pos)"
+  note_pop mediapop
   e open mediapop --pos "$((PILL_X - POP_SIDE))x0" >/dev/null 2>&1
   hyprctl dispatch 'hl.dsp.submap("forgepop")' >/dev/null 2>&1
 }
 
 close_pop() {
   e update pop=""
+  note_pop ""
   e close mediapop >/dev/null 2>&1
   hyprctl dispatch 'hl.dsp.submap("reset")' >/dev/null 2>&1
 }

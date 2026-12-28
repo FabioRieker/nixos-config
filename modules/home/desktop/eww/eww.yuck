@@ -185,6 +185,14 @@
       (label :class "mline" :hexpand true :xalign 0 :limit-width 30 :text {media.line ?: ""})
       (transport :size "small"))))
 
+; the spectrum (forge-visualizer): cava runs only while the control centre or
+; this popover is open and something plays; empty rows hide it
+(deflisten viz_pop :initial "{\"r\":[]}" "forge-visualizer listen pop")
+(defwidget spectrum []
+  (box :class "viz" :orientation "v" :space-evenly false :visible {arraylength(viz_pop.r) > 0}
+    (for row in {viz_pop.r}
+      (label :class "viz-row" :xalign 0.5 :text row))))
+
 (defwidget mediapop []
   (eventbox :onhover "forge-media hover pop 1 &" :onhoverlost "forge-media hover pop 0 &"
     (box :class "pop media" :orientation "v" :space-evenly false :spacing 12
@@ -199,6 +207,7 @@
         (box :class "times"
           (label :class "dim small" :xalign 0 :text {media_pos.txt ?: "0:00"})
           (label :class "dim small" :xalign 1 :text {media.lentxt ?: ""})))
+      (spectrum)
       (transport :size "big")
       (label :class "dim small player" :text "󰝚  ${media.player ?: ''}"))))
 
@@ -392,7 +401,8 @@
       (image :class "cc-cover" :path {media.cover ?: ""} :image-width 58 :image-height 58)
       (box :orientation "v" :space-evenly false :hexpand true :valign "center" :spacing 2
         (label :class "strong" :xalign 0 :limit-width 30 :text {media.title ?: ""})
-        (label :class "dim" :xalign 0 :limit-width 34 :text {media.artist ?: ""}))
+        (label :class "dim" :xalign 0 :limit-width 34 :text {media.artist ?: ""})
+        (spectrum))
       (transport :size "small"))
     (box :class "module" :orientation "v" :space-evenly false :spacing 8
       (box :space-evenly false
@@ -445,3 +455,14 @@
   :monitor 0 :stacking "overlay" :exclusive false :focusable false :namespace "forge-pop"
   :geometry (geometry :x 0 :y 0 :width "448px" :anchor "top left")
   (updatespop))
+
+; ---------------------------------------------------------------- spectrum
+; forge-visualizer on|off: a strip of bars at the bottom of the screen, under
+; the windows; it rests (cava stopped) whenever it cannot be seen
+(deflisten viz_desk :initial "{\"r\":[]}" "forge-visualizer listen desk")
+(defwindow visualizer
+  :monitor 0 :stacking "bottom" :exclusive false :focusable false :namespace "forge-visualizer"
+  :geometry (geometry :x 0 :y "28px" :width "100%" :anchor "bottom center")
+  (box :class "viz desk" :orientation "v" :space-evenly false :halign "center"
+    (for row in {viz_desk.r}
+      (label :class "viz-row" :text row))))

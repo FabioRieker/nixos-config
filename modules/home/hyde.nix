@@ -645,6 +645,16 @@ let
       systemd
       util-linux
     ])
+    # the spectrum that dances with the music (cava; desktop/forge-visualizer.sh)
+    (forgeTool "forge-visualizer" [
+      cava
+      gawk
+      pulseaudio
+      jq
+      procps
+      coreutils
+      eww
+    ])
     (forgeTool "forge-wallpause" [
       jq
       socat
