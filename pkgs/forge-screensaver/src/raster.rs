@@ -54,6 +54,36 @@ impl Raster {
         Some((w, h))
     }
 
+    /// Draw one cell into a 32-bit little-endian XRGB/ARGB buffer (the
+    /// lock screen's wl_shm buffers) at pixel (`x0`, `y0`).
+    #[allow(dead_code)]
+    pub fn blit(&mut self, c: Cell, buf: &mut [u8], stride: usize, x0: usize, y0: usize) {
+        let (cw, chh) = (self.cw, self.chh);
+        let (f, b) = (c.fg.f(), c.bg.f());
+        if c.ch == ' ' {
+            let px = [b[2] as u8, b[1] as u8, b[0] as u8, 255];
+            for py in 0..chh {
+                let o = (y0 + py) * stride + x0 * 4;
+                if let Some(row) = buf.get_mut(o..o + cw * 4) {
+                    row.chunks_exact_mut(4).for_each(|p| p.copy_from_slice(&px));
+                }
+            }
+            return;
+        }
+        let m = self.mask(c.ch);
+        for py in 0..chh {
+            let o = (y0 + py) * stride + x0 * 4;
+            let Some(row) = buf.get_mut(o..o + cw * 4) else { continue };
+            for (px, p) in row.chunks_exact_mut(4).enumerate() {
+                let a = m[py * cw + px] as f32 / 255.0;
+                p[0] = (b[2] + (f[2] - b[2]) * a) as u8;
+                p[1] = (b[1] + (f[1] - b[1]) * a) as u8;
+                p[2] = (b[0] + (f[0] - b[0]) * a) as u8;
+                p[3] = 255;
+            }
+        }
+    }
+
     pub fn width(&self) -> usize {
         self.cols * self.cw
     }

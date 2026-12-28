@@ -60,8 +60,25 @@ ss_toggle() {
     [ "$(asuser env "$st" forge-screensaver status)" = on ]
 }
 check "screensaver-toggle" ss_toggle
-check "screensaver-idle-listener" grep -q 'on-timeout = forge-screensaver$' "/home/$U/.config/hypr/hypridle.conf"
-check "screensaver-before-lock" awk '/on-timeout = forge-screensaver$/ { s = prev } /on-timeout = loginctl lock-session/ { l = prev } { if ($1 == "timeout") prev = $3 } END { exit !(s > 0 && s < l) }' "/home/$U/.config/hypr/hypridle.conf"
+# hypridle: the lock screen locks, at 5 minutes, before the screen goes off
+check "lock-cmd" grep -q '^\$LOCK_CMD = forge-lock ' "/home/$U/.config/hypr/hypridle.conf"
+check "lock-at-five-minutes" awk '/^listener/ { t = 0 } $1 == "timeout" { t = $3 } /on-timeout = loginctl lock-session/ && !l { l = t } END { exit !(l == 300) }' "/home/$U/.config/hypr/hypridle.conf"
+check "lock-no-window-listener" sh -c "! grep -q 'on-timeout = forge-screensaver' /home/$U/.config/hypr/hypridle.conf"
+check "lock-bins" asuser sh -c 'command -v forge-lock && command -v forge-lock-run'
+check "lock-pam-service" test -f /etc/pam.d/forge-lock
+check "lock-restore-allowed" grep -q 'allow_session_lock_restore = true' "/home/$U/.config/hypr/forge/screensaver.lua"
+# the lock screen itself, in a headless sway of its own (never the desktop):
+# it locks, draws, shows the prompt on a key, opens with pam_permit, stays
+# locked with pam_deny, and a second one is refused
+ss_lock() {
+  local bin pamlib sway wtype
+  bin=$(readlink -f "/etc/profiles/per-user/$U/bin/forge-lock-run")
+  pamlib=$(dirname "$(ldd "$(dirname "$bin")/.forge-lock-run-wrapped" | awk '/libpam.so/ { print $3 }')")/security
+  sway=$(nix build --no-link --print-out-paths 'nixpkgs#sway^out' 2>/dev/null) || return 1
+  wtype=$(nix build --no-link --print-out-paths 'nixpkgs#wtype^out' 2>/dev/null) || return 1
+  asuser bash "$PWD/tests/lock-headless.sh" "$bin" "" "$pamlib" "$sway" "$wtype"
+}
+check "lock-headless" ss_lock
 check "screensaver-window-rule" grep -qF 'forge\\.screensaver' "/home/$U/.config/hypr/forge/screensaver.lua"
 # the animated wallpaper rests while it shows (forge-wallpause)
 mkdir -p "$ss_dir/wp"

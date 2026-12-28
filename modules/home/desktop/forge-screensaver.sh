@@ -53,7 +53,7 @@ pids() {
 why() {
   [ -e "$off_file" ] && echo off
   [ -e "$dir/gamemode" ] && echo gamemode
-  pgrep -u "$(id -u)" -f '/bin/hyprlock( |$)|hyprlock-wrapped' >/dev/null && echo locked
+  pgrep -u "$(id -u)" -f '/bin/hyprlock( |$)|hyprlock-wrapped|forge-lock-run' >/dev/null && echo locked
   local clients ws
   clients=$(hyprctl -j clients 2>/dev/null) || clients='[]'
   ws=$(hyprctl -j monitors 2>/dev/null | jq -c '[.[].activeWorkspace.id]' 2>/dev/null) || ws='[]'
@@ -89,7 +89,7 @@ watch() {
   n0=$(pids | wc -l)
   while :; do
     n=$(pids | wc -l)
-    if [ "$n" -lt "$n0" ] || [ "$n" -eq 0 ] || pgrep -u "$(id -u)" -f '/bin/hyprlock( |$)|hyprlock-wrapped' >/dev/null; then
+    if [ "$n" -lt "$n0" ] || [ "$n" -eq 0 ] || pgrep -u "$(id -u)" -f '/bin/hyprlock( |$)|hyprlock-wrapped|forge-lock-run' >/dev/null; then
       stop
       break
     fi

@@ -13,3 +13,8 @@ hl.window_rule({
 	opaque = true,
 	opacity = "1.0 override 1.0 override",
 })
+
+-- The lock screen (forge-lock): if it fails while the session is locked,
+-- another one (hyprlock) may take over instead of the "lock screen
+-- crashed" screen.
+hl.config({ misc = { allow_session_lock_restore = true } })

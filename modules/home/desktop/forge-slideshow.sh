@@ -13,6 +13,7 @@ now=$(date +%s)
 last=$(cat "$stamp" 2>/dev/null || echo 0)
 [ $((now - last)) -ge $(($(get interval) * 60 - 30)) ] || exit 0
 pgrep -x hyprlock >/dev/null && exit 0
+pgrep -u "$(id -u)" -f forge-lock-run >/dev/null && exit 0
 [ "$(forge-gamemode status)" = on ] && exit 0
 [ "$(hyprctl -j activewindow 2>/dev/null | jq -r '.fullscreen // 0')" != 0 ] && exit 0
 

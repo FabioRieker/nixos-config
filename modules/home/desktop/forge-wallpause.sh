@@ -37,7 +37,7 @@ why() {
     mons=$(hyprctl -j monitors 2>/dev/null) || return 0
     clients=$(hyprctl -j clients 2>/dev/null) || clients='[]'
   fi
-  if { [ -n "$st" ] && [ -e "$st/locked" ]; } || { [ -z "$st" ] && pgrep -u "$(id -u)" -f '/bin/hyprlock( |$)|hyprlock-wrapped' >/dev/null; }; then
+  if { [ -n "$st" ] && [ -e "$st/locked" ]; } || { [ -z "$st" ] && pgrep -u "$(id -u)" -f '/bin/hyprlock( |$)|hyprlock-wrapped|forge-lock-run' >/dev/null; }; then
     echo locked
   fi
   if { [ -n "$st" ] && [ -e "$st/screensaver" ]; } || { [ -z "$st" ] && [ -e "$dir/screensaver" ]; }; then

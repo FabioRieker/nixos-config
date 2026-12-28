@@ -47,6 +47,8 @@
 
   # hyprlock needs a PAM service; idle handling is HyDE's own hypridle setup.
   programs.hyprlock.enable = true;
+  # the screensaver lock screen (forge-lock) checks the password the same way
+  security.pam.services.forge-lock = { };
   # programs.hyprlock also enables a hypridle user service; HyDE already starts
   # its own (hyde-Hyprland-idle), and two daemons double every idle action.
   services.hypridle.enable = lib.mkForce false;

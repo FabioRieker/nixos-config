@@ -2,16 +2,22 @@
 name = "forge-screensaver"
 version = "0.1.0"
 edition = "2021"
-description = "Animated text-mode screensaver: a logo and the time, told through thirteen small scenes"
+description = "Animated text-mode screensaver and lock screen: a logo and the time, told through small scenes"
 license = "MIT"
 
 [[bin]]
 name = "forge-screensaver-run"
 path = "src/main.rs"
 
+[[bin]]
+name = "forge-lock-run"
+path = "src/lock.rs"
+
 [dependencies]
 libc = "0.2"
 fontdue = "0.9"
+smithay-client-toolkit = "0.21"
+wayland-client = "0.31"
 
 [profile.release]
 opt-level = 3
