@@ -1,0 +1,174 @@
+# ElSeto boot splash (Plymouth script theme).
+#
+# Boot: the letters gather out of drifting dust (frame-0 ... frame-N, drawn
+# at build time by the screensaver), then hold with a slow breathing glow.
+# Shutdown and reboot: the finished logo straight away, with the glow.
+# A disk password or a question shows a prompt and dots under the logo;
+# boot messages show small at the bottom.
+#
+# @BG@ and @FRAMES@ are filled in at build time (default.nix).
+
+Window.SetBackgroundTopColor(@BG@);
+Window.SetBackgroundBottomColor(@BG@);
+
+frames = @FRAMES@;
+# the refresh function runs 50 times a second; the frames are 20 a second
+ticks_per_frame = 2.5;
+# one breath of the glow, in refresh ticks (4 s)
+breath = 200;
+
+mode = Plymouth.GetMode();
+if (mode == "boot" || mode == "resume") {
+  global.frame = 0;
+} else {
+  global.frame = frames - 1;
+}
+global.tick = 0;
+global.hold_tick = 0;
+global.shown = -1;
+global.sw = -1;
+global.sh = -1;
+global.scale = 1;
+
+first = Image("frame-0.png");
+global.iw = first.GetWidth();
+global.ih = first.GetHeight();
+
+logo = Sprite();
+logo.SetZ(10);
+glow = Sprite();
+glow.SetZ(5);
+glow.SetOpacity(0);
+glow_img = Image("glow.png");
+
+prompt = Sprite();
+prompt.SetZ(20);
+dots = Sprite();
+dots.SetZ(20);
+message = Sprite();
+message.SetZ(20);
+bullet = Image("bullet.png");
+
+fun load(n) {
+  img = Image("frame-" + n + ".png");
+  if (global.scale < 1) {
+    img = img.Scale(Math.Int(global.iw * global.scale), Math.Int(global.ih * global.scale));
+  }
+  return img;
+}
+
+# Place everything for the current screen; the NVIDIA card can take over
+# from the firmware's display part-way through, with another size.
+fun layout() {
+  global.sw = Window.GetWidth();
+  global.sh = Window.GetHeight();
+  global.scale = 1;
+  # the logo at most 60 % of the width (an ultrawide shows it at its size)
+  if (global.sw > 0 && global.iw > global.sw * 0.6) {
+    global.scale = global.sw * 0.6 / global.iw;
+  }
+  w = Math.Int(global.iw * global.scale);
+  h = Math.Int(global.ih * global.scale);
+  global.lx = Window.GetX() + Math.Int((global.sw - w) / 2);
+  global.ly = Window.GetY() + Math.Int(global.sh * 0.45 - h / 2);
+  global.lh = h;
+  logo.SetPosition(global.lx, global.ly);
+  g = glow_img;
+  if (global.scale < 1) {
+    g = g.Scale(w, h);
+  }
+  glow.SetImage(g);
+  glow.SetPosition(global.lx, global.ly);
+  global.shown = -1;
+}
+
+fun refresh() {
+  if (Window.GetWidth() != global.sw || Window.GetHeight() != global.sh) {
+    layout();
+  }
+  global.tick++;
+  if (global.frame < frames - 1) {
+    f = Math.Int(global.tick / ticks_per_frame);
+    if (f > frames - 1) {
+      f = frames - 1;
+    }
+    global.frame = f;
+  }
+  if (global.frame != global.shown) {
+    logo.SetImage(load(global.frame));
+    global.shown = global.frame;
+  }
+  if (global.frame == frames - 1) {
+    # the hold: the halo fades in, then breathes between 8 % and 35 %
+    global.hold_tick++;
+    k = (1 - Math.Cos(global.hold_tick * 2 * Math.Pi / breath)) / 2;
+    fade_in = Math.Min(global.hold_tick / 50, 1);
+    glow.SetOpacity(fade_in * (0.08 + 0.27 * k));
+  }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun text(s, size, r, g, b) {
+  return Image.Text(s, r, g, b, 1, "Sans " + size);
+}
+
+fun below(sprite, img, dy) {
+  sprite.SetImage(img);
+  sprite.SetPosition(Window.GetX() + Math.Int((global.sw - img.GetWidth()) / 2), global.ly + global.lh + dy);
+}
+
+# Disk password: the prompt, then one amber dot per character typed.
+global.ndots = 0;
+fun set_dots(n) {
+  n = Math.Min(n, 32);
+  x0 = Window.GetX() + Math.Int((global.sw - n * 26) / 2);
+  i = 0;
+  while (i < n) {
+    if (i >= global.ndots) {
+      global.dot[i] = Sprite(bullet);
+      global.dot[i].SetZ(20);
+    }
+    global.dot[i].SetPosition(x0 + i * 26, global.ly + global.lh + 72);
+    i++;
+  }
+  # dots past the count (after a backspace) go away
+  while (i < global.ndots) {
+    global.dot[i] = NULL;
+    i++;
+  }
+  global.ndots = n;
+}
+
+fun display_password(prompt_text, count) {
+  below(prompt, text(prompt_text, 13, 0.85, 0.80, 0.74), 30);
+  set_dots(count);
+}
+Plymouth.SetDisplayPasswordFunction(display_password);
+
+fun display_question(prompt_text, entry) {
+  below(prompt, text(prompt_text, 13, 0.85, 0.80, 0.74), 30);
+  below(dots, text(entry, 13, 0.85, 0.60, 0.36), 70);
+  dots.SetOpacity(1);
+}
+Plymouth.SetDisplayQuestionFunction(display_question);
+
+fun display_normal() {
+  prompt.SetImage(Image.Text(" ", 0, 0, 0, 0, "Sans 13"));
+  dots.SetOpacity(0);
+  set_dots(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal);
+
+fun show_message(s) {
+  img = text(s, 11, 0.43, 0.38, 0.35);
+  message.SetImage(img);
+  message.SetPosition(Window.GetX() + Math.Int((global.sw - img.GetWidth()) / 2), Window.GetY() + global.sh - 60);
+}
+Plymouth.SetMessageFunction(show_message);
+
+fun hide_message(s) {
+  message.SetImage(Image.Text(" ", 0, 0, 0, 0, "Sans 11"));
+}
+Plymouth.SetHideMessageFunction(hide_message);
+
+layout();
