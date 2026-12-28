@@ -45,10 +45,24 @@
             (label :class "icon" :text "󰓃")
             (label :xalign 0 :hexpand true :limit-width 34 :text {s.desc})
             (label :class "check" :visible {s.active} :text "󰄬")))))
+    (box :class "sep" :visible {arraylength(audio.hp ?: []) > 0})
+    (hpprofiles)
     (box :class "sep")
     (eqpresets)
     (box :class "sep")
     (footer :text "Sound Settings..." :cmd "pavucontrol")))
+
+; correction profile of the headphone outputs (forge-audio profile), shown
+; while they exist
+(defwidget hpprofiles []
+  (box :visible {arraylength(audio.hp ?: []) > 0} :orientation "v" :space-evenly false :spacing 2
+    (section :title "Perfil EQ")
+    (for p in {audio.hp ?: []}
+      (button :class "item ${p.active ? 'active' : ''}" :onclick "forge-pop hp-profile ${p.id}"
+        (box :space-evenly false :spacing 10
+          (label :class "icon" :text "󰋋")
+          (label :xalign 0 :hexpand true :text {p.label})
+          (label :class "check" :visible {p.active} :text "󰄬"))))))
 
 ; equaliser presets for the current output (forge-eq)
 (defwidget eqpresets []

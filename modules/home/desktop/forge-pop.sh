@@ -78,11 +78,14 @@ toggle() {
 }
 
 audio() {
-  local sink src eq
+  local sink src eq hp
   sink=$(forge-eq real 2>/dev/null || pactl get-default-sink 2>/dev/null)
   eq=$(forge-eq get 2>/dev/null || echo flat)
   src=$(pactl get-default-source 2>/dev/null)
-  jq -cn --arg sink "$sink" --arg src "$src" --arg eq "$eq" \
+  # headphone EQ profiles (forge-audio), only while its outputs exist
+  hp='[]'
+  pactl list short sinks 2>/dev/null | cut -f2 | grep -qx forge_hp_eq && hp=$(forge-audio profiles json 2>/dev/null || echo '[]')
+  jq -cn --arg sink "$sink" --arg src "$src" --arg eq "$eq" --argjson hp "$hp" \
     --argjson sinks "$(pactl -f json list sinks 2>/dev/null || echo '[]')" \
     --argjson srcs "$(pactl -f json list sources 2>/dev/null || echo '[]')" '
     def vol: ((.volume | to_entries | map(.value.value_percent | rtrimstr("%") | tonumber) | add) / ((.volume | length) | if . == 0 then 1 else . end) | floor);
@@ -96,7 +99,8 @@ audio() {
       hasmic: ($m.name != null),
       sinks: [$sinks[] | select(.name != "forge_eq") | {name, desc: .description, active: (.name == $sink)}],
       outdesc: (($sinks | map(select(.name == $sink))[0].description) // ""),
-      eq: $eq
+      eq: $eq,
+      hp: $hp
     }'
 }
 
@@ -202,6 +206,8 @@ case "${1:-}" in
     e update cc="$(cc)"
     ;;
   eq) forge-eq set "$2"; e update audio="$(audio)" ;;
+  # restarts the headphone outputs (~1 s), longer than eww lets a click run
+  hp-profile) setsid -f forge-audio profile "$2" >/dev/null 2>&1 ;;
   notifications) close_all; swaync-client -op -sw >/dev/null ;;
   set-volume) pactl set-sink-volume @DEFAULT_SINK@ "$(printf '%.0f' "$2")%"; e update audio="$(audio)" ;;
   mute) pactl set-sink-mute @DEFAULT_SINK@ toggle; e update audio="$(audio)" ;;
