@@ -43,7 +43,7 @@ start_video() { # video
     printf '%s\n' "$1" >"$state"
     return 0
   fi
-  opts=(-l background -o "no-audio loop hwdec=auto-safe panscan=1.0 keepaspect=yes video-sync=display-resample")
+  opts=(-l background -o "no-audio loop hwdec=auto-safe $(frame_opts "$1" "$mon") keepaspect=yes video-sync=display-resample")
   [ "$(get pause_fullscreen)" != false ] && opts=(-p -a FULL "${opts[@]}")
   # in a scope of its own: started from a service (login, a rebuild) it
   # would otherwise end with that service
@@ -57,6 +57,27 @@ start_video() { # video
     sleep 0.05
   done
   stop_videos "$pid"
+}
+
+# mpv options that frame a video like forge-wallscale frames a picture
+# (forge-wallscale adjust: MODE X Y ZOOM). panscan=1 fills the screen;
+# video-pan moves the picture by a share of its own size, so the part that
+# does not fit is worked out from the video and screen sizes.
+frame_opts() { # video monitor
+  local fr vw vh sw sh
+  read -r -a fr < <(forge-wallscale adjust "$1")
+  [ "${fr[*]}" = "fill 0.500 0.500 1.000" ] && { echo "panscan=1.0"; return; }
+  IFS=, read -r vw vh < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$1" | head -1)
+  read -r sw sh < <(hyprctl -j monitors | jq -r --arg m "$2" '.[] | select(.name == $m) | "\(.width) \(.height)"')
+  awk -v m="${fr[0]}" -v x="${fr[1]}" -v y="${fr[2]}" -v z="${fr[3]}" -v vw="${vw:-0}" -v vh="${vh:-0}" -v sw="${sw:-0}" -v sh="${sh:-0}" 'BEGIN {
+    if (vw <= 0 || vh <= 0 || sw <= 0 || sh <= 0) { print "panscan=1.0"; exit }
+    if (m == "fit") s = (sw / vw < sh / vh ? sw / vw : sh / vh) * z
+    else s = (sw / vw > sh / vh ? sw / vw : sh / vh) * z
+    w = vw * s; h = vh * s
+    px = (w > sw) ? (0.5 - x) * (w - sw) / w : 0
+    py = (h > sh) ? (0.5 - y) * (h - sh) / h : 0
+    printf "panscan=%s video-zoom=%.4f video-pan-x=%.4f video-pan-y=%.4f\n", (m == "fit" ? "0.0" : "1.0"), log(z) / log(2), px, py
+  }'
 }
 
 poster_of() { # video -> picture for the colours and the first frame
@@ -91,7 +112,7 @@ case "${f,,}" in
     poster=$(poster_of "$f") || exit 1
     # the poster fades in with the usual transition; the video starts once it
     # has landed, so the switch from poster to moving picture is seamless
-    FORGE_WALL_POSTER=1 hyde-shell wallpaper.sh -G -s "$poster" &
+    FORGE_WALL_POSTER=1 FORGE_WALL_ADJUST_FOR="$f" hyde-shell wallpaper.sh -G -s "$poster" &
     hyde=$!
     dur=0.7
     # shellcheck disable=SC1090

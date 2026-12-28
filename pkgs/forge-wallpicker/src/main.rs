@@ -7,8 +7,15 @@
 //!
 //!   Enter / click        open a category, apply a wallpaper
 //!   Alt+F / the heart    add or remove a favourite
+//!   Alt+A / the frame    adjust how the wallpaper sits on the screen
 //!   typing               filter;  Esc clears the filter first
 //!   Esc / Alt+Left       back
+//!
+//! Adjust shows the whole picture with the screen's frame over it: drag or
+//! arrows move it, scroll or +/- zoom, F fits the whole picture instead
+//! (over a blurred copy of itself), R centres again, Enter applies and keeps
+//! it (~/.config/forge/wallpaper-adjust, see adjust.rs), Esc leaves it as
+//! it was.
 //!
 //! Applying goes through `forge-wallapply FILE` when it exists, otherwise
 //! HyDE's `wallpaper.sh -G -s FILE`, so transitions and colours are handled
@@ -18,6 +25,7 @@
 //!   forge-wallpicker --settings   straight to the settings
 //!   forge-wallpicker --warm       render missing thumbnails and exit
 
+mod adjust;
 mod data;
 mod thumbs;
 
@@ -101,6 +109,21 @@ list.settings row:selected { background-color: alpha(@forge-accent, 0.30); }
 .setting { font-size: 16px; color: @forge-fg; }
 .value { font-size: 16px; color: alpha(@forge-fg, 0.60); }
 .check { color: @forge-accent; }
+button.frame-btn, button.frame-btn:hover, button.frame-btn:active {
+  background: none; border: none; box-shadow: none; padding: 0; margin: 6px;
+  min-width: 0; min-height: 0; outline: none; opacity: 0; transition: opacity 140ms ease;
+}
+flowboxchild:hover button.frame-btn, flowboxchild:selected button.frame-btn { opacity: 1; }
+.adjust-bar { margin-top: 12px; }
+.adjust-info { font-size: 15px; color: alpha(@forge-fg, 0.65); }
+button.action {
+  border-radius: 12px; padding: 7px 18px; margin-left: 8px; font-size: 15px;
+  background: alpha(@forge-fg, 0.06); color: @forge-fg;
+  border: 1px solid alpha(@forge-fg, 0.10); box-shadow: none; outline: none;
+}
+button.action:hover { background: alpha(@forge-fg, 0.14); }
+button.action.primary { background: alpha(@forge-accent, 0.85); color: @forge-accent-fg; border-color: transparent; }
+button.action.primary:hover { background: @forge-accent; }
 "#;
 
 // ------------------------------------------------------------------ colours
@@ -252,6 +275,224 @@ fn heart_art(size: i32, fg: Rgb) -> gtk::DrawingArea {
     a
 }
 
+/// A frame-corners mark in a tile's lower corner: opens the framing view.
+fn frame_button(fg: Rc<Cell<Rgb>>) -> gtk::Button {
+    let area = gtk::DrawingArea::builder().content_width(30).content_height(30).build();
+    area.set_draw_func(move |_, cr, w, h| {
+        let (cx, cy) = (w as f64 / 2.0, h as f64 / 2.0);
+        let corners = |cr: &gtk::cairo::Context, dy: f64| {
+            let (a, l) = (8.0, 6.0);
+            for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+                cr.move_to(cx + sx * a, cy + sy * (a - l) + dy);
+                cr.line_to(cx + sx * a, cy + sy * a + dy);
+                cr.line_to(cx + sx * (a - l), cy + sy * a + dy);
+            }
+        };
+        cr.set_line_cap(gtk::cairo::LineCap::Round);
+        cr.set_line_join(gtk::cairo::LineJoin::Round);
+        corners(cr, 1.0);
+        cr.set_source_rgba(0.0, 0.0, 0.0, 0.35);
+        cr.set_line_width(3.2);
+        let _ = cr.stroke();
+        corners(cr, 0.0);
+        let Rgb(r, g, b) = fg.get();
+        cr.set_source_rgba(r, g, b, 0.9);
+        cr.set_line_width(1.8);
+        let _ = cr.stroke();
+        cr.arc(cx, cy, 1.6, 0.0, std::f64::consts::TAU);
+        let _ = cr.fill();
+    });
+    let button = gtk::Button::builder().child(&area).css_classes(["frame-btn"]).focusable(false).build();
+    button.set_halign(gtk::Align::End);
+    button.set_valign(gtk::Align::End);
+    button.set_tooltip_text(Some("Adjust (Alt+A)"));
+    button.set_cursor_from_name(Some("pointer"));
+    button
+}
+
+// ------------------------------------------------------------------ framing
+
+/// The picture being framed, ready to draw: full size (up to 1600 px) and
+/// a tiny copy that, enlarged, is the blurred background of "fit".
+struct Preview {
+    full: gtk::cairo::ImageSurface,
+    blur: gtk::cairo::ImageSurface,
+    w: f64,
+    h: f64,
+}
+
+fn surface_from(w: usize, h: usize, rgba: &[u8]) -> Option<gtk::cairo::ImageSurface> {
+    let mut s = gtk::cairo::ImageSurface::create(gtk::cairo::Format::ARgb32, w as i32, h as i32).ok()?;
+    let stride = s.stride() as usize;
+    {
+        let mut d = s.data().ok()?;
+        for y in 0..h {
+            for x in 0..w {
+                let (i, o) = ((y * w + x) * 4, y * stride + x * 4);
+                let a = rgba[i + 3] as u32;
+                let pm = |c: u8| ((c as u32 * a + 127) / 255) as u8;
+                // cairo's ARGB32 is B, G, R, A in memory here (little endian)
+                d[o] = pm(rgba[i + 2]);
+                d[o + 1] = pm(rgba[i + 1]);
+                d[o + 2] = pm(rgba[i]);
+                d[o + 3] = a as u8;
+            }
+        }
+    }
+    s.mark_dirty();
+    Some(s)
+}
+
+impl Preview {
+    fn new(w: usize, h: usize, rgba: &[u8]) -> Option<Preview> {
+        let full = surface_from(w, h, rgba)?;
+        let (bw, bh) = (48.0, (48.0 * h as f64 / w as f64).round().max(1.0));
+        let blur = gtk::cairo::ImageSurface::create(gtk::cairo::Format::ARgb32, bw as i32, bh as i32).ok()?;
+        {
+            let cr = gtk::cairo::Context::new(&blur).ok()?;
+            cr.scale(bw / w as f64, bh / h as f64);
+            cr.set_source_surface(&full, 0.0, 0.0).ok()?;
+            cr.source().set_filter(gtk::cairo::Filter::Good);
+            cr.paint().ok()?;
+        }
+        Some(Preview { full, blur, w: w as f64, h: h as f64 })
+    }
+}
+
+/// The framing view's state: the wallpaper, its framing as it is being
+/// changed, and how far the picture moves per unit of x and y on screen
+/// (worked out while drawing, used by dragging).
+struct Adjuster {
+    wallpaper: Wallpaper,
+    framing: Cell<adjust::Framing>,
+    drag_from: Cell<adjust::Framing>,
+    per_unit: Cell<(f64, f64)>,
+    preview: RefCell<Option<Preview>>,
+    area: gtk::DrawingArea,
+    info: gtk::Label,
+    mode: gtk::Button,
+    screen: (f64, f64),
+}
+
+impl Adjuster {
+    fn set(&self, f: adjust::Framing) {
+        let f = f.clamped();
+        self.framing.set(f);
+        let (name, other) = match f.mode {
+            adjust::Mode::Fill => ("Fill the screen", "Fit"),
+            adjust::Mode::Fit => ("Whole picture", "Fill"),
+        };
+        if self.preview.borrow().is_some() {
+            self.info.set_text(&format!("{name}  \u{00B7}  {:.0} %", f.zoom * 100.0));
+        }
+        self.mode.set_label(other);
+        self.area.queue_draw();
+    }
+
+    fn step(&self, dx: f64, dy: f64) {
+        let f = self.framing.get();
+        self.set(adjust::Framing { x: f.x + dx, y: f.y + dy, ..f });
+    }
+
+    fn zoom(&self, by: f64) {
+        let f = self.framing.get();
+        self.set(adjust::Framing { zoom: f.zoom * by, ..f });
+    }
+
+    fn toggle_mode(&self) {
+        let f = self.framing.get();
+        let mode = if f.mode == adjust::Mode::Fill { adjust::Mode::Fit } else { adjust::Mode::Fill };
+        self.set(adjust::Framing { mode, ..f });
+    }
+
+    fn outline(cr: &gtk::cairo::Context, x: f64, y: f64, w: f64, h: f64, fg: Rgb) {
+        cr.rectangle(x - 0.5, y + 0.5, w + 1.0, h + 1.0);
+        cr.set_source_rgba(0.0, 0.0, 0.0, 0.45);
+        cr.set_line_width(3.0);
+        let _ = cr.stroke();
+        cr.rectangle(x, y, w, h);
+        cr.set_source_rgba(fg.0, fg.1, fg.2, 0.95);
+        cr.set_line_width(2.0);
+        let _ = cr.stroke();
+        // thirds, faint, to place a subject
+        cr.set_source_rgba(fg.0, fg.1, fg.2, 0.22);
+        cr.set_line_width(1.0);
+        for i in 1..3 {
+            let t = i as f64 / 3.0;
+            cr.move_to(x + w * t, y);
+            cr.line_to(x + w * t, y + h);
+            cr.move_to(x, y + h * t);
+            cr.line_to(x + w, y + h * t);
+        }
+        let _ = cr.stroke();
+    }
+
+    fn paint(cr: &gtk::cairo::Context, s: &gtk::cairo::ImageSurface, x: f64, y: f64, k: f64, filter: gtk::cairo::Filter) {
+        cr.save().ok();
+        cr.translate(x, y);
+        cr.scale(k, k);
+        if cr.set_source_surface(s, 0.0, 0.0).is_ok() {
+            cr.source().set_filter(filter);
+            let _ = cr.paint();
+        }
+        cr.restore().ok();
+    }
+
+    /// Fill: the whole picture, dimmed, with the screen's part bright and
+    /// framed. Fit: the screen, with the picture over its blurred copy.
+    fn draw(&self, cr: &gtk::cairo::Context, aw: f64, ah: f64, fg: Rgb) {
+        let preview = self.preview.borrow();
+        let Some(p) = preview.as_ref() else { return };
+        let f = self.framing.get();
+        let (sw, sh) = self.screen;
+        let c = adjust::cut(p.w, p.h, sw, sh, f);
+        let m = 6.0;
+        let good = gtk::cairo::Filter::Good;
+        match f.mode {
+            adjust::Mode::Fill => {
+                let k = ((aw - 2.0 * m) / p.w).min((ah - 2.0 * m) / p.h);
+                let (ox, oy) = ((aw - p.w * k) / 2.0, (ah - p.h * k) / 2.0);
+                Self::paint(cr, &p.full, ox, oy, k, good);
+                cr.rectangle(ox, oy, p.w * k, p.h * k);
+                cr.set_source_rgba(0.0, 0.0, 0.0, 0.62);
+                let _ = cr.fill();
+                let (fx, fy, fw, fh) = (ox + c.x * k, oy + c.y * k, c.w * k, c.h * k);
+                cr.save().ok();
+                cr.rectangle(fx, fy, fw, fh);
+                cr.clip();
+                Self::paint(cr, &p.full, ox, oy, k, good);
+                cr.restore().ok();
+                Self::outline(cr, fx, fy, fw, fh, fg);
+                // dragging the frame: it follows the pointer
+                self.per_unit.set(((p.w - c.w) * k, (p.h - c.h) * k));
+            }
+            adjust::Mode::Fit => {
+                let k = ((aw - 2.0 * m) / sw).min((ah - 2.0 * m) / sh);
+                let (fw, fh) = (sw * k, sh * k);
+                let (fx, fy) = ((aw - fw) / 2.0, (ah - fh) / 2.0);
+                cr.save().ok();
+                cr.rectangle(fx, fy, fw, fh);
+                cr.clip();
+                let (bw, bh) = (p.blur.width() as f64, p.blur.height() as f64);
+                let bs = (fw / bw).max(fh / bh);
+                Self::paint(cr, &p.blur, fx + (fw - bw * bs) / 2.0, fy + (fh - bh * bs) / 2.0, bs, gtk::cairo::Filter::Bilinear);
+                cr.set_source_rgba(0.0, 0.0, 0.0, 0.3);
+                let _ = cr.paint();
+                let (dw, dh) = (c.screen_w * k, c.screen_h * k);
+                let (dx, dy) = (fx + (fw - dw) / 2.0, fy + (fh - dh) / 2.0);
+                let s = dw / c.w;
+                cr.rectangle(dx, dy, dw, dh);
+                cr.clip();
+                Self::paint(cr, &p.full, dx - c.x * s, dy - c.y * s, s, good);
+                cr.restore().ok();
+                Self::outline(cr, fx, fy, fw, fh, fg);
+                // dragging the picture inside the frame: the other way round
+                self.per_unit.set((-(p.w - c.w) * s, -(p.h - c.h) * s));
+            }
+        }
+    }
+}
+
 // -------------------------------------------------------------- navigation
 
 #[derive(Clone)]
@@ -261,6 +502,7 @@ enum Screen {
     Animated,
     Settings,
     Choice(&'static str),
+    Adjust(Wallpaper),
 }
 
 struct Tile {
@@ -294,7 +536,15 @@ struct App {
     fg: Rc<Cell<Rgb>>,
     settings: Settings,
     cols: i32,
+    /// the screen's size, for the framing view
+    screen: (f64, f64),
+    adjuster: RefCell<Option<Rc<Adjuster>>>,
     t0: Instant,
+}
+
+/// The text a wallpaper's tile is found by (and filtered on).
+fn tile_text(w: &Wallpaper) -> String {
+    format!("{} {}", w.name, w.path.display())
 }
 
 fn crumb_markup(parts: &[String]) -> String {
@@ -337,6 +587,8 @@ impl App {
             self.select_by_text(&c.label);
         } else if let Some(Screen::Animated) = left {
             self.select_by_text("Animated");
+        } else if let Some(Screen::Adjust(w)) = left {
+            self.select_by_text(&tile_text(&w));
         } else if let Some(Screen::Settings) = left {
             self.select_by_text("Settings");
         } else if let Some(Screen::Choice(k)) = left {
@@ -368,6 +620,7 @@ impl App {
                 Screen::Animated => v.push("Animated".into()),
                 Screen::Settings => v.push("Settings".into()),
                 Screen::Choice(k) => v.push(choice_title(k).into()),
+                Screen::Adjust(w) => v.push(format!("Adjust {}", w.name)),
             }
         }
         v
@@ -380,15 +633,17 @@ impl App {
         self.tiles.borrow_mut().clear();
         *self.flow.borrow_mut() = None;
         *self.list.borrow_mut() = None;
+        *self.adjuster.borrow_mut() = None;
         self.search.set_text("");
         self.crumb.set_markup(&crumb_markup(&self.crumbs()));
         self.back.set_visible(self.stack.borrow().len() > 1);
-        let list_screen = matches!(screen, Screen::Settings | Screen::Choice(_));
+        let list_screen = matches!(screen, Screen::Settings | Screen::Choice(_) | Screen::Adjust(_));
         self.search.set_visible(!list_screen);
         let hint = match &screen {
             Screen::Home => "Enter open  \u{00B7}  type to search  \u{00B7}  Esc close",
             Screen::Animated => "Enter open  \u{00B7}  type to search  \u{00B7}  Esc back",
-            Screen::Grid(_) => "Enter apply  \u{00B7}  Alt+F or the heart: favourite  \u{00B7}  type to search  \u{00B7}  Esc back",
+            Screen::Grid(_) => "Enter apply  \u{00B7}  Alt+F favourite  \u{00B7}  Alt+A adjust  \u{00B7}  type to search  \u{00B7}  Esc back",
+            Screen::Adjust(_) => "Drag or arrows move  \u{00B7}  scroll or +/\u{2212} zoom  \u{00B7}  F fit or fill  \u{00B7}  R centre  \u{00B7}  Enter apply  \u{00B7}  Esc back",
             Screen::Settings => "Enter change  \u{00B7}  Esc back",
             Screen::Choice(_) => "Enter choose  \u{00B7}  Esc back",
         };
@@ -410,6 +665,7 @@ impl App {
             Screen::Grid(c) => self.wallpaper_grid(&c, generation),
             Screen::Settings => self.settings_page(),
             Screen::Choice(k) => self.choice_page(k),
+            Screen::Adjust(w) => self.adjust_page(&w),
         };
         let old = self.content.child_by_name("page");
         if let Some(old) = old {
@@ -639,6 +895,15 @@ impl App {
             }
             let heart = Heart::new(data::is_favourite(&favs, w), self.fg.clone());
             overlay.add_overlay(&heart.button);
+            let frame = frame_button(self.fg.clone());
+            overlay.add_overlay(&frame);
+            let me = Rc::downgrade(self);
+            let wc = w.clone();
+            frame.connect_clicked(move |_| {
+                if let Some(me) = me.upgrade() {
+                    me.go(Screen::Adjust(wc.clone()));
+                }
+            });
             let me = Rc::downgrade(self);
             let (wc, hc) = (w.clone(), heart.clone());
             heart.button.connect_clicked(move |_| {
@@ -646,7 +911,7 @@ impl App {
                     me.toggle(&wc, &hc);
                 }
             });
-            self.add_tile(&flow, &b, format!("{} {}", w.name, w.path.display()), Action::Apply(w.clone()), Some(heart));
+            self.add_tile(&flow, &b, tile_text(w), Action::Apply(w.clone()), Some(heart));
         }
         self.scrolled(&flow)
     }
@@ -674,6 +939,19 @@ impl App {
         }
     }
 
+    fn adjust_selected(self: &Rc<Self>) {
+        let Some(flow) = self.flow.borrow().clone() else { return };
+        let sel = flow.selected_children();
+        let Some(child) = sel.first() else { return };
+        let found = self.tiles.borrow().iter().find(|t| &t.child == child).and_then(|t| match &t.action {
+            Action::Apply(w) => Some(w.clone()),
+            _ => None,
+        });
+        if let Some(w) = found {
+            self.go(Screen::Adjust(w));
+        }
+    }
+
     fn apply(&self, w: &Wallpaper) {
         let path = w.path.to_string_lossy().into_owned();
         let mut cmd = if glib::find_program_in_path("forge-wallapply").is_some() {
@@ -691,6 +969,160 @@ impl App {
             eprintln!("forge-wallpicker: {e}");
         }
         self.window.close();
+    }
+
+    // ----------------------------------------------------------- framing
+
+    fn adjust_page(self: &Rc<Self>, w: &Wallpaper) -> gtk::Widget {
+        let area = gtk::DrawingArea::builder().hexpand(true).vexpand(true).build();
+        area.set_cursor_from_name(Some("grab"));
+        let info = gtk::Label::builder().label("Loading\u{2026}").css_classes(["adjust-info"]).xalign(0.0).hexpand(true).build();
+        let button = |label: &str, tip: &str| {
+            let b = gtk::Button::builder().label(label).css_classes(["action"]).focusable(false).tooltip_text(tip).build();
+            b.set_cursor_from_name(Some("pointer"));
+            b
+        };
+        let centre = button("Centre", "Centred, no zoom (R)");
+        let mode = button("Fit", "Fit the whole picture or fill the screen (F)");
+        let apply = button("Apply", "Apply and keep this framing (Enter)");
+        apply.add_css_class("primary");
+        let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        bar.add_css_class("adjust-bar");
+        bar.append(&info);
+        bar.append(&centre);
+        bar.append(&mode);
+        bar.append(&apply);
+        let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        page.append(&area);
+        page.append(&bar);
+
+        let a = Rc::new(Adjuster {
+            wallpaper: w.clone(),
+            framing: Cell::new(adjust::load(&w.path)),
+            drag_from: Cell::new(adjust::Framing::default()),
+            per_unit: Cell::new((0.0, 0.0)),
+            preview: RefCell::new(None),
+            area: area.clone(),
+            info,
+            mode: mode.clone(),
+            screen: self.screen,
+        });
+        a.set(a.framing.get());
+        *self.adjuster.borrow_mut() = Some(a.clone());
+
+        let (weak, fg) = (Rc::downgrade(&a), self.fg.clone());
+        area.set_draw_func(move |_, cr, w, h| {
+            if let Some(a) = weak.upgrade() {
+                a.draw(cr, w as f64, h as f64, fg.get());
+            }
+        });
+        let drag = gtk::GestureDrag::new();
+        let weak = Rc::downgrade(&a);
+        drag.connect_drag_begin(move |g, _, _| {
+            if let Some(a) = weak.upgrade() {
+                a.drag_from.set(a.framing.get());
+                if let Some(w) = g.widget() {
+                    w.set_cursor_from_name(Some("grabbing"));
+                }
+            }
+        });
+        let weak = Rc::downgrade(&a);
+        drag.connect_drag_update(move |_, dx, dy| {
+            let Some(a) = weak.upgrade() else { return };
+            let (ux, uy) = a.per_unit.get();
+            let f = a.drag_from.get();
+            let mv = |d: f64, u: f64| if u.abs() > 0.5 { d / u } else { 0.0 };
+            a.set(adjust::Framing { x: f.x + mv(dx, ux), y: f.y + mv(dy, uy), ..f });
+        });
+        drag.connect_drag_end(|g, _, _| {
+            if let Some(w) = g.widget() {
+                w.set_cursor_from_name(Some("grab"));
+            }
+        });
+        area.add_controller(drag);
+        let scroll = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
+        let weak = Rc::downgrade(&a);
+        scroll.connect_scroll(move |_, _, dy| {
+            if let Some(a) = weak.upgrade() {
+                a.zoom(if dy < 0.0 { 1.08 } else { 1.0 / 1.08 });
+            }
+            glib::Propagation::Stop
+        });
+        area.add_controller(scroll);
+
+        let weak = Rc::downgrade(&a);
+        centre.connect_clicked(move |_| {
+            if let Some(a) = weak.upgrade() {
+                a.set(adjust::Framing::default());
+            }
+        });
+        let weak = Rc::downgrade(&a);
+        mode.connect_clicked(move |_| {
+            if let Some(a) = weak.upgrade() {
+                a.toggle_mode();
+            }
+        });
+        let me = Rc::downgrade(self);
+        apply.connect_clicked(move |_| {
+            if let Some(me) = me.upgrade() {
+                me.apply_adjusted();
+            }
+        });
+
+        // the picture, upright and at most 1600 px, decoded off the main loop
+        let (tx, rx) = async_channel::bounded(1);
+        let picture = w.picture.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send_blocking(thumbs::preview(&picture, 1600));
+        });
+        let weak = Rc::downgrade(&a);
+        glib::spawn_future_local(async move {
+            let Ok(got) = rx.recv().await else { return };
+            let Some(a) = weak.upgrade() else { return };
+            match got.and_then(|(w, h, px)| Preview::new(w, h, &px)) {
+                Some(p) => {
+                    *a.preview.borrow_mut() = Some(p);
+                    a.set(a.framing.get());
+                }
+                None => a.info.set_text("This picture could not be read"),
+            }
+        });
+        page.upcast()
+    }
+
+    /// Keys of the framing view; None for the ones it leaves to the rest
+    /// (Esc goes back without keeping anything).
+    fn adjust_key(self: &Rc<Self>, a: &Adjuster, key: gdk::Key, mods: gdk::ModifierType) -> Option<glib::Propagation> {
+        if mods.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::ALT_MASK | gdk::ModifierType::SUPER_MASK) {
+            return None;
+        }
+        let step = if mods.contains(gdk::ModifierType::SHIFT_MASK) { 0.1 } else { 0.02 };
+        match key {
+            gdk::Key::Left => a.step(-step, 0.0),
+            gdk::Key::Right => a.step(step, 0.0),
+            gdk::Key::Up => a.step(0.0, -step),
+            gdk::Key::Down => a.step(0.0, step),
+            gdk::Key::plus | gdk::Key::equal | gdk::Key::KP_Add => a.zoom(1.08),
+            gdk::Key::minus | gdk::Key::underscore | gdk::Key::KP_Subtract => a.zoom(1.0 / 1.08),
+            gdk::Key::f | gdk::Key::F => a.toggle_mode(),
+            gdk::Key::r | gdk::Key::R | gdk::Key::c | gdk::Key::C => a.set(adjust::Framing::default()),
+            gdk::Key::Return | gdk::Key::KP_Enter | gdk::Key::ISO_Enter => self.apply_adjusted(),
+            _ => return None,
+        }
+        Some(glib::Propagation::Stop)
+    }
+
+    /// Keeps the framing and puts the wallpaper on screen, with the usual
+    /// transition.
+    fn apply_adjusted(&self) {
+        let Some(a) = self.adjuster.borrow().clone() else { return };
+        if std::env::var_os("FORGE_WALLPICKER_DRY").is_some() {
+            let f = a.framing.get();
+            println!("frame {:?} {:.3} {:.3} {:.3} {}", f.mode, f.x, f.y, f.zoom, a.wallpaper.path.display());
+        } else if let Err(e) = adjust::save(&a.wallpaper.path, a.framing.get()) {
+            eprintln!("forge-wallpicker: framing: {e}");
+        }
+        self.apply(&a.wallpaper);
     }
 
     // ---------------------------------------------------------- settings
@@ -938,6 +1370,8 @@ fn build(gapp: &gtk::Application, start: Screen, t0: Instant) {
         .map(|m| m.geometry())
         .map(|g| (g.width(), g.height()))
         .unwrap_or((1920, 1080));
+    // only its shape matters to the framing view
+    let screen = (geo.0.max(1) as f64, geo.1.max(1) as f64);
     // as many columns as fit in about 62% of the screen, at most 7
     let cols = ((geo.0 as f64 * 0.62 - 48.0) / (TILE + 16 + GAP) as f64).floor().clamp(3.0, 7.0) as i32;
     let width = cols * (TILE + 16) + (cols - 1) * GAP + 2 * (24 + 22) + 24;
@@ -991,6 +1425,8 @@ fn build(gapp: &gtk::Application, start: Screen, t0: Instant) {
         fg: Rc::new(Cell::new(read_fg())),
         settings: Settings::open(),
         cols,
+        screen,
+        adjuster: RefCell::new(None),
         t0,
     });
 
@@ -1060,6 +1496,12 @@ fn build(gapp: &gtk::Application, start: Screen, t0: Instant) {
     keys.connect_key_pressed(move |_, key, _, mods| {
         let Some(me) = me.upgrade() else { return glib::Propagation::Proceed };
         let alt = mods.contains(gdk::ModifierType::ALT_MASK);
+        let adjuster = me.adjuster.borrow().clone();
+        if let Some(a) = adjuster {
+            if let Some(stop) = me.adjust_key(&a, key, mods) {
+                return stop;
+            }
+        }
         match key {
             gdk::Key::Escape => {
                 me.back();
@@ -1071,6 +1513,10 @@ fn build(gapp: &gtk::Application, start: Screen, t0: Instant) {
             }
             gdk::Key::f | gdk::Key::F if alt => {
                 me.toggle_selected();
+                glib::Propagation::Stop
+            }
+            gdk::Key::a | gdk::Key::A if alt => {
+                me.adjust_selected();
                 glib::Propagation::Stop
             }
             gdk::Key::Left | gdk::Key::Right | gdk::Key::Up | gdk::Key::Down | gdk::Key::Home | gdk::Key::End

@@ -149,8 +149,11 @@ fn load(job: &Job) -> Option<Done> {
 /// The thumbnail as 8-bit RGBA. (gdk-pixbuf would do, but its loaders run
 /// in a sandboxed helper process now, far too slow for a grid.)
 fn decode_png(path: &Path) -> Option<(usize, usize, Vec<u8>)> {
-    let file = fs::File::open(path).ok()?;
-    let mut dec = png::Decoder::new(std::io::BufReader::new(file));
+    decode_png_from(std::io::BufReader::new(fs::File::open(path).ok()?))
+}
+
+fn decode_png_from<R: std::io::BufRead + std::io::Seek>(input: R) -> Option<(usize, usize, Vec<u8>)> {
+    let mut dec = png::Decoder::new(input);
     dec.set_transformations(png::Transformations::normalize_to_color8() | png::Transformations::ALPHA);
     let mut reader = dec.read_info().ok()?;
     let mut buf = vec![0; reader.output_buffer_size()?];
@@ -249,4 +252,39 @@ pub fn cover_score(picture: &Path) -> Option<f64> {
     let mean = sum / n;
     let sd = (sq / n - mean * mean).max(0.0).sqrt();
     Some(mean.min(0.6) + sd - 0.8 * dark / n)
+}
+
+/// A picture upright and at most `max` pixels on its longer side, as 8-bit
+/// RGBA, for the framing view (a video without a poster: its first frame).
+pub fn preview(picture: &Path, max: u32) -> Option<(usize, usize, Vec<u8>)> {
+    let mut src = picture.to_path_buf();
+    let mut frame = None;
+    if is_video(&src) {
+        let f = std::env::temp_dir().join(format!("forge-wall-preview-{}.png", std::process::id()));
+        let ok = Command::new("ffmpegthumbnailer")
+            .args(["-s", "0", "-t", "15", "-i"])
+            .arg(&src)
+            .arg("-o")
+            .arg(&f)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if !ok {
+            return None;
+        }
+        src = f.clone();
+        frame = Some(f);
+    }
+    let out = Command::new("magick")
+        .arg(format!("{}[0]", src.display()))
+        .args(["-auto-orient", "-resize", &format!("{max}x{max}>"), "-depth", "8", "png:-"])
+        .stderr(Stdio::null())
+        .output();
+    if let Some(f) = frame {
+        let _ = fs::remove_file(f);
+    }
+    let out = out.ok().filter(|o| o.status.success())?;
+    decode_png_from(std::io::Cursor::new(out.stdout))
 }
