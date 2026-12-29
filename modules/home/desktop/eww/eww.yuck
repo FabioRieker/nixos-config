@@ -283,7 +283,7 @@
         :tooltip {health.update.message ?: ""}
         :text {(health.update.state ?: "") == "" ? "Not run yet" : (health.update.state == "ready" ? "Ready, restart to apply" : health.update.state == "current" ? "Up to date" : health.update.state == "failed" ? "Failed" : health.update.state == "running" ? "Building…" : health.update.message)}))
     (box :class "sep")
-    (footer :text "System Monitor..." :cmd "kitty -e btop")))
+    (footer :text "System Monitor..." :cmd "forge-sysmon")))
 
 (defwidget serverspop []
   (box :class "pop" :orientation "v" :space-evenly false :spacing 10
