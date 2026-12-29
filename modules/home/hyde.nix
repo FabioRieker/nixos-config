@@ -473,6 +473,13 @@ let
   );
   forgeTools = with pkgs; [
     (forgeTool "forge-raise" [ jq ])
+    (forgeTool "forge-quit" [
+      jq
+      gawk
+      gnugrep
+      gnused
+      coreutils
+    ])
     (forgeTool "forge-dropterm" [
       jq
       coreutils

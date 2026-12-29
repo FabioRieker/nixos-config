@@ -406,3 +406,9 @@ hl.layer_rule({ name = "forge_spotlight", match = { namespace = "^forge-spotligh
 hl.bind("SUPER + TAB", hl.dsp.exec_cmd("forge-switcher overview"), {
 	description = "[Window Management] overview of every window",
 })
+
+-- SUPER+Q only closes the window; apps with a tray icon keep running.
+-- SUPER+SHIFT+Q quits the focused app completely (games: window only).
+hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("forge-quit"), {
+	description = "[Window Management] quit the focused app completely",
+})
