@@ -16,7 +16,7 @@ check "nvim-config-writable" asuser test -w "$H/.config/nvim/lua"
 check "nvim-lazy-sync" asuser timeout 300 nvim --headless "+Lazy! sync" +qa
 
 # Zen's theme engine gets the bar's palette (written by forge-contrast)
-check "zen-theme-palette" jq -e '.colors | length == 3' "$H/.cache/hyde/wallbash/zen-theme.json"
+check "zen-theme-palette" asuser jq -e '.colors | length == 3' "$H/.cache/hyde/wallbash/zen-theme.json"
 check "zen-theme-script" bash -c "grep -q zen-theme.json \$(dirname \$(readlink -f /etc/profiles/per-user/$U/bin/zen-beta))/../lib/zen-bin-*/forge.cfg"
 
 # Web app launchers (xdg.desktopEntries land in the per-user profile) and keybinds
