@@ -12,8 +12,8 @@ rm -f "$pidf"
 read -r mw mh < <(hyprctl -j monitors 2>/dev/null | jq -r '[.[] | select(.focused)][0] | "\((.width / .scale) | floor) \((.height / .scale) | floor)"')
 mw=${mw:-1920} mh=${mh:-1080}
 w=$((mw * 70 / 100)) h=$((mh * 70 / 100))
-# the header: nine rows of about 21 px (13 pt) out of the window's height
-head=$(((9 * 21 * 100 + h - 1) / h))
+# the header: ten rows of about 21 px (13 pt) out of the window's height
+head=$(((10 * 21 * 100 + h - 1) / h))
 dir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/forge-sysmon.XXXXXX")
 cat >"$dir/btop.sh" <<RUN
 echo \$\$ >"$pidf"

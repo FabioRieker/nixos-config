@@ -19,8 +19,8 @@ hl.window_rule({
 	match = { class = "^forge-atajos(-hold)?$" },
 	float = true,
 	pin = true,
-	size = "(monitor_w*0.72) (monitor_h*0.42)",
-	move = "(monitor_w*0.14) (monitor_h*0.58+18)",
+	size = "(monitor_w*0.8) (monitor_h*0.5)",
+	move = "(monitor_w*0.1) (monitor_h*0.5+18)",
 	animation = "slide bottom",
 	rounding = 16,
 })

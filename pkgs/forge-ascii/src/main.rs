@@ -176,7 +176,8 @@ fn draw_header(f: &mut Frame, pal: &Palette, logo: &Text, t: f32) {
     f.fill(pal.bg);
     // see-through like the terminal: the frame's background is left out
     let lg = logo_grid(logo);
-    let oy = (f.h - lg.len() as i32) / 2;
+    // at least a row clear above it: the window's edge never cuts it
+    let oy = ((f.h - lg.len() as i32) / 2).max(1);
     let n = lg.len().max(1) as f32;
     // text held to at least 4.5:1 against the dark glass
     let face = pal.main.readable(pal.bg, 7.0);
@@ -256,7 +257,7 @@ fn header(a: &ui::Args) {
         let (c, r) = term::size().unwrap_or((120, 4));
         if (c, r) != (cols, rows) {
             (cols, rows) = (c, r);
-            logo = Some(fitting_logo((cols / 3).clamp(10, 72), (rows - 1).clamp(1, 8), a.get("logo").or(Some("delta")), ui::now_seed()));
+            logo = Some(fitting_logo((cols / 3).clamp(10, 72), (rows - 3).clamp(1, 7), a.get("logo").or(Some("delta")), ui::now_seed()));
             f = Frame::new(cols, rows);
             last.clear();
         }
@@ -542,27 +543,67 @@ fn draw_atajos(f: &mut Frame, pal: &Palette, binds: &[Bind], hint: &str, a: f32)
         .filter(|(_, v)| !v.is_empty())
         .collect();
     let top = 4;
-    let room = (h - top - 1).max(3);
-    // fewest columns (at least 34 wide) that hold everything
-    let flow = |ncols: i32, keep: bool| -> Option<Vec<(i32, i32, &str, Vec<&Bind>, bool)>> {
+    // three rows free at the bottom: one sits below the screen's edge
+    let room = (h - top - 3).max(3);
+    let gap = 3;
+    let colw_for = |n: i32| ((w - 6 - gap * (n - 1)) / n).min(64);
+    // a shortcut's description, broken into lines that fit beside its keys
+    let wrap = |d: &str, width: usize| -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        let mut cur = String::new();
+        for word in d.split(' ') {
+            let len = cur.chars().count();
+            if len > 0 && len + 1 + word.chars().count() > width {
+                out.push(std::mem::take(&mut cur));
+            }
+            if !cur.is_empty() {
+                cur.push(' ');
+            }
+            cur.push_str(word);
+        }
+        out.push(cur);
+        if out.len() > 2 {
+            let mut second: String = out[1..].join(" ").chars().take(width - 1).collect();
+            second.push('…');
+            out.truncate(1);
+            out.push(second);
+        }
+        out
+    };
+    type Line<'b> = (&'b Bind, Vec<String>);
+    // (placed groups, whether everything fitted)
+    let lay = |n: i32, keep: bool| -> (Vec<(i32, i32, &str, i32, Vec<Line>, bool)>, bool) {
+        let colw = colw_for(n);
         let mut out = Vec::new();
         let (mut cx, mut cy) = (0, 0);
         for (g, items) in &groups {
-            let mut rest: &[&Bind] = items;
+            let kw = items.iter().map(|b| b.keys.chars().count()).max().unwrap_or(8).min(colw as usize / 2) as i32;
+            let dw = (colw - kw - 2).max(8) as usize;
+            let lines: Vec<Line> = items.iter().map(|b| (*b, wrap(&b.desc, dw))).collect();
+            let mut rest: &[Line] = &lines;
             let mut cont = false;
             while !rest.is_empty() {
-                // a group goes whole to the next column when it fits there
-                let whole = keep && (rest.len() as i32 + 1) <= room;
-                if cy > 0 && (cy + 3 > room || (whole && cy + 1 + rest.len() as i32 > room)) {
+                let need: i32 = rest.iter().map(|l| l.1.len() as i32).sum::<i32>() + 1;
+                let whole = keep && need <= room;
+                if cy > 0 && (cy + 3 > room || (whole && cy + need > room)) {
                     cx += 1;
                     cy = 0;
                 }
-                if cx >= ncols {
-                    return None;
+                if cx >= n {
+                    return (out, false);
                 }
-                let fit = ((room - cy - 1) as usize).min(rest.len());
-                out.push((cx, cy, *g, rest[..fit].to_vec(), cont));
-                cy += fit as i32 + 2;
+                let (mut used, mut fit) = (1, 0);
+                while fit < rest.len() && used + rest[fit].1.len() as i32 <= room - cy {
+                    used += rest[fit].1.len() as i32;
+                    fit += 1;
+                }
+                if fit == 0 {
+                    cx += 1;
+                    cy = 0;
+                    continue;
+                }
+                out.push((cx, cy, *g, kw, rest[..fit].to_vec(), cont));
+                cy += used + 1;
                 rest = &rest[fit..];
                 cont = true;
                 if !rest.is_empty() {
@@ -571,41 +612,39 @@ fn draw_atajos(f: &mut Frame, pal: &Palette, binds: &[Bind], hint: &str, a: f32)
                 }
             }
         }
-        Some(out)
+        (out, true)
     };
-    let maxcols = ((w - 4) / 36).max(1);
+    let maxcols = ((w - 4) / 38).max(1);
     // groups kept whole when that costs no extra column, split otherwise
-    let fit = |keep: bool| (1..=maxcols).find_map(|n| flow(n, keep).map(|p| (n, p)));
+    let fit = |keep: bool| (1..=maxcols).find_map(|n| match lay(n, keep) {
+        (p, true) => Some((n, p)),
+        _ => None,
+    });
     let (ncols, placed) = match (fit(true), fit(false)) {
         (Some(k), Some(s)) if k.0 > s.0 => s,
         (Some(k), _) => k,
         (None, Some(s)) => s,
-        (None, None) => (maxcols, flow(maxcols * 4, false).unwrap_or_default()),
+        (None, None) => (maxcols, lay(maxcols, false).0),
     };
+    let colw = colw_for(ncols);
     let used = placed.iter().map(|p| p.0).max().unwrap_or(0) + 1;
-    let gap = 4;
-    let colw = ((w - 6 - gap * (ncols - 1)) / ncols).min(62);
     let x0 = (w - used * colw - (used - 1) * gap) / 2;
-    for (cx, cy, g, items, cont) in placed {
+    for (cx, cy, g, kw, items, cont) in placed {
         if cx >= used {
             continue;
         }
         let bx = x0 + cx * (colw + gap);
-        let y = top + cy;
+        let mut y = top + cy;
         let head = if cont { format!("{g} (sigue)") } else { g.to_string() };
         f.text(bx, y, &head, title_c, a);
-        let kw = items.iter().map(|b| b.keys.chars().count()).max().unwrap_or(8).min(colw as usize / 2) as i32;
-        for (k, b) in items.iter().enumerate() {
-            let y = y + 1 + k as i32;
+        y += 1;
+        for (b, lines) in items {
             let keys: String = b.keys.chars().take(kw as usize).collect();
             f.text(bx + kw - keys.chars().count() as i32, y, &keys, key_c, a);
-            let room = (colw - kw - 2).max(4) as usize;
-            let mut d: String = b.desc.chars().take(room).collect();
-            if b.desc.chars().count() > room {
-                d.pop();
-                d.push('…');
+            for l in lines {
+                f.text(bx + kw + 2, y, &l, desc_c, a);
+                y += 1;
             }
-            f.text(bx + kw + 2, y, &d, desc_c, a);
         }
     }
 }
@@ -692,7 +731,7 @@ fn record_atajos(a: &ui::Args) {
     let (sw, sh) = (rec.r.width(), rec.r.height());
     // the panel window, as the rule places it
     let (cw, chh) = (rec.r.cw, rec.r.chh);
-    let (pw, ph) = ((sw as f32 * a.num("width", 0.72f32)) as usize, (sh as f32 * a.num("height", 0.42f32)) as usize);
+    let (pw, ph) = ((sw as f32 * a.num("width", 0.8f32)) as usize, (sh as f32 * a.num("height", 0.5f32)) as usize);
     let (pcols, prows) = ((pw - 2 * 12) / cw, (ph - 12) / chh);
     let font = std::env::var("FORGE_SCREENSAVER_FONT").unwrap_or_else(|_| ui::DEFAULT_FONT.into());
     let mut pr = raster::Raster::new(&font, px, pcols, prows).unwrap_or_else(|e| die(&e));
@@ -1120,7 +1159,7 @@ fn record_sysmon(a: &ui::Args) {
     let glass = pal.bg;
     f.backdrop(&wall, glass, a.num("glass", 0.9f32), glass);
     let mut hf_ = Frame::new(cols, head);
-    let logo = fitting_logo((cols / 3).clamp(10, 72), (head - 1).clamp(1, 8), a.get("logo").or(Some("delta")), a.num("seed", 4u64));
+    let logo = fitting_logo((cols / 3).clamp(10, 72), (head - 3).clamp(1, 7), a.get("logo").or(Some("delta")), a.num("seed", 4u64));
     draw_header(&mut hf_, &pal, &logo, 1.0);
     for y in 0..head {
         for x in 0..cols {

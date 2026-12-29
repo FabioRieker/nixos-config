@@ -52,8 +52,8 @@ rm -f "$gone"
 tsv=$(mktemp "$run/forge-atajos.XXXXXX")
 hyprctl binds -j | jq -r '.[] | [.modmask, .key, .description, .submap] | @tsv' >"$tsv"
 read -r mw mh < <(hyprctl -j monitors 2>/dev/null | jq -r '[.[] | select(.focused)][0] | "\((.width / .scale) | floor) \((.height / .scale) | floor)"')
-# a panel on the bottom edge: 72 % wide, 42 % high (the window rule docks it)
-w=$((${mw:-1920} * 72 / 100)) h=$((${mh:-1080} * 42 / 100))
+# a panel on the bottom edge: 80 % wide, 50 % high (the window rule docks it)
+w=$((${mw:-1920} * 80 / 100)) h=$((${mh:-1080} * 50 / 100))
 class=forge-atajos extra=""
 if [ "$1" = hold ]; then
   class=forge-atajos-hold extra="--hold --until-file $gone"
