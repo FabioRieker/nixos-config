@@ -16,10 +16,10 @@
     enable = true;
     settings = {
       theme = "forge";
-      # Login: Spotify now accepts a different callback for each of the two
-      # clients: the Web API one only takes /ncspot_login, streaming only the
-      # default /login. Its token is cached; if it is ever lost, sign in once
-      # with login_redirect_uri = "http://127.0.0.1:8989/ncspot_login".
+      # Login: the bundled Web API client no longer accepts the default
+      # /login callback, and the streaming client takes nothing else. One
+      # client for both steps keeps a single callback that works.
+      client_id = "65b708073fc0480ea92a077233ca87bd";
       border_type = "Rounded";
       progress_bar_type = "Line";
       enable_media_control = true;
