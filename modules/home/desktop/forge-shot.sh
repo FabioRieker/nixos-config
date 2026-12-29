@@ -55,14 +55,28 @@ case "${1:-}" in
   area)
     geo=$(slurp -d 2>/dev/null) || exit 0
     out="$shots/shot_$(stamp).png"
-    grim -g "$geo" - | satty --filename - --output-filename "$out" \
+    raw=$(mktemp --suffix=.png)
+    grim -g "$geo" "$raw" || { rm -f "$raw"; exit 1; }
+    # the block flash (forge-shotfx) once the picture is taken: never in it
+    command -v forge-shotfx >/dev/null && forge-shotfx flash "$geo"
+    satty --filename "$raw" --output-filename "$out" \
       --early-exit --copy-command wl-copy --actions-on-enter save-to-clipboard,save-to-file \
       --save-after-copy --initial-tool brush >/dev/null 2>&1
+    rm -f "$raw"
+    [ -f "$out" ] && command -v forge-shotfx >/dev/null && forge-shotfx notify "$out"
     ;;
   full)
     out="$shots/shot_$(stamp).png"
-    grim "$out" && wl-copy <"$out" && forge-sound capture &&
-      notify-send -a Screenshot -i "$out" "Screenshot saved" "Copied, and saved to Screenshots"
+    grim "$out" || exit 1
+    if command -v forge-shotfx >/dev/null; then
+      # the flash after the picture, the notification with a block thumbnail
+      forge-shotfx flash
+      wl-copy <"$out" && forge-sound capture
+      forge-shotfx notify "$out"
+    else
+      wl-copy <"$out" && forge-sound capture &&
+        notify-send -a Screenshot -i "$out" "Screenshot saved" "Copied, and saved to Screenshots"
+    fi
     ;;
   record)
     # one key starts and stops (SUPER+ALT+R); a start counts down 3-2-1
