@@ -30,9 +30,11 @@ check "tailscaled" systemctl is-active tailscaled
 
 # --- wallpaper colours in more apps ---
 W=$H/.local/share/wallbash/always
-for t in forge-icons forge-konsole forge-spotify forge-lazygit; do
+for t in forge-icons forge-konsole forge-lazygit; do
   check "wallbash-$t" test -e "$W/$t.dcol"
 done
+# Spotify's colours come from the bar palette (forge-contrast in the waybar hook)
+check "spotify-colors-hook" grep -qF -- '--spotify "$HOME/.cache/hyde/wallbash/spotify-colors.css"' "$H/.local/share/wallbash/theme/waybar.dcol"
 # Icon theme rendered by the hook, selected everywhere, and fast to rebuild
 check "icons-theme-dir" test -e "$H/.local/share/icons/Tela-circle-wallbash/index.theme"
 check "icons-no-stale-cache" test ! -e "$H/.local/share/icons/Tela-circle-wallbash/icon-theme.cache"
