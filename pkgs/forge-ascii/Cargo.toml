@@ -1,0 +1,25 @@
+[package]
+name = "forge-ascii"
+version = "0.1.0"
+edition = "2021"
+description = "Text-mode pieces of the desktop drawn like the screensaver: session menu, monitor header, shortcuts, screenshot flash"
+license = "MIT"
+
+[[bin]]
+name = "forge-powermenu-run"
+path = "src/powermenu.rs"
+
+[[bin]]
+name = "forge-ascii"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+fontdue = "0.9"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "abort"

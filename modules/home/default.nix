@@ -23,6 +23,7 @@
     ./restore.nix
     ./headphones.nix
     ./screensaver.nix
+    ./ascii.nix
   ];
 
   home.username = user;
