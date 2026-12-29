@@ -17,7 +17,7 @@
 //!       over the area given in pixels
 //!   forge-ascii thumb IN OUT.png [--cols C]
 //!       a picture redrawn in half blocks inside a frame (notifications)
-//!   forge-ascii record-atajos OUT.png FILE [--screen WxH] [--font-px PX]
+//!   forge-ascii record-atajos OUT.png|OUT.mp4 FILE [--screen WxH] [--font-px PX] [--still]
 //!       a headless picture of the shortcuts overlay
 //!   forge-ascii record-sysmon OUT.png BTOP.ansi --cols C --rows R [--head N]
 //!       a headless picture of the system monitor: the header over what
@@ -27,6 +27,7 @@
 
 include!("shared.rs");
 mod ui;
+mod atajos5;
 
 use canvas::Canvas;
 use font::{Content, Role, Style, Text};
@@ -518,135 +519,206 @@ fn read_binds(src: &str) -> Vec<Bind> {
 /// The shortcuts as a panel docked on the bottom edge: a one-line title,
 /// then the groups in as few columns as fit, no boxes, every text at least
 /// 4.5:1 against the panel.
-const HINT_KEY: &str = "Esc o cualquier tecla para cerrar";
+const HINT_KEY: &str = "←/→ o 1-0 pestaña · ↑/↓ página · Esc cierra";
 const HINT_HOLD: &str = "suelta Super para cerrar";
 
-fn draw_atajos(f: &mut Frame, pal: &Palette, binds: &[Bind], hint: &str, a: f32) {
-    f.fill(pal.bg);
-    let (w, h) = (f.w, f.h);
-    let title_c = pal.main.readable(pal.bg, 6.0);
-    let key_c = pal.second.readable(pal.bg, 5.0);
-    let desc_c = pal.text.readable(pal.bg, 8.0);
-    let soft = pal.dim.lerp(pal.text, 0.5).readable(pal.bg, 4.6);
-    let rule = pal.dim.lerp(pal.bg, 0.35);
-    // the grip and the title
-    f.text_center(w / 2, 0, "━━━━━━", rule, a);
-    f.text(3, 1, "Atajos de teclado", title_c, a);
-    f.text(w - 3 - hint.chars().count() as i32, 1, hint, soft, a);
-    for x in 2..w - 2 {
-        f.put(x, 2, '─', rule, a);
+/// The tabs: the most used shortcuts first, then one per group.
+const TABS: [&str; 10] = ["Esenciales", "Ventanas", "Mover", "Escritorios", "Apps", "Menús", "Sistema", "Audio", "Capturas", "Fondos"];
+
+/// Window shortcuts that move, focus or resize: their own tab.
+fn is_move(b: &Bind) -> bool {
+    ["foco", "mover", "ensanchar", "estrechar", "acortar", "alargar", "mantener"].iter().any(|p| b.desc.starts_with(p))
+}
+
+/// What "Esenciales" shows, in this order (the first shortcut of each).
+const ESSENTIAL: [&str; 16] = [
+    "terminal",
+    "navegador",
+    "archivos",
+    "buscar apps, archivos y web",
+    "cerrar ventana",
+    "ventana flotante",
+    "pantalla completa",
+    "vista de todas las ventanas",
+    "ir al escritorio 1…10",
+    "historial del portapapeles",
+    "captura de una zona y anotar",
+    "captura de toda la pantalla",
+    "elegir fondo",
+    "monitor del sistema (btop)",
+    "bloquear",
+    "menú de apagado",
+];
+
+/// The panel's logo: five rows by default, --logo-rows 7 for a larger one.
+fn atajos_logo(a: &ui::Args, seed: u64) -> Text {
+    let rows = a.num("logo-rows", 5i32).clamp(3, 8);
+    fitting_logo(if rows <= 5 { 48 } else { 60 }, rows, a.get("logo").or(Some("delta")), seed)
+}
+
+fn tab_binds<'b>(binds: &'b [Bind], tab: usize) -> Vec<&'b Bind> {
+    if tab == 0 {
+        return ESSENTIAL.iter().filter_map(|d| binds.iter().find(|b| b.desc == *d)).collect();
     }
-    // groups as runs of lines: a heading, then its shortcuts
-    let groups: Vec<(&str, Vec<&Bind>)> = GROUPS
-        .iter()
-        .map(|g| (*g, binds.iter().filter(|b| b.group == *g).collect::<Vec<_>>()))
-        .filter(|(_, v)| !v.is_empty())
-        .collect();
-    let top = 4;
-    // three rows free at the bottom: one sits below the screen's edge
-    let room = (h - top - 3).max(3);
-    let gap = 3;
-    let colw_for = |n: i32| ((w - 6 - gap * (n - 1)) / n).min(64);
-    // a shortcut's description, broken into lines that fit beside its keys
-    let wrap = |d: &str, width: usize| -> Vec<String> {
-        let mut out: Vec<String> = Vec::new();
-        let mut cur = String::new();
-        for word in d.split(' ') {
-            let len = cur.chars().count();
-            if len > 0 && len + 1 + word.chars().count() > width {
-                out.push(std::mem::take(&mut cur));
-            }
-            if !cur.is_empty() {
-                cur.push(' ');
-            }
-            cur.push_str(word);
+    match tab {
+        1 => binds.iter().filter(|b| b.group == "Ventanas" && !is_move(b)).collect(),
+        2 => binds.iter().filter(|b| b.group == "Ventanas" && is_move(b)).collect(),
+        _ => {
+            let g = GROUPS[(tab - 2).min(GROUPS.len() - 1)];
+            binds.iter().filter(|b| b.group == g).collect()
         }
-        out.push(cur);
-        if out.len() > 2 {
-            let mut second: String = out[1..].join(" ").chars().take(width - 1).collect();
-            second.push('…');
-            out.truncate(1);
-            out.push(second);
-        }
-        out
-    };
-    type Line<'b> = (&'b Bind, Vec<String>);
-    // (placed groups, whether everything fitted)
-    let lay = |n: i32, keep: bool| -> (Vec<(i32, i32, &str, i32, Vec<Line>, bool)>, bool) {
-        let colw = colw_for(n);
-        let mut out = Vec::new();
-        let (mut cx, mut cy) = (0, 0);
-        for (g, items) in &groups {
-            let kw = items.iter().map(|b| b.keys.chars().count()).max().unwrap_or(8).min(colw as usize / 2) as i32;
-            let dw = (colw - kw - 2).max(8) as usize;
-            let lines: Vec<Line> = items.iter().map(|b| (*b, wrap(&b.desc, dw))).collect();
-            let mut rest: &[Line] = &lines;
-            let mut cont = false;
-            while !rest.is_empty() {
-                let need: i32 = rest.iter().map(|l| l.1.len() as i32).sum::<i32>() + 1;
-                let whole = keep && need <= room;
-                if cy > 0 && (cy + 3 > room || (whole && cy + need > room)) {
-                    cx += 1;
-                    cy = 0;
-                }
-                if cx >= n {
-                    return (out, false);
-                }
-                let (mut used, mut fit) = (1, 0);
-                while fit < rest.len() && used + rest[fit].1.len() as i32 <= room - cy {
-                    used += rest[fit].1.len() as i32;
-                    fit += 1;
-                }
-                if fit == 0 {
-                    cx += 1;
-                    cy = 0;
-                    continue;
-                }
-                out.push((cx, cy, *g, kw, rest[..fit].to_vec(), cont));
-                cy += used + 1;
-                rest = &rest[fit..];
-                cont = true;
-                if !rest.is_empty() {
-                    cx += 1;
-                    cy = 0;
-                }
+    }
+}
+
+/// Keys as keycaps: ▐SUPER▌ ▐Q▌, joined by a thin plus.
+fn keycaps(keys: &str) -> Vec<String> {
+    let mut parts: Vec<String> = Vec::new();
+    for k in keys.split('+') {
+        if k.is_empty() {
+            // "Super++" style: the key is the plus itself
+            if parts.last().map(|l| l.is_empty()).unwrap_or(false) {
+                continue;
             }
-        }
-        (out, true)
-    };
-    let maxcols = ((w - 4) / 38).max(1);
-    // groups kept whole when that costs no extra column, split otherwise
-    let fit = |keep: bool| (1..=maxcols).find_map(|n| match lay(n, keep) {
-        (p, true) => Some((n, p)),
-        _ => None,
-    });
-    let (ncols, placed) = match (fit(true), fit(false)) {
-        (Some(k), Some(s)) if k.0 > s.0 => s,
-        (Some(k), _) => k,
-        (None, Some(s)) => s,
-        (None, None) => (maxcols, lay(maxcols, false).0),
-    };
-    let colw = colw_for(ncols);
-    let used = placed.iter().map(|p| p.0).max().unwrap_or(0) + 1;
-    let x0 = (w - used * colw - (used - 1) * gap) / 2;
-    for (cx, cy, g, kw, items, cont) in placed {
-        if cx >= used {
+            parts.push(String::new());
             continue;
         }
-        let bx = x0 + cx * (colw + gap);
-        let mut y = top + cy;
-        let head = if cont { format!("{g} (sigue)") } else { g.to_string() };
-        f.text(bx, y, &head, title_c, a);
-        y += 1;
-        for (b, lines) in items {
-            let keys: String = b.keys.chars().take(kw as usize).collect();
-            f.text(bx + kw - keys.chars().count() as i32, y, &keys, key_c, a);
-            for l in lines {
-                f.text(bx + kw + 2, y, &l, desc_c, a);
-                y += 1;
-            }
+        parts.push(k.to_uppercase());
+    }
+    parts.into_iter().map(|p| if p.is_empty() { "+".to_string() } else { p }).collect()
+}
+
+fn keycaps_width(keys: &str) -> i32 {
+    let caps = keycaps(keys);
+    caps.iter().map(|c| c.chars().count() as i32 + 4).sum::<i32>() + (caps.len() as i32 - 1).max(0) * 3
+}
+
+/// The shortcuts as a panel docked on the bottom edge: a box-drawn frame
+/// with the logo, tabs on the frame, keys as keycaps, two columns at most.
+fn draw_atajos(f: &mut Frame, pal: &Palette, binds: &[Bind], tab: usize, page: usize, logo: &Text, hint: &str, a: f32) -> usize {
+    f.fill(pal.bg);
+    let (w, h) = (f.w, f.h);
+    let frame_c = pal.main.lerp(pal.bg, 0.25);
+    let title_c = pal.main.readable(pal.bg, 7.0);
+    let desc_c = pal.text.readable(pal.bg, 9.0);
+    let soft = pal.dim.lerp(pal.text, 0.5).readable(pal.bg, 4.6);
+    let cap_bg = pal.bg.lerp(pal.main, 0.2);
+    let cap_c = pal.text.readable(cap_bg, 8.0);
+    // the frame: top and sides; the bottom stays below the screen's edge
+    f.put(1, 0, '╭', frame_c, a);
+    f.put(w - 2, 0, '╮', frame_c, a);
+    for x in 2..w - 2 {
+        f.put(x, 0, '─', frame_c, a);
+    }
+    for y in 1..h {
+        f.put(1, y, '│', frame_c, a);
+        f.put(w - 2, y, '│', frame_c, a);
+    }
+    // header: the logo, the title, the hint
+    let lg = logo_grid(logo);
+    let n = lg.len().max(1) as f32;
+    for (y, r) in lg.iter().enumerate() {
+        for (x, &(ch, role)) in r.iter().enumerate() {
+            let c = match role {
+                Role::Face => title_c.lerp(pal.second.readable(pal.bg, 6.0), y as f32 / n * 0.7),
+                Role::Shade => pal.shade.lerp(title_c, 0.2),
+                Role::None => continue,
+            };
+            f.put(4 + x as i32, 2 + y as i32, ch, c, a);
         }
     }
+    let lw = lg.first().map(|r| r.len()).unwrap_or(0) as i32;
+    let ty = 2 + lg.len() as i32 / 2 - 1;
+    f.text(lw + 8, ty, "Atajos de teclado", title_c, a);
+    f.text(lw + 8, ty + 1, hint, soft, a);
+    // the tabs, set into a rule under the header
+    let ry = 3 + lg.len() as i32;
+    for x in 2..w - 2 {
+        f.put(x, ry, '─', frame_c, a);
+    }
+    f.put(1, ry, '├', frame_c, a);
+    f.put(w - 2, ry, '┤', frame_c, a);
+    let labels: Vec<String> = TABS.iter().enumerate().map(|(i, t)| format!(" {} {} ", i + 1, t)).collect();
+    let total: i32 = labels.iter().map(|l| l.chars().count() as i32 + 2).sum::<i32>() + (labels.len() as i32 - 1) * 2;
+    let mut x = ((w - total) / 2).max(3);
+    for (i, l) in labels.iter().enumerate() {
+        let lw = l.chars().count() as i32;
+        f.put(x, ry, '┤', frame_c, a);
+        if i == tab {
+            for k in 0..lw {
+                f.tint(x + 1 + k, ry, pal.main.readable(pal.bg, 5.0), a);
+            }
+            f.text(x + 1, ry, l, pal.bg, a);
+        } else {
+            f.text(x + 1, ry, l, soft, a);
+        }
+        f.put(x + 1 + lw, ry, '├', frame_c, a);
+        x += lw + 4;
+    }
+    // a soft fade on the rule at both ends
+    for (k, ch) in ['▓', '▒', '░'].iter().enumerate() {
+        f.put(2 + k as i32, ry, *ch, frame_c.lerp(pal.bg, 0.4), a);
+        f.put(w - 3 - k as i32, ry, *ch, frame_c.lerp(pal.bg, 0.4), a);
+    }
+    // the shortcuts: two columns, keycaps three rows high; pages when a
+    // tab holds more than fits
+    let items = tab_binds(binds, tab);
+    let top = ry + 2;
+    let room = (h - top - 3).max(3);
+    let per = (room / 3).max(1);
+    let cap = (per * 2) as usize;
+    let pages = items.len().div_ceil(cap).max(1);
+    let page = page.min(pages - 1);
+    let items: Vec<&Bind> = items.into_iter().skip(page * cap).take(cap).collect();
+    let ncols = if items.len() as i32 > per { 2 } else { 1 };
+    let per = if ncols == 1 { items.len() as i32 } else { (items.len() as i32 + 1) / 2 };
+    let cols: Vec<&[&Bind]> = items.chunks(per.max(1) as usize).collect();
+    // each column as wide as its own keys and texts; both centred together
+    let widths: Vec<(i32, i32)> = cols
+        .iter()
+        .map(|c| (c.iter().map(|b| keycaps_width(&b.keys)).max().unwrap_or(8), c.iter().map(|b| b.desc.chars().count() as i32).max().unwrap_or(8)))
+        .collect();
+    let gap = 12;
+    let span: i32 = widths.iter().map(|(k, d)| k + 3 + d).sum::<i32>() + gap * (widths.len() as i32 - 1);
+    let mut bx = ((w - span) / 2).max(4);
+    let y0 = top + ((room - per * 3) / 2).max(0);
+    let edge = pal.main.readable(pal.bg, 4.5);
+    let low = edge.lerp(pal.bg, 0.55);
+    for (c, col) in cols.iter().enumerate() {
+        let (kw, dw) = widths[c];
+        for (r, b) in col.iter().enumerate() {
+            let y = y0 + r as i32 * 3;
+            let mut x = bx + kw - keycaps_width(&b.keys);
+            for (k, label) in keycaps(&b.keys).iter().enumerate() {
+                if k > 0 {
+                    f.text(x, y + 1, " + ", soft, a);
+                    x += 3;
+                }
+                let lw = label.chars().count() as i32;
+                // ╭───╮ / │ Q │ / ╰───╯, the lower edge darker like a shadow
+                f.put(x, y, '╭', edge, a);
+                f.put(x + lw + 3, y, '╮', edge, a);
+                f.put(x, y + 1, '│', edge, a);
+                f.put(x + lw + 3, y + 1, '│', low, a);
+                f.put(x, y + 2, '╰', low, a);
+                f.put(x + lw + 3, y + 2, '╯', low, a);
+                for k in 1..lw + 3 {
+                    f.put(x + k, y, '─', edge, a);
+                    f.put(x + k, y + 2, '─', low, a);
+                }
+                f.text(x + 2, y + 1, label, cap_c, a);
+                x += lw + 4;
+            }
+            f.text(bx + kw + 3, y + 1, &b.desc, desc_c, a);
+        }
+        bx += kw + 3 + dw + gap;
+    }
+    if pages > 1 {
+        let note = format!(" {} / {}  ↑↓ ", page + 1, pages);
+        let nx = (w - note.chars().count() as i32) / 2;
+        f.text(nx, h - 3, &note, soft, a);
+    }
+    let _ = cap_bg;
+    pages
 }
 
 fn atajos(a: &ui::Args) {
@@ -663,7 +735,8 @@ fn atajos(a: &ui::Args) {
     if a.has("print") {
         let (cols, rows) = (a.num("cols", 300), a.num("rows", 60));
         let mut f = Frame::new(cols, rows);
-        draw_atajos(&mut f, &pal, &binds, HINT_KEY, 1.0);
+        let logo = atajos_logo(a, 1);
+        draw_atajos(&mut f, &pal, &binds, a.num("tab", 0usize).min(9), a.num("page", 0usize), &logo, HINT_KEY, 1.0);
         for y in 0..f.h {
             let line: String = (0..f.w).map(|x| f.ch[(y * f.w + x) as usize]).collect();
             println!("{}", line.trim_end());
@@ -678,12 +751,19 @@ fn atajos(a: &ui::Args) {
             unsafe { libc::dup2(tty.as_raw_fd(), libc::STDIN_FILENO) };
         }
     }
+    // the panel with motion (atajos5.rs); the drawing above is its base
+    if !a.has("still") {
+        atajos5::run(a, binds, pal);
+        return;
+    }
     term::catch_signals();
     let hold = a.has("hold");
     let until = a.get("until-file").map(String::from);
     let t = term::Term::open();
     let (cols, rows) = term::size().unwrap_or((200, 40));
     let hint = if hold { HINT_HOLD } else { HINT_KEY };
+    let logo = atajos_logo(a, ui::now_seed());
+    let (mut tab, mut page) = (0usize, 0usize);
     let mut f = Frame::new(cols, rows);
     let mut buf = Vec::new();
     // the panel's colour is the terminal's own background, so kitty's
@@ -703,14 +783,27 @@ fn atajos(a: &ui::Args) {
                 f = Frame::new(c, r);
             }
         }
-        draw_atajos(&mut f, &pal, &binds, hint, ease_out(now / 0.15));
+        let pages = draw_atajos(&mut f, &pal, &binds, tab, page, &logo, hint, ease_out(now / 0.15));
+        page = page.min(pages - 1);
         write_clear(&f, pal.bg, &mut buf);
         t.write(&buf);
         match ui::read_events(if now < 0.2 { 16 } else if hold { 50 } else { 500 }) {
             None => break,
             Some(evs) => {
-                // any key closes it; the pointer moving does not
-                if !hold && evs.iter().any(|e| !matches!(e, Ev::Hover(..) | Ev::Other)) && now > 0.15 {
+                let mut close = false;
+                for e in evs {
+                    match e {
+                        Ev::Left | Ev::BackTab => (tab, page) = ((tab + TABS.len() - 1) % TABS.len(), 0),
+                        Ev::Right | Ev::Tab => (tab, page) = ((tab + 1) % TABS.len(), 0),
+                        Ev::Up => page = page.saturating_sub(1),
+                        Ev::Down => page = (page + 1).min(pages - 1),
+                        Ev::Char(c) if ('1'..='9').contains(&c) => (tab, page) = ((c as usize - '1' as usize).min(TABS.len() - 1), 0),
+                        Ev::Char('0') => (tab, page) = (9, 0),
+                        Ev::Hover(..) | Ev::Other | Ev::FocusOut | Ev::Click(..) => {}
+                        _ => close = true,
+                    }
+                }
+                if close && !hold && now > 0.15 {
                     break;
                 }
             }
@@ -731,15 +824,42 @@ fn record_atajos(a: &ui::Args) {
     let (sw, sh) = (rec.r.width(), rec.r.height());
     // the panel window, as the rule places it
     let (cw, chh) = (rec.r.cw, rec.r.chh);
-    let (pw, ph) = ((sw as f32 * a.num("width", 0.8f32)) as usize, (sh as f32 * a.num("height", 0.5f32)) as usize);
+    let (pw, ph) = ((sw as f32 * a.num("width", 0.66f32)) as usize, (sh as f32 * a.num("height", 0.6f32)) as usize);
     let (pcols, prows) = ((pw - 2 * 12) / cw, (ph - 12) / chh);
     let font = std::env::var("FORGE_SCREENSAVER_FONT").unwrap_or_else(|_| ui::DEFAULT_FONT.into());
     let mut pr = raster::Raster::new(&font, px, pcols, prows).unwrap_or_else(|e| die(&e));
+    let logo = atajos_logo(a, a.num("seed", 3u64));
     let mut f = Frame::new(pcols as i32, prows as i32);
-    draw_atajos(&mut f, &pal, &binds, HINT_KEY, 1.0);
     let mut cv = Canvas::new(pcols as i32, prows as i32, Rgb(0, 0, 0));
-    f.to_canvas(&mut cv);
-    pr.draw(&cv);
+    // the tabs shown, one after another: (tab, seconds)
+    let parse = |t: &str| -> Option<(usize, usize)> {
+        let mut it = t.split('.');
+        Some((it.next()?.parse::<usize>().ok()?.min(9), it.next().and_then(|p| p.parse().ok()).unwrap_or(0)))
+    };
+    let shown: Vec<((usize, usize), f32)> = match a.get("tabs") {
+        Some(l) => l.split(',').filter_map(parse).map(|t| (t, 1.3)).collect(),
+        None => vec![((0, 0), 2.2), ((1, 0), 1.3), ((2, 0), 1.3), ((4, 0), 1.3), ((4, 1), 1.3), ((8, 0), 1.3)],
+    };
+    let v5 = !a.has("still");
+    let mut pics: Vec<Vec<u8>> = Vec::new();
+    if !v5 {
+        for &((tab, page), _) in &shown {
+            draw_atajos(&mut f, &pal, &binds, tab, page, &logo, HINT_KEY, 1.0);
+            f.to_canvas(&mut cv);
+            pr.draw(&cv);
+            pics.push(pr.fb.clone());
+        }
+    }
+    let pic_at = |t: f32| -> usize {
+        let mut acc = 0.5 + 0.38;
+        for (i, &(_, d)) in shown.iter().enumerate() {
+            acc += d;
+            if t < acc {
+                return i;
+            }
+        }
+        shown.len() - 1
+    };
     let (tw, th) = (pr.width(), pr.height());
     let wall = ui::wallpaper_pixels(sw, sh, false).unwrap_or_else(|| vec![pal.bg; sw * sh]);
     // the blur behind the glass: a small copy, read back smoothly
@@ -753,11 +873,10 @@ fn record_atajos(a: &ui::Args) {
         let p = |x, y| small[y * bw + x];
         p(x0, y0).lerp(p(x0 + 1, y0), dx).lerp(p(x0, y0 + 1).lerp(p(x0 + 1, y0 + 1), dx), dy)
     };
-    let border = pal.main.lerp(pal.bg, 0.35);
     let radius = 16.0f32;
     let sink = 18usize; // below the edge: the bottom corners stay hidden
     let px0 = (sw - pw) / 2;
-    let (up, stay, down) = (0.38f32, a.num("seconds", 2.4f32), 0.3f32);
+    let (up, stay, down) = (0.38f32, if v5 { atajos5::DEMO_SECONDS } else { shown.iter().map(|s| s.1).sum::<f32>() }, 0.3f32);
     let total = 0.5 + up + stay + down + 0.5;
     let png = out.ends_with(".png");
     let mut fb = vec![0u8; sw * sh * 3];
@@ -768,7 +887,13 @@ fn record_atajos(a: &ui::Args) {
             0.0
         } else if t < 0.5 + up {
             let u = (t - 0.5) / up;
-            1.0 - (1.0 - u).powi(3)
+            if v5 {
+                // ease out with a slight overshoot
+                let (c1, c3) = (0.35f32, 1.35f32);
+                1.0 + c3 * (u - 1.0).powi(3) + c1 * (u - 1.0).powi(2)
+            } else {
+                1.0 - (1.0 - u).powi(3)
+            }
         } else if t < 0.5 + up + stay {
             1.0
         } else {
@@ -776,6 +901,18 @@ fn record_atajos(a: &ui::Args) {
             1.0 - u * u
         };
         let top = sh as f32 - (ph - sink) as f32 * k;
+        let owned;
+        let pfb: &Vec<u8> = if v5 {
+            let pt = a.num("demo-at", (t - 0.5).max(0.0));
+            let st = atajos5::scripted(&binds, pt);
+            atajos5::draw(&mut f, &pal, &binds, &st, &logo, atajos5::HINT, pt);
+            f.to_canvas(&mut cv);
+            pr.draw(&cv);
+            owned = pr.fb.clone();
+            &owned
+        } else {
+            &pics[pic_at(t)]
+        };
         let py0 = top.round() as i64;
         for y in 0..sh {
             for x in 0..sw {
@@ -798,12 +935,7 @@ fn record_atajos(a: &ui::Args) {
                         if tx < tw && ty < th {
                             let o = (ty * tw + tx) * 3;
                             let add = |g: u8, t: u8, b: u8| (g as i32 + t as i32 - b as i32).clamp(0, 255) as u8;
-                            p = Rgb(add(p.0, pr.fb[o], pal.bg.0), add(p.1, pr.fb[o + 1], pal.bg.1), add(p.2, pr.fb[o + 2], pal.bg.2));
-                        }
-                        // a 2 px edge along the top and the sides
-                        let edge = d > -2.0 || (cy == 0.0 && (fx < 2.0 || fx > pw as f32 - 2.0)) || fy < 2.0;
-                        if edge {
-                            p = p.lerp(border, 0.85);
+                            p = Rgb(add(p.0, pfb[o], pal.bg.0), add(p.1, pfb[o + 1], pal.bg.1), add(p.2, pfb[o + 2], pal.bg.2));
                         }
                         c = w.lerp(p, cover);
                     }
@@ -1198,7 +1330,7 @@ fn record_sysmon(a: &ui::Args) {
 }
 
 fn main() {
-    let a = ui::Args::parse(&["json", "no-palette", "print", "hold", "help"]);
+    let a = ui::Args::parse(&["json", "no-palette", "print", "hold", "help", "still"]);
     if a.has("help") {
         println!("{}", include_str!("main.rs").lines().take_while(|l| l.starts_with("//!")).map(|l| l.trim_start_matches("//!").strip_prefix(' ').unwrap_or("")).collect::<Vec<_>>().join("\n"));
         return;

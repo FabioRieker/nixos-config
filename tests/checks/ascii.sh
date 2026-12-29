@@ -27,6 +27,9 @@ ax_binds() {
     asuser forge-ascii atajos "$ax_dir/binds.tsv" --print --no-palette 2>/dev/null | grep -q Ventanas
 }
 check "atajos-from-live-binds" ax_binds
+# the window tabs split moving and focus out; the panel renders with motion
+check "atajos-mover-tab" asuser sh -c "forge-ascii atajos $ax_dir/binds.tsv --print --no-palette --tab 2 | grep -q foco a la izquierda"
+check "atajos-panel-record" asuser sh -c "forge-ascii record-atajos $ax_dir/atajos.png $ax_dir/binds.tsv --demo-at 2 --no-palette >/dev/null && test -s $ax_dir/atajos.png"
 check "shot-thumbnail" asuser sh -c "magick -size 320x180 gradient:red-blue $ax_dir/in.png && forge-ascii thumb $ax_dir/in.png $ax_dir/t.png && test -s $ax_dir/t.png"
 # the monitor's btop finds NVML (the GPU box), its settings and colours
 check "sysmon-btop-gpu" asuser sh -c 'b=$(grep -o "/nix/store/[^ ]*/bin/btop" "$(command -v forge-sysmon)" | head -1); grep -aq /run/opengl-driver "$b"'

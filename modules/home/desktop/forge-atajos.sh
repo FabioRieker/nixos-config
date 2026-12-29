@@ -52,8 +52,8 @@ rm -f "$gone"
 tsv=$(mktemp "$run/forge-atajos.XXXXXX")
 hyprctl binds -j | jq -r '.[] | [.modmask, .key, .description, .submap] | @tsv' >"$tsv"
 read -r mw mh < <(hyprctl -j monitors 2>/dev/null | jq -r '[.[] | select(.focused)][0] | "\((.width / .scale) | floor) \((.height / .scale) | floor)"')
-# a panel on the bottom edge: 80 % wide, 50 % high (the window rule docks it)
-w=$((${mw:-1920} * 80 / 100)) h=$((${mh:-1080} * 50 / 100))
+# a panel on the bottom edge: 66 % wide, 60 % high (the window rule docks it)
+w=$((${mw:-1920} * 66 / 100)) h=$((${mh:-1080} * 60 / 100))
 class=forge-atajos extra=""
 if [ "$1" = hold ]; then
   class=forge-atajos-hold extra="--hold --until-file $gone"
@@ -62,6 +62,6 @@ fi
 # shellcheck disable=SC2016 # expanded by the inner shell
 exec kitty --class "$class" --title "Atajos" \
   -o initial_window_width="$w" -o initial_window_height="$h" -o remember_window_size=no \
-  -o window_padding_width="8 12 0 12" -o background_opacity=0.84 -o font_size=12 \
+  -o window_padding_width="8 12 0 12" -o background_opacity=0.84 -o font_size=13 \
   -o hide_window_decorations=yes -o confirm_os_window_close=0 \
   sh -c 'echo $$ >"$1"; forge-ascii atajos "$2" $3; rm -f "$1"' _ "$pidf" "$tsv" "$extra"
