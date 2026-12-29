@@ -12,6 +12,9 @@
 //!       [--font-px PX] [--fps F] [--size WxH] [--seconds S] [--at T]
 //!       a headless preview (nothing is ever executed)
 //!
+//! The icons are pictures sent with kitty's graphics protocol (sharp at any
+//! size); --no-pictures draws them in half blocks instead.
+//!
 //! --dry-run (or FORGE_POWERMENU_DRY_RUN=1) prints the command instead of
 //! running it; FORGE_POWERMENU_LOG=FILE also appends it there.
 
@@ -100,6 +103,11 @@ struct Menu {
     backdrop: Option<Vec<Rgb>>,
     backdrop_t: f32,
     seed: u64,
+    /// cell size in pixels when the icons are real pictures (kitty)
+    cell: Option<(usize, usize)>,
+    /// per card: the picture to show now (id, cell x, cell y), if any
+    want: Vec<Option<(u32, i32, i32)>>,
+    pics: std::collections::HashMap<u32, Vec<u8>>,
 }
 
 fn layout(cols: i32, rows: i32) -> Vec<Card> {
@@ -126,7 +134,24 @@ impl Menu {
         let top = cards[0].y as f32;
         let area = (cols as f32 / 2.0, top * 0.48, (cols as f32 * 0.55).min(160.0), (top * 0.42).max(3.0));
         let logo = font::build(&Content::Logo, style, cols, rows, area);
-        Menu { cols, rows, pal, logo, cards, sel: 2, confirm: None, acting: None, parts: Vec::new(), closing: None, backdrop: None, backdrop_t: 0.0, seed }
+        Menu {
+            cols,
+            rows,
+            pal,
+            logo,
+            cards,
+            sel: 2,
+            confirm: None,
+            acting: None,
+            parts: Vec::new(),
+            closing: None,
+            backdrop: None,
+            backdrop_t: 0.0,
+            seed,
+            cell: None,
+            want: vec![None; 5],
+            pics: Default::default(),
+        }
     }
 
     fn card_at(&self, x: i32, y: i32) -> Option<usize> {
@@ -159,12 +184,13 @@ impl Menu {
         let (ox, oy) = c.icon_origin();
         let mut rng = Rng::new(self.seed ^ 0x706d);
         let (cx, cy) = (ox as f32 + c.n as f32 / 2.0, (oy as f32 + c.n as f32 / 2.0) / 2.0);
-        for py in 0..c.n {
-            for px in 0..c.n {
+        for k in 0..(c.n * c.n * 2) {
+            let (px, py) = ((k / 2) % c.n, (k / 2) / c.n);
+            {
                 if ACTIONS[i].icon.cover(px, py, c.n) < 0.5 {
                     continue;
                 }
-                let (x, y) = ((ox + px) as f32, (oy + py) as f32 / 2.0);
+                let (x, y) = ((ox + px) as f32 + rng.range(-0.4, 0.4), (oy + py) as f32 / 2.0 + rng.range(-0.25, 0.25));
                 let (dx, dy) = (x - cx, (y - cy) * 2.0);
                 let d = (dx * dx + dy * dy).sqrt().max(0.5);
                 let sp = rng.range(6.0, 30.0);
@@ -235,6 +261,42 @@ impl Menu {
             }
         }
         None
+    }
+
+    /// The picture's size in pixels for card `i`.
+    fn pic_size(&self, i: usize) -> (usize, usize) {
+        let (cw, chh) = self.cell.unwrap_or((8, 16));
+        let n = self.cards[i].n as usize;
+        (n * cw, n / 2 * chh)
+    }
+
+    /// Picture id for card `i` in a look: 0 dim, 1 chosen, 2 asking again, 3 lit up.
+    fn pic_id(i: usize, look: u32) -> u32 {
+        10 + i as u32 * 4 + look
+    }
+
+    /// The RGBA of a picture, drawn the first time it is needed.
+    fn pic(&mut self, id: u32) -> &Vec<u8> {
+        if !self.pics.contains_key(&id) {
+            let i = ((id - 10) / 4) as usize;
+            let look = (id - 10) % 4;
+            let (w, h) = self.pic_size(i);
+            let pal = self.pal.clone();
+            let red = pal.red.readable(pal.bg, 5.0);
+            let col = move |v: f32| -> [u8; 3] {
+                let base = pal.main.lerp(pal.second, v * 0.9);
+                let c = match look {
+                    0 => base.lerp(pal.bg, 0.5).saturate(0.7),
+                    2 => base.lerp(red, 0.8),
+                    3 => base.lerp(Rgb(255, 255, 255), 0.45),
+                    _ => base,
+                };
+                [c.0, c.1, c.2]
+            };
+            let px = icons::rgba(ACTIONS[i].icon, w, h, &col);
+            self.pics.insert(id, px);
+        }
+        &self.pics[&id]
     }
 
     fn icon_color(&self, i: usize, px: i32, py: i32, lit: bool) -> Rgb {
@@ -318,10 +380,34 @@ impl Menu {
                 pal.dim.lerp(pal.bg, 0.25)
             };
             f.boxed(card.x, card.y, card.w, card.h, border, a_card, sel);
-            // the icon in half-block pixels; dissolving when acting
+            // the icon: a real picture in kitty, half-block pixels otherwise;
+            // when chosen it lights up and breaks into dust
             let (ox, oy) = card.icon_origin();
             let act_t = acting.and_then(|(j, t0)| (j == i).then_some(t0));
+            if self.cell.is_some() {
+                let look = if act_t.is_some() {
+                    3
+                } else if warn {
+                    2
+                } else if sel {
+                    1
+                } else {
+                    0
+                };
+                let shown = t > 0.12
+                    && self.closing.is_none()
+                    && match acting {
+                        None => true,
+                        Some((j, t0)) if j == i => t - t0 < 0.14,
+                        Some((_, t0)) => t - t0 < 0.5,
+                    };
+                self.want[i] = shown.then_some((Self::pic_id(i, look), ox, oy / 2));
+                // the other cards fade back while one is acting: their pictures go
+            }
             for py in 0..card.n {
+                if self.cell.is_some() {
+                    break;
+                }
                 for px in 0..card.n {
                     let cov = a.icon.cover(px, py, card.n);
                     if cov <= 0.0 {
@@ -460,6 +546,10 @@ fn run(a: &ui::Args) {
     let mut diff = term::Diff::new();
     let start = Instant::now();
     let mut first = None;
+    // crisp icons through kitty's graphics protocol when the cell size is known
+    m.cell = if a.has("no-pictures") { None } else { ui::cell_px() };
+    let mut shown: Vec<Option<(u32, i32, i32)>> = vec![None; 5];
+    let mut sent = std::collections::HashSet::new();
     let frame = 1.0 / fps;
     let mut next = 0.0f32;
     let out = loop {
@@ -479,6 +569,27 @@ fn run(a: &ui::Args) {
         m.draw(now, &mut f);
         f.to_canvas(&mut cv);
         t.write(diff.frame(&cv));
+        if m.cell.is_some() {
+            for i in 0..5 {
+                let w = m.want[i];
+                if w != shown[i] {
+                    let mut out = Vec::new();
+                    if let Some((old, _, _)) = shown[i] {
+                        out.extend(ui::kitty_hide(old));
+                    }
+                    if let Some((id, x, y)) = w {
+                        if sent.insert(id) {
+                            let (pw, ph) = m.pic_size(i);
+                            let px = m.pic(id).clone();
+                            out.extend(ui::kitty_send(id, pw, ph, &px));
+                        }
+                        out.extend(ui::kitty_place(id, x, y));
+                    }
+                    t.write(&out);
+                    shown[i] = w;
+                }
+            }
+        }
         if first.is_none() {
             first = Some(t_start.elapsed());
         }
@@ -497,6 +608,7 @@ fn run(a: &ui::Args) {
             }
         }
     };
+    t.write(&ui::kitty_clear());
     t.write(b"\x1b]111\x07");
     drop(t);
     if std::env::var_os("FORGE_POWERMENU_TIMING").is_some() {
@@ -591,6 +703,9 @@ fn record(a: &ui::Args) {
     let mut m = Menu::new(cols, rows, ui::palette(a), style_for(a, seed), seed);
     m.backdrop = ui::wallpaper_pixels(cols as usize, rows as usize * 2, false);
     m.backdrop_t = -1.0;
+    if !a.has("no-pictures") {
+        m.cell = Some((rec.r.cw, rec.r.chh));
+    }
     let steps = ui::script(a.get("keys").unwrap_or(""), a.num("gap", 0.6f32));
     let at: f32 = a.num("at", 0.0f32);
     let seconds: f32 = a.num("seconds", steps.last().map(|s| s.0).unwrap_or(1.0) + 1.5);
@@ -607,7 +722,17 @@ fn record(a: &ui::Args) {
         }
         let done = m.finished(t).is_some();
         m.draw(t, &mut f);
-        if t >= at && (!rec.frame(&f) || png) {
+        let mut pics: Vec<(i32, i32, usize, usize, Vec<u8>)> = Vec::new();
+        if m.cell.is_some() {
+            for i in 0..5 {
+                if let Some((id, x, y)) = m.want[i] {
+                    let (pw, ph) = m.pic_size(i);
+                    pics.push((x, y, pw, ph, m.pic(id).clone()));
+                }
+            }
+        }
+        let refs: Vec<(i32, i32, usize, usize, &[u8])> = pics.iter().map(|p| (p.0, p.1, p.2, p.3, p.4.as_slice())).collect();
+        if t >= at && (!rec.frame_with(&f, &refs) || png) {
             break;
         }
         t += dt;
@@ -622,7 +747,7 @@ fn record(a: &ui::Args) {
 }
 
 fn main() {
-    let a = ui::Args::parse(&["dry-run", "no-palette", "print", "help"]);
+    let a = ui::Args::parse(&["dry-run", "no-palette", "print", "help", "no-pictures"]);
     if a.has("help") {
         println!("{}", include_str!("powermenu.rs").lines().take_while(|l| l.starts_with("//!")).map(|l| l.trim_start_matches("//!").strip_prefix(' ').unwrap_or("")).collect::<Vec<_>>().join("\n"));
         return;

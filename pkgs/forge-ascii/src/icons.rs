@@ -80,3 +80,32 @@ impl Icon {
         k as f32 / 16.0
     }
 }
+
+/// The icon as a crisp RGBA picture of `w` x `h` pixels (kept square and
+/// centred), 4x4 samples a pixel; `col(v)` colours it from top (0) to
+/// bottom (1).
+pub fn rgba(icon: Icon, w: usize, h: usize, col: &dyn Fn(f32) -> [u8; 3]) -> Vec<u8> {
+    let n = w.min(h).max(1) as f32;
+    let (ox, oy) = ((w as f32 - n) / 2.0, (h as f32 - n) / 2.0);
+    let mut out = vec![0u8; w * h * 4];
+    for y in 0..h {
+        for x in 0..w {
+            let mut k = 0;
+            for sy in 0..4 {
+                for sx in 0..4 {
+                    let u = ((x as f32 - ox + (sx as f32 + 0.5) / 4.0) / n) * 2.0 - 1.0;
+                    let v = ((y as f32 - oy + (sy as f32 + 0.5) / 4.0) / n) * 2.0 - 1.0;
+                    k += icon.inside(u * 1.08, v * 1.08) as u32;
+                }
+            }
+            if k == 0 {
+                continue;
+            }
+            let c = col(((y as f32 - oy) / n).clamp(0.0, 1.0));
+            let i = (y * w + x) * 4;
+            out[i..i + 3].copy_from_slice(&c);
+            out[i + 3] = (k * 255 / 16) as u8;
+        }
+    }
+    out
+}

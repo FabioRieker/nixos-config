@@ -363,9 +363,41 @@ impl Recorder {
         Ok(Recorder { r, ff, cols: cols as i32, rows: rows as i32, cv: Canvas::new(cols as i32, rows as i32, Rgb(0, 0, 0)) })
     }
     pub fn frame(&mut self, f: &Frame) -> bool {
+        self.frame_with(f, &[])
+    }
+    /// A frame with pictures over it, as kitty shows them: (cell x, cell y,
+    /// width, height in pixels, RGBA).
+    pub fn frame_with(&mut self, f: &Frame, pics: &[(i32, i32, usize, usize, &[u8])]) -> bool {
         f.to_canvas(&mut self.cv);
         self.r.draw(&self.cv);
-        self.ff.stdin.as_mut().map(|s| s.write_all(&self.r.fb).is_ok()).unwrap_or(false)
+        let mut fb = self.r.fb.clone();
+        let fw = self.r.width();
+        let fh = self.r.height();
+        for &(cx, cy, w, h, px) in pics {
+            let (x0, y0) = (cx * self.r.cw as i32, cy * self.r.chh as i32);
+            for y in 0..h {
+                for x in 0..w {
+                    let (tx, ty) = (x0 + x as i32, y0 + y as i32);
+                    if tx < 0 || ty < 0 || tx as usize >= fw || ty as usize >= fh {
+                        continue;
+                    }
+                    let s = (y * w + x) * 4;
+                    let a = px[s + 3] as f32 / 255.0;
+                    if a <= 0.0 {
+                        continue;
+                    }
+                    let o = (ty as usize * fw + tx as usize) * 3;
+                    for k in 0..3 {
+                        fb[o + k] = (fb[o + k] as f32 * (1.0 - a) + px[s + k] as f32 * a) as u8;
+                    }
+                }
+            }
+        }
+        self.ff.stdin.as_mut().map(|s| s.write_all(&fb).is_ok()).unwrap_or(false)
+    }
+    /// A frame already in pixels (RGB, the raster's size).
+    pub fn raw(&mut self, fb: &[u8]) -> bool {
+        self.ff.stdin.as_mut().map(|s| s.write_all(fb).is_ok()).unwrap_or(false)
     }
     pub fn finish(mut self) -> bool {
         drop(self.ff.stdin.take());
@@ -425,4 +457,58 @@ pub fn palette(a: &Args) -> Palette {
 /// Seconds since the epoch, for seeds.
 pub fn now_seed() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1) ^ std::process::id() as u64
+}
+
+/// Cell size in pixels, as the terminal reports it.
+pub fn cell_px() -> Option<(usize, usize)> {
+    let mut ws: libc::winsize = unsafe { std::mem::zeroed() };
+    let r = unsafe { libc::ioctl(libc::STDOUT_FILENO, libc::TIOCGWINSZ, &mut ws) };
+    (r == 0 && ws.ws_xpixel > 0 && ws.ws_col > 0 && ws.ws_row > 0).then(|| (ws.ws_xpixel as usize / ws.ws_col as usize, ws.ws_ypixel as usize / ws.ws_row as usize))
+}
+
+pub fn base64(data: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut o = String::with_capacity(data.len() * 4 / 3 + 4);
+    for c in data.chunks(3) {
+        let b = [c[0], *c.get(1).unwrap_or(&0), *c.get(2).unwrap_or(&0)];
+        let n = (b[0] as u32) << 16 | (b[1] as u32) << 8 | b[2] as u32;
+        o.push(T[(n >> 18) as usize & 63] as char);
+        o.push(T[(n >> 12) as usize & 63] as char);
+        o.push(if c.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
+        o.push(if c.len() > 2 { T[n as usize & 63] as char } else { '=' });
+    }
+    o
+}
+
+/// kitty's graphics protocol: send an RGBA picture under `id` (not shown).
+pub fn kitty_send(id: u32, w: usize, h: usize, rgba: &[u8]) -> Vec<u8> {
+    let b = base64(rgba);
+    let mut out = Vec::with_capacity(b.len() + 256);
+    let chunks: Vec<&[u8]> = b.as_bytes().chunks(4096).collect();
+    for (k, c) in chunks.iter().enumerate() {
+        let more = (k + 1 < chunks.len()) as u8;
+        if k == 0 {
+            let _ = write!(out, "\x1b_Ga=t,f=32,s={w},v={h},i={id},q=2,m={more};");
+        } else {
+            let _ = write!(out, "\x1b_Gm={more};");
+        }
+        out.extend_from_slice(c);
+        out.extend_from_slice(b"\x1b\\");
+    }
+    out
+}
+
+/// Show picture `id` with its top-left corner on cell (x, y), above the text.
+pub fn kitty_place(id: u32, x: i32, y: i32) -> Vec<u8> {
+    format!("\x1b7\x1b[{};{}H\x1b_Ga=p,i={id},p=1,C=1,z=1,q=2\x1b\\\x1b8", y + 1, x + 1).into_bytes()
+}
+
+/// Take picture `id` off the screen (it stays loaded).
+pub fn kitty_hide(id: u32) -> Vec<u8> {
+    format!("\x1b_Ga=d,d=i,i={id},q=2\x1b\\").into_bytes()
+}
+
+/// Forget every picture.
+pub fn kitty_clear() -> Vec<u8> {
+    b"\x1b_Ga=d,d=A,q=2\x1b\\".to_vec()
 }
