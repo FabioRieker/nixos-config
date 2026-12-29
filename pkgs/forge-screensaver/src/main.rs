@@ -1,5 +1,5 @@
 //! forge-screensaver-run: an animated text-mode screensaver. The logo and
-//! the time take turns, each told by one of thirteen scenes at random.
+//! the time take turns, each told by one of forty scenes at random.
 //!
 //!   forge-screensaver-run [--effect NAME] [--logo NAME[,NAME...]|aleatorio]
 //!                         [--fps N] [--clock | --logo-only] [--seed N]

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # forge-screensaver: the animated screensaver (see pkgs/forge-screensaver).
 # The logo and the time take turns on a dark screen, each told by one of
-# thirteen small scenes picked at random; any key, mouse movement or click
+# forty small scenes picked at random; any key, mouse movement or click
 # ends it.
 #
 #   forge-screensaver               start it, unless switched off or something

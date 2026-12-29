@@ -3,7 +3,7 @@
 ss_dir=$(mktemp -d)
 chmod 777 "$ss_dir"
 check "screensaver-bins" asuser sh -c 'command -v forge-screensaver && command -v forge-screensaver-run'
-check "screensaver-thirteen-effects" test "$(asuser forge-screensaver-run list | wc -l)" -eq 13
+check "screensaver-forty-effects" test "$(asuser forge-screensaver-run list | wc -l)" -eq 40
 # A whole scene of every effect at 5 frames a second on a small grid: it
 # runs to the end, draws something, and never shows the machine's name.
 ss_scene() { # EFFECT [ARGS...]

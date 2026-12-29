@@ -20,6 +20,34 @@ mod marea;
 mod mural;
 mod neon;
 mod sumi;
+mod kit;
+mod sakura;
+mod tormenta;
+mod fuegos;
+mod galaxia;
+mod vhs;
+mod laberinto;
+mod ventisca;
+mod magma;
+mod descifrar;
+mod vidriera;
+mod pergamino;
+mod runas;
+mod abismo;
+mod cascada;
+mod eclipse;
+mod hiperespacio;
+mod luciernagas;
+mod linternas;
+mod espejismo;
+mod cometa;
+mod dragon;
+mod engranajes;
+mod escarcha;
+mod estanque;
+mod incienso;
+mod ciudad;
+mod caligrafia;
 
 pub struct Scene {
     pub cols: i32,
@@ -122,6 +150,33 @@ pub const LIST: &[(&str, &str)] = &[
     ("aurora", "cortinas de luz sobre montañas en silueta; las letras brillan"),
     ("mural", "el fondo de pantalla en caracteres, descubierto por un foco que se mueve"),
     ("disolver", "las letras se forman de partículas; con cada minuto los dígitos se rehacen"),
+    ("sakura", "pétalos de cerezo llevados por el viento se posan como letras y vuelan con la última ráfaga"),
+    ("tormenta", "nubes y lluvia; cada relámpago enciende las letras un poco más"),
+    ("fuegos", "cohetes que estallan en el cielo; el destello de cada uno enciende las letras"),
+    ("galaxia", "una galaxia espiral gira; sus estrellas salen de los brazos hacia las letras"),
+    ("vhs", "una cinta vieja en un televisor: nieve, tracking y colores separados hasta que se estabiliza"),
+    ("laberinto", "se excava un laberinto y la luz que lo resuelve va encendiendo las letras"),
+    ("ventisca", "una ventisca; la nieve se pega a las letras y el viento se las lleva"),
+    ("magma", "la lava llena las letras y se enfría en piedra con grietas que aún brillan"),
+    ("descifrar", "un panel de símbolos que un haz va descifrando hasta dejar las letras"),
+    ("vidriera", "una vidriera gótica: se montan los cristales y la luz los atraviesa"),
+    ("pergamino", "un pergamino se desenrolla, la pluma escribe y al final arde por los bordes"),
+    ("runas", "un círculo mágico de runas se dibuja y las letras se encienden en su centro"),
+    ("abismo", "el fondo del mar: medusas luminosas y plancton que se enciende formando las letras"),
+    ("cascada", "una cascada cae entre dos acantilados; el agua se abre alrededor de las letras y al final se las lleva"),
+    ("eclipse", "la luna tapa el sol, sale la corona y las letras aparecen a contraluz"),
+    ("hiperespacio", "las estrellas se estiran en el salto; al salir, las letras llegan de lejos"),
+    ("luciernagas", "luciérnagas sobre la hierba encienden las letras al pasar y acaban parpadeando a la vez"),
+    ("linternas", "farolillos de papel suben desde el río y encienden las letras; al final ellas también se van flotando"),
+    ("espejismo", "un desierto al atardecer; las letras salen temblando del calor con su reflejo en la arena"),
+    ("cometa", "un cometa cruza el cielo y el polvo de su cola enciende las letras; al volver se las lleva"),
+    ("dragon", "un dragón oriental se enrosca alrededor de las letras y las prende en oro"),
+    ("engranajes", "un mecanismo de engranajes de latón encaja las letras una a una"),
+    ("escarcha", "la escarcha crece desde los bordes, las letras se congelan y al final se derriten"),
+    ("estanque", "un estanque de carpas visto desde arriba; las ondas de las gotas hacen brillar las letras"),
+    ("incienso", "varillas de incienso; el humo sube, se enrosca y forma las letras hasta que una corriente se las lleva"),
+    ("ciudad", "una ciudad al anochecer; se encienden las ventanas y las de detrás de las letras forman la palabra"),
+    ("caligrafia", "una plumilla de oro escribe las letras trazo a trazo y termina con una rúbrica"),
 ];
 
 pub fn make(name: &str, sc: &Scene, tm: Tm) -> Option<Box<dyn Effect>> {
@@ -139,6 +194,33 @@ pub fn make(name: &str, sc: &Scene, tm: Tm) -> Option<Box<dyn Effect>> {
         "aurora" => aurora::new(sc, tm),
         "mural" => mural::new(sc, tm),
         "disolver" => disolver::new(sc, tm),
+        "sakura" => sakura::new(sc, tm),
+        "tormenta" => tormenta::new(sc, tm),
+        "fuegos" => fuegos::new(sc, tm),
+        "galaxia" => galaxia::new(sc, tm),
+        "vhs" => vhs::new(sc, tm),
+        "laberinto" => laberinto::new(sc, tm),
+        "ventisca" => ventisca::new(sc, tm),
+        "magma" => magma::new(sc, tm),
+        "descifrar" => descifrar::new(sc, tm),
+        "vidriera" => vidriera::new(sc, tm),
+        "pergamino" => pergamino::new(sc, tm),
+        "runas" => runas::new(sc, tm),
+        "abismo" => abismo::new(sc, tm),
+        "cascada" => cascada::new(sc, tm),
+        "eclipse" => eclipse::new(sc, tm),
+        "hiperespacio" => hiperespacio::new(sc, tm),
+        "luciernagas" => luciernagas::new(sc, tm),
+        "linternas" => linternas::new(sc, tm),
+        "espejismo" => espejismo::new(sc, tm),
+        "cometa" => cometa::new(sc, tm),
+        "dragon" => dragon::new(sc, tm),
+        "engranajes" => engranajes::new(sc, tm),
+        "escarcha" => escarcha::new(sc, tm),
+        "estanque" => estanque::new(sc, tm),
+        "incienso" => incienso::new(sc, tm),
+        "ciudad" => ciudad::new(sc, tm),
+        "caligrafia" => caligrafia::new(sc, tm),
         _ => return None,
     })
 }
