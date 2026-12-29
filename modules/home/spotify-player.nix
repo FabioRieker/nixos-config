@@ -16,9 +16,10 @@
     enable = true;
     settings = {
       theme = "forge";
-      # Spotify no longer accepts the default /login callback for the shared
-      # Web API client; this path is still registered for it.
-      login_redirect_uri = "http://127.0.0.1:8989/ncspot_login";
+      # Login: Spotify now accepts a different callback for each of the two
+      # clients: the Web API one only takes /ncspot_login, streaming only the
+      # default /login. Its token is cached; if it is ever lost, sign in once
+      # with login_redirect_uri = "http://127.0.0.1:8989/ncspot_login".
       border_type = "Rounded";
       progress_bar_type = "Line";
       enable_media_control = true;
