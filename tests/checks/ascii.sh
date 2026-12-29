@@ -22,7 +22,8 @@ check "powermenu-adopt-unadopt" asuser sh -c "XDG_CONFIG_HOME=$ax_dir/cfg forge-
 # the logo for Neovim, the shortcuts from the live binds, the thumbnail
 check "ascii-logo-json" asuser sh -c 'forge-ascii logo --json --no-palette | jq -e ".lines | length > 2"'
 ax_binds() {
-  asuser sh -c "hyprctl binds -j | jq -r '.[] | [.modmask, .key, .description, .submap] | @tsv' > $ax_dir/binds.tsv" &&
+  his=$(ls -t "/run/user/$(id -u "$U")/hypr" 2>/dev/null | head -1)
+  asuser env HYPRLAND_INSTANCE_SIGNATURE="$his" sh -c "hyprctl binds -j | jq -r '.[] | [.modmask, .key, .description, .submap] | @tsv' > $ax_dir/binds.tsv" &&
     asuser forge-ascii atajos "$ax_dir/binds.tsv" --print --no-palette 2>/dev/null | grep -q Ventanas
 }
 check "atajos-from-live-binds" ax_binds
