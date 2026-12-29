@@ -60,6 +60,14 @@ stdenvNoCC.mkDerivation {
           --replace-fail 'exec lua "' 'exec ${lua}/bin/lua "' \
           --replace-fail 'elif command -v lua &>/dev/null' 'elif true' \
           --replace-fail '< <(lua -e' '< <(${lua}/bin/lua -e'
+        # Shells activate HyDE's Lua mode only if readelf finds Lua linked into
+        # Hyprland, but on NixOS that path is a wrapper; look at the program it
+        # wraps. Otherwise every new shell printed "Hyprland lacks Lua support".
+        substituteInPlace Configs/.local/lib/hyde/shell/activate \
+          --replace-fail '_hyprbin=$(find_hyprland_bin) || return 1' \
+                         '_hyprbin=$(find_hyprland_bin) || return 1
+        _hyprbin=$(readlink -f "$_hyprbin")
+        [ -e "''${_hyprbin%/*}/.''${_hyprbin##*/}-wrapped" ] && _hyprbin="''${_hyprbin%/*}/.''${_hyprbin##*/}-wrapped"'
 
         ${renameWrapped}
 
