@@ -248,6 +248,19 @@ in
         # dark, whatever the wallpaper's colours
         "zen.view.window.scheme" = 0;
         "layout.css.prefers-color-scheme.content-override" = 0;
+
+        # memory: tabs left alone for 20 min are unloaded once free memory
+        # runs low (pinned tabs and tabs playing sound are kept); fewer
+        # content processes, one per site (sites stay isolated); no pages
+        # kept in memory for back/forward; a small memory cache
+        "browser.tabs.unloadOnLowMemory" = true;
+        "browser.tabs.min_inactive_duration_before_unload" = 1200000;
+        # "low" means under 15 % of the RAM free (the default, 5 %, is too late)
+        "browser.low_commit_space_threshold_percent" = 15;
+        "dom.ipc.processCount" = 4;
+        "dom.ipc.processCount.webIsolated" = 1;
+        "browser.sessionhistory.max_total_viewers" = 0;
+        "browser.cache.memory.capacity" = 32768;
       };
 
       # Zen draws everything else; only the tab in use gets the accent edge
