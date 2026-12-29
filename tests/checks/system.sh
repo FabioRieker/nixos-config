@@ -3,7 +3,7 @@
 H=/home/$U
 
 # Plymouth splash with our theme, quiet kernel, NVIDIA modules in the initrd
-check "plymouth-theme" test -f /etc/plymouth/themes/forge/forge.plymouth
+check "plymouth-theme" bash -c 't=$(sed -n "s/^Theme=//p" /etc/plymouth/plymouthd.conf); [ "$t" = elseto ] && test -f "/etc/plymouth/themes/$t/$t.plymouth"'
 check "boot-quiet" grep -qw quiet /proc/cmdline
 check "boot-splash" grep -qw splash /proc/cmdline
 check "plymouth-quit" systemctl is-active plymouth-quit.service
