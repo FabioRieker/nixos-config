@@ -56,7 +56,7 @@ summary() { # OLD NEW
   local old=$1 new=$2 diff up add del so sn delta sign
   rule
   if [ "$old" = "$new" ]; then
-    printf '  %s%s✔ Nada que cambiar%s %s(el sistema ya era este)%s\n\n' "$B" "$OK" "$R" "$DIM" "$R"
+    printf '  %s%s󰄬 Nada que cambiar%s %s(el sistema ya era este)%s\n\n' "$B" "$OK" "$R" "$DIM" "$R"
     return
   fi
   diff=$(nvd --color never diff "$old" "$new" 2>/dev/null)
@@ -64,7 +64,7 @@ summary() { # OLD NEW
   add=$(grep -cE '^\[A' <<<"$diff")
   del=$(grep -cE '^\[R' <<<"$diff")
   so=$(size_of "$old") sn=$(size_of "$new")
-  printf '  %s%s✔ Hecho%s\n\n' "$B" "$OK" "$R"
+  printf '  %s%s󰄬 Hecho%s\n\n' "$B" "$OK" "$R"
   printf '  %s↑ actualizados%s %s%3d%s    %s+ nuevos%s %s%3d%s    %s− quitados%s %s%3d%s\n' \
     "$ACC" "$R" "$B" "$up" "$R" "$OK" "$R" "$B" "$add" "$R" "$BAD" "$R" "$B" "$del" "$R"
   if [ -n "$so" ] && [ -n "$sn" ]; then
@@ -101,7 +101,7 @@ summary() { # OLD NEW
 # colours or the progress view, at most 30 lines.
 failure() { # LOG STATUS
   rule
-  printf '  %s%s✘ Algo falló%s %s(código %s)%s\n\n' "$B" "$BAD" "$R" "$DIM" "$2" "$R"
+  printf '  %s%s󰅖 Algo falló%s %s(código %s)%s\n\n' "$B" "$BAD" "$R" "$DIM" "$2" "$R"
   sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\x1b\][^\a]*\a//g; s/\r//g' "$1" |
     awk '
       # an error can sit at the end of a progress line

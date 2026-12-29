@@ -99,7 +99,7 @@ lines() {
   if [ "${u:-0}" -gt 0 ]; then
     row '@A↑@0' sistema "$u actualizaciones pendientes"
   else
-    row '@G✓@0' sistema "al día"
+    row '@G󰄬@0' sistema "al día"
   fi
   printf '\n'
 }
