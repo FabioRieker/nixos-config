@@ -15,6 +15,7 @@
     ./icons.nix
     ./files.nix
     ./spotify.nix
+    ./spotify-player.nix
     ./media.nix
     ./game-library.nix
     ./passwords.nix
