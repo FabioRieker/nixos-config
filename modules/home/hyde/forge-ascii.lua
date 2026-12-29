@@ -12,9 +12,20 @@ hl.window_rule({ name = "forge_sysmon", match = { class = "^forge-sysmon$" }, fl
 hl.bind("SUPER + SHIFT + H", hl.dsp.exec_cmd("forge-atajos"), {
 	description = "[Utilities] atajos de teclado",
 })
-hl.window_rule({ name = "forge_atajos", match = { class = "^forge-atajos(-hold)?$" }, float = true, center = true, dim_around = true })
+-- A panel docked on the bottom edge: it slides up, stays sticking out of the
+-- edge (its bottom corners below it) and slides back down when closed.
+hl.window_rule({
+	name = "forge_atajos",
+	match = { class = "^forge-atajos(-hold)?$" },
+	float = true,
+	pin = true,
+	size = "(monitor_w*0.72) (monitor_h*0.42)",
+	move = "(monitor_w*0.14) (monitor_h*0.58+18)",
+	animation = "slide bottom",
+	rounding = 16,
+})
 -- the held one takes no keys: Super+key combos keep working under it
-hl.window_rule({ name = "forge_atajos_hold", match = { class = "^forge-atajos-hold$" }, no_focus = true, no_anim = true })
+hl.window_rule({ name = "forge_atajos_hold", match = { class = "^forge-atajos-hold$" }, no_focus = true })
 
 -- The screenshot flash: over the whole screen, see-through, never focused,
 -- drawn as it is.

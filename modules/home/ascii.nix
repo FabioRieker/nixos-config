@@ -61,32 +61,35 @@ in
   xdg.configFile."hypr/forge/ascii.lua".source = ./hyde/forge-ascii.lua;
 
   # --- the monitor's btop ---------------------------------------------------
-  # Its own settings file, so a plain `btop` keeps its own. Block graphs,
-  # the GPU box, / and /games, see-through over the terminal's glass.
+  # Its own settings file, so a plain `btop` keeps its own. Four roomy
+  # boxes (CPU, GPU, memory with / and /games, processes), block graphs,
+  # one large CPU graph, no network box.
   xdg.configFile."btop/forge-sysmon.conf".text = ''
     color_theme = "elseto"
     theme_background = false
     truecolor = true
     rounded_corners = true
     graph_symbol = "block"
-    shown_boxes = "cpu mem net proc gpu0"
+    shown_boxes = "cpu mem proc gpu0"
     update_ms = 1000
     proc_sorting = "cpu lazy"
-    proc_gradient = true
+    proc_gradient = false
+    proc_colors = true
     proc_mem_bytes = true
-    show_uptime = true
+    proc_cpu_graphs = false
+    cpu_single_graph = true
+    show_uptime = false
     clock_format = ""
-    show_gpu_info = "On"
+    show_gpu_info = "Off"
     shown_gpus = "nvidia"
-    gpu_mirror_graph = true
+    gpu_mirror_graph = false
     disks_filter = "/ /games"
     use_fstab = false
     only_physical = true
-    show_io_stat = true
+    show_io_stat = false
     mem_graphs = true
-    show_swap = true
+    show_swap = false
     swap_disk = false
-    net_auto = true
     show_battery = false
     save_config_on_exit = false
     log_level = "WARNING"
@@ -99,23 +102,24 @@ in
     # btop colours from the wallpaper (written on each wallpaper change)
     theme[main_bg]=""
     theme[main_fg]="#<wallbash_txt1>"
+    theme[gpu_box]="#<wallbash_3xa7>"
     theme[title]="#<wallbash_txt1>"
-    theme[hi_fg]="#<wallbash_1xa8>"
-    theme[selected_bg]="#<wallbash_1xa3>"
+    theme[hi_fg]="#<wallbash_1xa9>"
+    theme[selected_bg]="#<wallbash_1xa4>"
     theme[selected_fg]="#<wallbash_txt1>"
-    theme[inactive_fg]="#<wallbash_1xa5>"
-    theme[graph_text]="#<wallbash_1xa9>"
-    theme[meter_bg]="#<wallbash_pry2>"
-    theme[proc_misc]="#<wallbash_2xa7>"
-    theme[cpu_box]="#<wallbash_1xa6>"
-    theme[mem_box]="#<wallbash_2xa6>"
-    theme[net_box]="#<wallbash_3xa6>"
-    theme[proc_box]="#<wallbash_4xa6>"
-    theme[div_line]="#<wallbash_1xa4>"
+    theme[inactive_fg]="#<wallbash_1xa8>"
+    theme[graph_text]="#<wallbash_txt1>"
+    theme[meter_bg]="#<wallbash_1xa3>"
+    theme[proc_misc]="#<wallbash_2xa8>"
+    theme[cpu_box]="#<wallbash_1xa7>"
+    theme[mem_box]="#<wallbash_2xa7>"
+    theme[net_box]="#<wallbash_3xa7>"
+    theme[proc_box]="#<wallbash_4xa7>"
+    theme[div_line]="#<wallbash_1xa6>"
     theme[temp_start]="#<wallbash_3xa6>"
     theme[temp_mid]="#<wallbash_2xa7>"
     theme[temp_end]="#<wallbash_1xa9>"
-    theme[cpu_start]="#<wallbash_1xa5>"
+    theme[cpu_start]="#<wallbash_1xa7>"
     theme[cpu_mid]="#<wallbash_1xa7>"
     theme[cpu_end]="#<wallbash_1xa9>"
     theme[free_start]="#<wallbash_3xa4>"
@@ -127,7 +131,7 @@ in
     theme[available_start]="#<wallbash_2xa4>"
     theme[available_mid]="#<wallbash_2xa6>"
     theme[available_end]="#<wallbash_2xa8>"
-    theme[used_start]="#<wallbash_1xa5>"
+    theme[used_start]="#<wallbash_1xa7>"
     theme[used_mid]="#<wallbash_1xa7>"
     theme[used_end]="#<wallbash_1xa9>"
     theme[download_start]="#<wallbash_3xa5>"
@@ -136,7 +140,7 @@ in
     theme[upload_start]="#<wallbash_2xa5>"
     theme[upload_mid]="#<wallbash_2xa7>"
     theme[upload_end]="#<wallbash_2xa9>"
-    theme[process_start]="#<wallbash_1xa6>"
+    theme[process_start]="#<wallbash_1xa8>"
     theme[process_mid]="#<wallbash_1xa7>"
     theme[process_end]="#<wallbash_1xa9>"
   '';

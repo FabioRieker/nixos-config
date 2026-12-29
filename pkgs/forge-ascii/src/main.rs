@@ -178,14 +178,17 @@ fn draw_header(f: &mut Frame, pal: &Palette, logo: &Text, t: f32) {
     let lg = logo_grid(logo);
     let oy = (f.h - lg.len() as i32) / 2;
     let n = lg.len().max(1) as f32;
+    // text held to at least 4.5:1 against the dark glass
+    let face = pal.main.readable(pal.bg, 7.0);
+    let soft = pal.dim.lerp(pal.text, 0.55).readable(pal.bg, 4.6);
     for (y, r) in lg.iter().enumerate() {
         for (x, &(ch, role)) in r.iter().enumerate() {
             let c = match role {
-                Role::Face => pal.main.lerp(pal.second, y as f32 / n * 0.9),
-                Role::Shade => pal.shade,
+                Role::Face => face.lerp(pal.second.readable(pal.bg, 6.0), y as f32 / n * 0.6),
+                Role::Shade => pal.shade.lerp(face, 0.25),
                 Role::None => continue,
             };
-            f.put(2 + x as i32, oy + y as i32, ch, c, smooth(0.0, 0.25, t));
+            f.put(3 + x as i32, oy + y as i32, ch, c, smooth(0.0, 0.25, t));
         }
     }
     let (hh, mm, ss, wd, md, mo) = local_now();
@@ -194,16 +197,16 @@ fn draw_header(f: &mut Frame, pal: &Palette, logo: &Text, t: f32) {
     let date = font::date_es(wd, md, mo).split("   ").map(|w| w.replace(' ', "")).collect::<Vec<_>>().join(" ").to_lowercase();
     let right = f.w - 3;
     let y0 = (f.h - 3).max(0) / 2;
-    f.text(right - clock.chars().count() as i32, y0, &clock, pal.main, 1.0);
-    f.text(right - date.chars().count() as i32, y0 + 1, &date, pal.dim.lerp(pal.text, 0.4), 1.0);
+    f.text(right - clock.chars().count() as i32, y0, &clock, face, 1.0);
+    f.text(right - date.chars().count() as i32, y0 + 1, &date, pal.text.readable(pal.bg, 7.0), 1.0);
     let up = uptime_es();
-    f.text(right - up.chars().count() as i32, y0 + 2, &up, pal.dim.lerp(pal.text, 0.3), 1.0);
+    f.text(right - up.chars().count() as i32, y0 + 2, &up, soft, 1.0);
     let title = "Monitor del sistema";
     let lw = lg.first().map(|r| r.len()).unwrap_or(0) as i32;
-    let tx = (2 + lw + 4).max(f.w / 2 - title.chars().count() as i32 / 2);
-    f.text(tx, f.h / 2, title, pal.text, 1.0);
-    let hint = "q salir · Esc menú · f filtrar · 1-5 paneles";
-    f.text(tx, f.h / 2 + 1, hint, pal.dim, 0.9);
+    let tx = (3 + lw + 6).max(f.w / 2 - title.chars().count() as i32 / 2);
+    f.text(tx, f.h / 2 - 1, title, pal.text.readable(pal.bg, 10.0), 1.0);
+    let hint = "q salir · Esc menú · f filtrar · 1-4 paneles";
+    f.text(tx, f.h / 2, hint, soft, 1.0);
 }
 
 /// Cells whose colour is the frame background are written with the
@@ -253,7 +256,7 @@ fn header(a: &ui::Args) {
         let (c, r) = term::size().unwrap_or((120, 4));
         if (c, r) != (cols, rows) {
             (cols, rows) = (c, r);
-            logo = Some(fitting_logo((cols / 4).clamp(10, 48), (rows - 1).clamp(1, 4), a.get("logo"), ui::now_seed()));
+            logo = Some(fitting_logo((cols / 3).clamp(10, 72), (rows - 1).clamp(1, 8), a.get("logo").or(Some("delta")), ui::now_seed()));
             f = Frame::new(cols, rows);
             last.clear();
         }
@@ -511,70 +514,98 @@ fn read_binds(src: &str) -> Vec<Bind> {
 }
 
 /// Boxes of shortcuts laid out in columns.
-fn draw_atajos(f: &mut Frame, pal: &Palette, binds: &[Bind], logo: &Text, a: f32) {
+/// The shortcuts as a panel docked on the bottom edge: a one-line title,
+/// then the groups in as few columns as fit, no boxes, every text at least
+/// 4.5:1 against the panel.
+const HINT_KEY: &str = "Esc o cualquier tecla para cerrar";
+const HINT_HOLD: &str = "suelta Super para cerrar";
+
+fn draw_atajos(f: &mut Frame, pal: &Palette, binds: &[Bind], hint: &str, a: f32) {
     f.fill(pal.bg);
     let (w, h) = (f.w, f.h);
-    f.boxed(0, 0, w, h, pal.main.lerp(pal.bg, 0.3), a, false);
-    // the small logo and the title
-    let lg = logo_grid(logo);
-    let n = lg.len().max(1) as f32;
-    for (y, r) in lg.iter().enumerate() {
-        for (x, &(ch, role)) in r.iter().enumerate() {
-            let c = match role {
-                Role::Face => pal.main.lerp(pal.second, y as f32 / n * 0.9),
-                Role::Shade => pal.shade,
-                Role::None => continue,
-            };
-            f.put(3 + x as i32, 1 + y as i32, ch, c, a);
-        }
+    let title_c = pal.main.readable(pal.bg, 6.0);
+    let key_c = pal.second.readable(pal.bg, 5.0);
+    let desc_c = pal.text.readable(pal.bg, 8.0);
+    let soft = pal.dim.lerp(pal.text, 0.5).readable(pal.bg, 4.6);
+    let rule = pal.dim.lerp(pal.bg, 0.35);
+    // the grip and the title
+    f.text_center(w / 2, 0, "━━━━━━", rule, a);
+    f.text(3, 1, "Atajos de teclado", title_c, a);
+    f.text(w - 3 - hint.chars().count() as i32, 1, hint, soft, a);
+    for x in 2..w - 2 {
+        f.put(x, 2, '─', rule, a);
     }
-    let lw = lg.first().map(|r| r.len()).unwrap_or(0) as i32;
-    let top = (lg.len() as i32 + 2).max(4);
-    f.text(lw + 7, top / 2 - 1, "Atajos de teclado", pal.text, a);
-    f.text(lw + 7, top / 2, "suelta Super o pulsa una tecla para cerrar", pal.dim, a * 0.9);
-    // boxes per group, filling columns top to bottom, centred as a whole
-    let colw = 58.min((w - 4) / 2).max(30);
-    let ncols = ((w - 4) / (colw + 2)).max(1);
-    let mut placed: Vec<(i32, i32, &str, Vec<&Bind>)> = Vec::new();
-    let (mut cx, mut cy) = (0, top + 1);
-    for g in GROUPS {
-        let items: Vec<&Bind> = binds.iter().filter(|b| b.group == g).collect();
-        if items.is_empty() {
+    // groups as runs of lines: a heading, then its shortcuts
+    let groups: Vec<(&str, Vec<&Bind>)> = GROUPS
+        .iter()
+        .map(|g| (*g, binds.iter().filter(|b| b.group == *g).collect::<Vec<_>>()))
+        .filter(|(_, v)| !v.is_empty())
+        .collect();
+    let top = 4;
+    let room = (h - top - 1).max(3);
+    // fewest columns (at least 34 wide) that hold everything
+    let flow = |ncols: i32, keep: bool| -> Option<Vec<(i32, i32, &str, Vec<&Bind>, bool)>> {
+        let mut out = Vec::new();
+        let (mut cx, mut cy) = (0, 0);
+        for (g, items) in &groups {
+            let mut rest: &[&Bind] = items;
+            let mut cont = false;
+            while !rest.is_empty() {
+                // a group goes whole to the next column when it fits there
+                let whole = keep && (rest.len() as i32 + 1) <= room;
+                if cy > 0 && (cy + 3 > room || (whole && cy + 1 + rest.len() as i32 > room)) {
+                    cx += 1;
+                    cy = 0;
+                }
+                if cx >= ncols {
+                    return None;
+                }
+                let fit = ((room - cy - 1) as usize).min(rest.len());
+                out.push((cx, cy, *g, rest[..fit].to_vec(), cont));
+                cy += fit as i32 + 2;
+                rest = &rest[fit..];
+                cont = true;
+                if !rest.is_empty() {
+                    cx += 1;
+                    cy = 0;
+                }
+            }
+        }
+        Some(out)
+    };
+    let maxcols = ((w - 4) / 36).max(1);
+    // groups kept whole when that costs no extra column, split otherwise
+    let fit = |keep: bool| (1..=maxcols).find_map(|n| flow(n, keep).map(|p| (n, p)));
+    let (ncols, placed) = match (fit(true), fit(false)) {
+        (Some(k), Some(s)) if k.0 > s.0 => s,
+        (Some(k), _) => k,
+        (None, Some(s)) => s,
+        (None, None) => (maxcols, flow(maxcols * 4, false).unwrap_or_default()),
+    };
+    let used = placed.iter().map(|p| p.0).max().unwrap_or(0) + 1;
+    let gap = 4;
+    let colw = ((w - 6 - gap * (ncols - 1)) / ncols).min(62);
+    let x0 = (w - used * colw - (used - 1) * gap) / 2;
+    for (cx, cy, g, items, cont) in placed {
+        if cx >= used {
             continue;
         }
-        let bh = items.len() as i32 + 2;
-        if cy + bh > h - 1 && cy > top + 1 {
-            cx += 1;
-            cy = top + 1;
-        }
-        if cx >= ncols {
-            break;
-        }
-        placed.push((cx, cy, g, items));
-        cy += bh + 1;
-    }
-    let used = placed.iter().map(|p| p.0).max().unwrap_or(0) + 1;
-    let x0 = (w - used * (colw + 2) + 2) / 2;
-    for (cx, cy, g, items) in placed {
-        let bh = items.len() as i32 + 2;
-        let bx = x0 + cx * (colw + 2);
-        f.boxed(bx, cy, colw, bh.min(h - 1 - cy), pal.dim.lerp(pal.bg, 0.2), a, false);
-        f.text(bx + 2, cy, &format!(" {g} "), pal.main, a);
+        let bx = x0 + cx * (colw + gap);
+        let y = top + cy;
+        let head = if cont { format!("{g} (sigue)") } else { g.to_string() };
+        f.text(bx, y, &head, title_c, a);
         let kw = items.iter().map(|b| b.keys.chars().count()).max().unwrap_or(8).min(colw as usize / 2) as i32;
         for (k, b) in items.iter().enumerate() {
-            let y = cy + 1 + k as i32;
-            if y >= h - 1 {
-                break;
-            }
+            let y = y + 1 + k as i32;
             let keys: String = b.keys.chars().take(kw as usize).collect();
-            f.text(bx + 2, y, &keys, pal.second, a);
-            let room = (colw - kw - 5).max(4) as usize;
+            f.text(bx + kw - keys.chars().count() as i32, y, &keys, key_c, a);
+            let room = (colw - kw - 2).max(4) as usize;
             let mut d: String = b.desc.chars().take(room).collect();
             if b.desc.chars().count() > room {
                 d.pop();
                 d.push('…');
             }
-            f.text(bx + 3 + kw, y, &d, pal.text.lerp(pal.dim, 0.2), a);
+            f.text(bx + kw + 2, y, &d, desc_c, a);
         }
     }
 }
@@ -593,8 +624,7 @@ fn atajos(a: &ui::Args) {
     if a.has("print") {
         let (cols, rows) = (a.num("cols", 300), a.num("rows", 60));
         let mut f = Frame::new(cols, rows);
-        let logo = fitting_logo(40, 5, a.get("logo"), 1);
-        draw_atajos(&mut f, &pal, &binds, &logo, 1.0);
+        draw_atajos(&mut f, &pal, &binds, HINT_KEY, 1.0);
         for y in 0..f.h {
             let line: String = (0..f.w).map(|x| f.ch[(y * f.w + x) as usize]).collect();
             println!("{}", line.trim_end());
@@ -613,11 +643,13 @@ fn atajos(a: &ui::Args) {
     let hold = a.has("hold");
     let until = a.get("until-file").map(String::from);
     let t = term::Term::open();
-    let (cols, rows) = term::size().unwrap_or((200, 50));
-    let logo = fitting_logo(40, 5, a.get("logo"), ui::now_seed());
+    let (cols, rows) = term::size().unwrap_or((200, 40));
+    let hint = if hold { HINT_HOLD } else { HINT_KEY };
     let mut f = Frame::new(cols, rows);
-    let mut cv = Canvas::new(cols, rows, Rgb(0, 0, 0));
-    let mut diff = term::Diff::new();
+    let mut buf = Vec::new();
+    // the panel's colour is the terminal's own background, so kitty's
+    // see-through glass (and the blur behind it) shows
+    let _ = write!(std::io::stdout(), "\x1b]11;#{:02x}{:02x}{:02x}\x07", pal.bg.0, pal.bg.1, pal.bg.2);
     let start = Instant::now();
     loop {
         if term::QUIT.load(std::sync::atomic::Ordering::SeqCst) {
@@ -627,9 +659,14 @@ fn atajos(a: &ui::Args) {
         if hold && (until.as_ref().is_some_and(|f| std::path::Path::new(f).exists()) || now > 60.0) {
             break;
         }
-        draw_atajos(&mut f, &pal, &binds, &logo, ease_out(now / 0.15));
-        f.to_canvas(&mut cv);
-        t.write(diff.frame(&cv));
+        if let Some((c, r)) = term::size() {
+            if (c, r) != (f.w, f.h) {
+                f = Frame::new(c, r);
+            }
+        }
+        draw_atajos(&mut f, &pal, &binds, hint, ease_out(now / 0.15));
+        write_clear(&f, pal.bg, &mut buf);
+        t.write(&buf);
         match ui::read_events(if now < 0.2 { 16 } else if hold { 50 } else { 500 }) {
             None => break,
             Some(evs) => {
@@ -642,19 +679,115 @@ fn atajos(a: &ui::Args) {
     }
 }
 
+/// The panel as it comes up from the bottom edge, stays, and goes back
+/// down: the compositor's slide, glass with blur, rounded top corners.
 fn record_atajos(a: &ui::Args) {
-    let out = a.pos.get(1).cloned().unwrap_or_else(|| die("record-atajos OUT.png FILE"));
-    let src = std::fs::read_to_string(a.pos.get(2).unwrap_or_else(|| die("record-atajos OUT.png FILE"))).unwrap_or_else(|e| die(&e.to_string()));
+    let out = a.pos.get(1).cloned().unwrap_or_else(|| die("record-atajos OUT FILE"));
+    let src = std::fs::read_to_string(a.pos.get(2).unwrap_or_else(|| die("record-atajos OUT FILE"))).unwrap_or_else(|e| die(&e.to_string()));
     let binds = read_binds(&src);
     let pal = ui::palette(a);
-    let mut rec = ui::Recorder::new(&out, a.wh("screen").unwrap_or((2752, 1152)), a.num("font-px", 16.0f32), 30.0, a.wh("size")).unwrap_or_else(|e| die(&e));
-    let mut f = Frame::new(rec.cols, rec.rows);
-    let logo = fitting_logo(40, 5, a.get("logo"), a.num("seed", 2u64));
-    draw_atajos(&mut f, &pal, &binds, &logo, 1.0);
-    rec.frame(&f);
+    let screen = a.wh("screen").unwrap_or((3440, 1440));
+    let px = a.num("font-px", 16.0f32);
+    let mut rec = ui::Recorder::new(&out, screen, px, 30.0, a.wh("size")).unwrap_or_else(|e| die(&e));
+    let (sw, sh) = (rec.r.width(), rec.r.height());
+    // the panel window, as the rule places it
+    let (cw, chh) = (rec.r.cw, rec.r.chh);
+    let (pw, ph) = ((sw as f32 * a.num("width", 0.72f32)) as usize, (sh as f32 * a.num("height", 0.42f32)) as usize);
+    let (pcols, prows) = ((pw - 2 * 12) / cw, (ph - 12) / chh);
+    let font = std::env::var("FORGE_SCREENSAVER_FONT").unwrap_or_else(|_| ui::DEFAULT_FONT.into());
+    let mut pr = raster::Raster::new(&font, px, pcols, prows).unwrap_or_else(|e| die(&e));
+    let mut f = Frame::new(pcols as i32, prows as i32);
+    draw_atajos(&mut f, &pal, &binds, HINT_KEY, 1.0);
+    let mut cv = Canvas::new(pcols as i32, prows as i32, Rgb(0, 0, 0));
+    f.to_canvas(&mut cv);
+    pr.draw(&cv);
+    let (tw, th) = (pr.width(), pr.height());
+    let wall = ui::wallpaper_pixels(sw, sh, false).unwrap_or_else(|| vec![pal.bg; sw * sh]);
+    // the blur behind the glass: a small copy, read back smoothly
+    let (bw, bh) = (sw / 24, sh / 24);
+    let small = ui::wallpaper_pixels(bw, bh, false).unwrap_or_else(|| vec![pal.bg; bw * bh]);
+    let blur = |x: usize, y: usize| -> Rgb {
+        let fx = (x as f32 / sw as f32 * bw as f32 - 0.5).clamp(0.0, bw as f32 - 1.001);
+        let fy = (y as f32 / sh as f32 * bh as f32 - 0.5).clamp(0.0, bh as f32 - 1.001);
+        let (x0, y0) = (fx as usize, fy as usize);
+        let (dx, dy) = (fx - x0 as f32, fy - y0 as f32);
+        let p = |x, y| small[y * bw + x];
+        p(x0, y0).lerp(p(x0 + 1, y0), dx).lerp(p(x0, y0 + 1).lerp(p(x0 + 1, y0 + 1), dx), dy)
+    };
+    let border = pal.main.lerp(pal.bg, 0.35);
+    let radius = 16.0f32;
+    let sink = 18usize; // below the edge: the bottom corners stay hidden
+    let px0 = (sw - pw) / 2;
+    let (up, stay, down) = (0.38f32, a.num("seconds", 2.4f32), 0.3f32);
+    let total = 0.5 + up + stay + down + 0.5;
+    let png = out.ends_with(".png");
+    let mut fb = vec![0u8; sw * sh * 3];
+    let mut t = if png { 0.5 + up + 0.1 } else { 0.0 };
+    while t < total {
+        // how far up: ease-out coming, ease-in going
+        let k = if t < 0.5 {
+            0.0
+        } else if t < 0.5 + up {
+            let u = (t - 0.5) / up;
+            1.0 - (1.0 - u).powi(3)
+        } else if t < 0.5 + up + stay {
+            1.0
+        } else {
+            let u = ((t - 0.5 - up - stay) / down).min(1.0);
+            1.0 - u * u
+        };
+        let top = sh as f32 - (ph - sink) as f32 * k;
+        let py0 = top.round() as i64;
+        for y in 0..sh {
+            for x in 0..sw {
+                let w = wall[y * sw + x];
+                let mut c = w;
+                let ly = y as i64 - py0;
+                let lx = x as i64 - px0 as i64;
+                if k > 0.0 && ly >= 0 && (ly as usize) < ph && lx >= 0 && (lx as usize) < pw {
+                    // rounded top corners, 1 px soft
+                    let (fx, fy) = (lx as f32 + 0.5, ly as f32 + 0.5);
+                    let cx = if fx < radius { radius - fx } else if fx > pw as f32 - radius { fx - (pw as f32 - radius) } else { 0.0 };
+                    let cy = if fy < radius { radius - fy } else { 0.0 };
+                    let d = (cx * cx + cy * cy).sqrt() - radius;
+                    let cover = (0.5 - d).clamp(0.0, 1.0);
+                    if cover > 0.0 {
+                        let glass = blur(x, y).lerp(pal.bg, 0.84);
+                        let mut p = glass;
+                        // the text, added over the glass
+                        let (tx, ty) = (lx as usize).checked_sub(12).zip((ly as usize).checked_sub(8)).unwrap_or((usize::MAX, 0));
+                        if tx < tw && ty < th {
+                            let o = (ty * tw + tx) * 3;
+                            let add = |g: u8, t: u8, b: u8| (g as i32 + t as i32 - b as i32).clamp(0, 255) as u8;
+                            p = Rgb(add(p.0, pr.fb[o], pal.bg.0), add(p.1, pr.fb[o + 1], pal.bg.1), add(p.2, pr.fb[o + 2], pal.bg.2));
+                        }
+                        // a 2 px edge along the top and the sides
+                        let edge = d > -2.0 || (cy == 0.0 && (fx < 2.0 || fx > pw as f32 - 2.0)) || fy < 2.0;
+                        if edge {
+                            p = p.lerp(border, 0.85);
+                        }
+                        c = w.lerp(p, cover);
+                    }
+                } else if k > 0.0 && ly < 0 && ly > -28 && lx > -20 && (lx as usize) < pw + 20 {
+                    // a soft shadow above it
+                    let s = (1.0 + ly as f32 / 28.0).powi(2) * 0.35 * k;
+                    c = w.lerp(Rgb(0, 0, 0), s);
+                }
+                let o = (y * sw + x) * 3;
+                fb[o] = c.0;
+                fb[o + 1] = c.1;
+                fb[o + 2] = c.2;
+            }
+        }
+        if !rec.raw(&fb) || png {
+            break;
+        }
+        t += 1.0 / 30.0;
+    }
     if !rec.finish() {
         die("ffmpeg failed");
     }
+    println!("{out}: panel {pcols}x{prows} cells, {} shortcuts", binds.len());
 }
 
 // ---------------------------------------------------------------------------
@@ -985,9 +1118,9 @@ fn record_sysmon(a: &ui::Args) {
     let wall = ui::wallpaper_pixels(cols as usize, rows as usize * 2, false).unwrap_or_default();
     let mut f = Frame::new(cols, rows);
     let glass = pal.bg;
-    f.backdrop(&wall, glass, 0.72, glass);
+    f.backdrop(&wall, glass, a.num("glass", 0.9f32), glass);
     let mut hf_ = Frame::new(cols, head);
-    let logo = fitting_logo((cols / 4).clamp(10, 48), (head - 1).clamp(1, 4), a.get("logo"), a.num("seed", 4u64));
+    let logo = fitting_logo((cols / 3).clamp(10, 72), (head - 1).clamp(1, 8), a.get("logo").or(Some("delta")), a.num("seed", 4u64));
     draw_header(&mut hf_, &pal, &logo, 1.0);
     for y in 0..head {
         for x in 0..cols {
