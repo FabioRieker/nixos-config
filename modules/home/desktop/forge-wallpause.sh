@@ -23,10 +23,12 @@ mkdir -p "$dir"
 get() { sed -n "s/^$1[[:space:]]*=[[:space:]]*\"\{0,1\}\([^\"#[:space:]]*\).*/\1/p" "$conf" 2>/dev/null | head -1; }
 # FORGE_WALLPAUSE_STATE (tests) replaces the live session with a folder:
 # monitors.json and clients.json (hyprctl -j), "locked" and "gamemode"
-# files, a "screensaver" file, and bin/mpvpaper standing in for the player.
+# files, a "screensaver" file, and bin/mpvpaper (or bin/forge-layer-run)
+# standing in for the player.
 st="${FORGE_WALLPAUSE_STATE:-}"
 [ -n "$st" ] && dir="$st"
-players() { pgrep -u "$(id -u)" -f "${st:+$st}/bin/mpvpaper( |\$)"; }
+# (an ASCII wallpaper, forge-layer-run wall, rests the same way)
+players() { pgrep -u "$(id -u)" -f "${st:+$st}/bin/mpvpaper( |\$)|${st:+$st/bin/}forge-layer-run wall "; }
 
 # The reasons, one word each.
 why() {

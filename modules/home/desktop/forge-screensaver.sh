@@ -18,6 +18,13 @@
 #   forge-screensaver status        on or off
 #   forge-screensaver why           what keeps it from starting now
 #   forge-screensaver stop          close it
+#   forge-screensaver intro [on|off] the login intro: a logo forms for two
+#                                   seconds as the session starts (on by
+#                                   default; with no argument: play it now)
+#   forge-screensaver walls [--missing]  (re)make the ASCII wallpapers for
+#                                   the wallpaper picker (category "ASCII");
+#                                   --missing: only if this version's are not
+#                                   there yet (at login)
 #
 # Settings in ~/.config/forge/screensaver.toml (all optional):
 #   logo = "elegidos"   see `forge-screensaver logos` (`logo NAME` wins)
@@ -124,6 +131,62 @@ start() { # EFFECT
   setsid -f "$0" __watch >/dev/null 2>&1 </dev/null
 }
 
+# --- the login intro -------------------------------------------------------
+# Never in the way: it draws on top for ~2.5 s without taking the keyboard
+# or the mouse, ends by itself (and is killed after 6 s), and is skipped
+# when turned off, right after another login (under a minute), or when a
+# game session (gamescope, Steam's big picture) is starting.
+intro_off="$state/intro-off"
+intro_last="$state/intro-last"
+INTRO_EFFECTS="disolver katana fragua aurora bandada sumi"
+intro() {
+  [ -e "$intro_off" ] && return 0
+  local now last
+  now=$(date +%s)
+  last=$(cat "$intro_last" 2>/dev/null || echo 0)
+  echo "$now" >"$intro_last"
+  [ $((now - ${last:-0})) -lt 60 ] && return 0
+  pgrep -u "$(id -u)" -f '(^|/)gamescope( |$)|steam.*(-gamepadui|-bigpicture|-tenfoot)' >/dev/null && return 0
+  local logo e
+  logo=$(cat "$logo_file" 2>/dev/null || get logo)
+  e=$(printf '%s\n' $INTRO_EFFECTS | shuf -n 1)
+  setsid -f timeout 6 forge-layer-run intro --logo "${logo:-elegidos}" --effect "$e" --seconds 2 >/dev/null 2>&1 </dev/null
+  return 0
+}
+
+# --- ASCII wallpapers --------------------------------------------------------
+# One file per wallpaper (NAME.ascii: the scene and what it shows) with a
+# poster (NAME.jpg) for the picker's thumbnail and the theme colours;
+# forge-wallapply plays it with forge-layer-run. Scenes that read as
+# landscapes, each bare, with the logo and with the clock.
+WALL_SCENES="aurora dunas agujero neon bonsai marea constelacion"
+WALLS_VERSION=1
+walls() {
+  local out="$HOME/Pictures/Wallpapers-Animated/ASCII" size e l name tmp
+  if [ "${1:-}" = --missing ]; then
+    [ "$(cat "$out/.version" 2>/dev/null)" = "$WALLS_VERSION" ] && return 0
+    exec 7>"$dir/walls.lock"
+    flock -n 7 || return 0
+  fi
+  size=$(hyprctl -j monitors 2>/dev/null | jq -r '([.[] | select(.name != "FALLBACK" and .x == 0 and .y == 0)][0] // {width: 3440, height: 1440}) | "\(.width)x\(.height)"' 2>/dev/null)
+  [ -n "$size" ] || size=3440x1440
+  mkdir -p "$out"
+  for e in $WALL_SCENES; do
+    for l in none logo clock; do
+      case $l in none) name=${e^} ;; logo) name="${e^}-con-logo" ;; clock) name="${e^}-con-reloj" ;; esac
+      printf 'effect=%s\nlettering=%s\n' "$e" "$l" >"$out/$name.ascii"
+      tmp="$out/.$name.jpg.tmp.png"
+      if forge-screensaver-run record "$tmp" --effect "$e" --lettering "$l" --enter 8 --hold 600 --at 30 \
+        --screen "$size" --size "$size" --seed 7 --clock-start 21:47:00 >/dev/null 2>&1; then
+        magick "$tmp" -quality 92 "$out/$name.jpg" 2>/dev/null || mv "$tmp" "$out/$name.jpg"
+      fi
+      rm -f "$tmp"
+    done
+  done
+  echo "$WALLS_VERSION" >"$out/.version"
+  printf '%s\n' "These wallpapers are drawn live by the screensaver's scenes (forge-screensaver walls makes them again)." >"$out/SOURCES.txt"
+}
+
 case "${1:-start}" in
   start)
     [ -z "$(why)" ] && start random
@@ -163,6 +226,17 @@ case "${1:-start}" in
   why) why ;;
   stop) stop ;;
   __watch) watch ;;
+  intro)
+    case "${2:-}" in
+      on) rm -f "$intro_off" ;;
+      off) touch "$intro_off" ;;
+      status) if [ -e "$intro_off" ]; then echo off; else echo on; fi ;;
+      # the session ends: a login within a minute is a quick re-login
+      --bye) date +%s >"$intro_last" ;;
+      *) intro ;;
+    esac
+    ;;
+  walls) walls "${2:-}" ;;
   *)
     sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2
     exit 2

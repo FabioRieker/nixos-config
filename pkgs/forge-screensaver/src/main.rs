@@ -16,6 +16,9 @@
 //!   forge-screensaver-run frames [--effect NAME] [--cols C --rows R]
 //!       [--seconds S] [--fps F] [--clock]
 //!       print the terminal output of S seconds to stdout (tests)
+//!   record and frames also take --lettering none|logo|clock (with
+//!   --effect): that one scene with fixed times, --enter S --hold S --exit S
+//!   (the login intro, the wallpapers)
 
 mod art;
 mod picked;
@@ -214,6 +217,24 @@ fn run(a: &Args) {
 
 const DEFAULT_FONT: &str = "/run/current-system/sw/share/X11/fonts/CaskaydiaCoveNerdFontMono-Regular.ttf";
 
+/// The show: the usual running order, or one fixed scene (--lettering).
+fn make_show(a: &Args, cols: i32, rows: i32) -> Show {
+    let opts = a.opts();
+    let Some(l) = a.kv.get("lettering") else { return Show::new(cols, rows, opts, 0.0) };
+    let what = match l.as_str() {
+        "none" => show::Lettering::None,
+        "clock" => show::Lettering::Clock,
+        "logo" => show::Lettering::Logo,
+        _ => die("--lettering: none, logo or clock"),
+    };
+    let name = opts.only.clone().unwrap_or_else(|| die("--lettering needs --effect"));
+    let enter: f32 = a.num("enter", 10.0f32);
+    let hold: f32 = a.num("hold", 20.0f32);
+    let exit: f32 = a.num("exit", 8.0f32);
+    let tm = fx::Tm { enter, hold: enter + hold, len: enter + hold + exit };
+    Show::fixed(cols, rows, opts, &name, what, tm, 0.0).unwrap_or_else(|| die("unknown effect"))
+}
+
 fn record(a: &Args) {
     let out = a.out.clone().unwrap_or_else(|| die("record: where to? (OUT.mp4 or OUT.png)"));
     let font_path = a.kv.get("font").cloned().or_else(|| std::env::var("FORGE_SCREENSAVER_FONT").ok()).unwrap_or_else(|| DEFAULT_FONT.into());
@@ -226,8 +247,7 @@ fn record(a: &Args) {
     let fps: f32 = a.num("fps", 30.0f32);
     let speed: f32 = a.num("speed", 1.0f32);
     let png = out.ends_with(".png");
-    let opts = a.opts();
-    let mut show = Show::new(cols as i32, rows as i32, opts, 0.0);
+    let mut show = make_show(a, cols as i32, rows as i32);
     let seconds: f32 = a.num("seconds", show.scene_len() / speed);
     let at: f32 = a.num("at", 0.0f32);
     let mut r = raster::Raster::new(&font_path, px, cols, rows).unwrap_or_else(|e| die(&e));
@@ -280,8 +300,7 @@ fn frames(a: &Args) {
     let cols: i32 = a.num("cols", 160);
     let rows: i32 = a.num("rows", 48);
     let fps: f32 = a.num("fps", 30.0f32);
-    let opts = a.opts();
-    let mut show = Show::new(cols, rows, opts, 0.0);
+    let mut show = make_show(a, cols, rows);
     let seconds: f32 = a.num("seconds", show.scene_len());
     let mut cv = Canvas::new(cols, rows, util::Rgb(0, 0, 0));
     let mut diff = term::Diff::new();

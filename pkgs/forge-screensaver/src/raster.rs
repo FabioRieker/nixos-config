@@ -71,15 +71,50 @@ impl Raster {
             return;
         }
         let m = self.mask(c.ch);
+        // integer blending; most of a block character is all one or the
+        // other colour
+        let (fb, bb) = ([f[2] as u32, f[1] as u32, f[0] as u32], [b[2] as u32, b[1] as u32, b[0] as u32]);
+        let fpx = [fb[0] as u8, fb[1] as u8, fb[2] as u8, 255];
+        let bpx = [bb[0] as u8, bb[1] as u8, bb[2] as u8, 255];
         for py in 0..chh {
             let o = (y0 + py) * stride + x0 * 4;
             let Some(row) = buf.get_mut(o..o + cw * 4) else { continue };
+            let mrow = &m[py * cw..py * cw + cw];
+            for (p, &a) in row.chunks_exact_mut(4).zip(mrow) {
+                match a {
+                    0 => p.copy_from_slice(&bpx),
+                    255 => p.copy_from_slice(&fpx),
+                    a => {
+                        let a = a as u32;
+                        let na = 255 - a;
+                        p[0] = ((bb[0] * na + fb[0] * a) / 255) as u8;
+                        p[1] = ((bb[1] * na + fb[1] * a) / 255) as u8;
+                        p[2] = ((bb[2] * na + fb[2] * a) / 255) as u8;
+                        p[3] = 255;
+                    }
+                }
+            }
+        }
+    }
+
+    /// A character laid over what is already there (a wallpaper change):
+    /// colour `fg` at strength `a`, clipped to `w` x `h` pixels.
+    #[allow(dead_code, clippy::too_many_arguments)]
+    pub fn blit_over(&mut self, ch: char, fg: Rgb, a: f32, buf: &mut [u8], stride: usize, x0: usize, y0: usize, w: usize, h: usize) {
+        let cw = self.cw;
+        let f = fg.f();
+        let m = self.mask(ch).clone();
+        for py in 0..h.min(self.chh) {
+            let o = (y0 + py) * stride + x0 * 4;
+            let Some(row) = buf.get_mut(o..o + w.min(cw) * 4) else { continue };
             for (px, p) in row.chunks_exact_mut(4).enumerate() {
-                let a = m[py * cw + px] as f32 / 255.0;
-                p[0] = (b[2] + (f[2] - b[2]) * a) as u8;
-                p[1] = (b[1] + (f[1] - b[1]) * a) as u8;
-                p[2] = (b[0] + (f[0] - b[0]) * a) as u8;
-                p[3] = 255;
+                let k = m[py * cw + px] as f32 / 255.0 * a;
+                if k <= 0.0 {
+                    continue;
+                }
+                p[0] = (p[0] as f32 + (f[2] - p[0] as f32) * k) as u8;
+                p[1] = (p[1] as f32 + (f[1] - p[1] as f32) * k) as u8;
+                p[2] = (p[2] as f32 + (f[0] - p[2] as f32) * k) as u8;
             }
         }
     }

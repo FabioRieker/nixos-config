@@ -13,6 +13,8 @@ printf 'auth required %s/pam_deny.so\naccount required %s/pam_deny.so\n' "$PAMLI
 : >"$T/sway.conf"
 E="env -i HOME=$T XDG_RUNTIME_DIR=$T PATH=/run/current-system/sw/bin"
 fails=0
+# sway is a wrapper: stop the compositor itself (only this test's, by its folder)
+stop_sway() { pkill -u "$(id -u)" -f "$T/sway.conf"; sleep 0.3; }
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails + 1)); }
 start_sway() {
@@ -47,7 +49,7 @@ shot "$OUT/lock-prompt.png" 2>/dev/null
 key -k Return
 for _ in $(seq 30); do kill -0 $LP 2>/dev/null || break; sleep 0.1; done
 if kill -0 $LP 2>/dev/null; then bad permit-unlocks; kill -9 $LP; else wait $LP; rc=$?; grep -q '^unlocked' "$T/a.log" && [ $rc -eq 0 ] && ok permit-unlocks || bad "permit-unlocks rc=$rc"; fi
-kill $SP 2>/dev/null; wait $SP 2>/dev/null
+stop_sway
 
 # 2: wrong password (deny) keeps it locked
 rm -f "$T/ready"
@@ -71,7 +73,7 @@ LP=$L1
 sleep 1.5
 if kill -0 $L2 2>/dev/null; then bad second-refused; kill -9 $L2; else wait $L2; rc=$?; [ $rc -eq 2 ] && ok second-refused || bad "second-refused rc=$rc"; fi
 kill -9 $LP 2>/dev/null
-kill $SP 2>/dev/null; wait $SP 2>/dev/null
+stop_sway
 [ -n "$OUT" ] && cp "$T"/*.log "$OUT/" 2>/dev/null
 rm -rf "$T"
 echo "$fails failed"

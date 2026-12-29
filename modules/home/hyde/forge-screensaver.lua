@@ -18,3 +18,20 @@ hl.window_rule({
 -- another one (hyprlock) may take over instead of the "lock screen
 -- crashed" screen.
 hl.config({ misc = { allow_session_lock_restore = true } })
+
+-- The screensaver's scenes on the desktop (forge-layer-run): the login
+-- intro over everything, the ASCII wallpapers and the ASCII wallpaper
+-- change behind the windows. They fade by themselves; no extra animation.
+hl.layer_rule({ name = "forge_scenes", match = { namespace = "^forge-(intro|asciiwall|walltrans)$" }, no_anim = true })
+
+-- The login intro (forge-screensaver intro on|off); a login within a
+-- minute of the last session's end skips it.
+-- At login also the ASCII wallpapers of the wallpaper picker, the first
+-- time (in the background, slowly).
+hl.on("hyprland.start", function()
+	hl.exec_cmd("forge-screensaver intro")
+	hl.exec_cmd("nice -n 19 forge-screensaver walls --missing")
+end)
+hl.on("hyprland.shutdown", function()
+	os.execute("forge-screensaver intro --bye")
+end)

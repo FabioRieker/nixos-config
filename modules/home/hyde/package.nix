@@ -197,6 +197,7 @@ stdenvNoCC.mkDerivation {
         # overwrote the next/previous choice with the default; the curve is a
         # soft ease instead of an overshoot. awww gets a copy already cut to the screen size
         # (forge-wallscale), so it does not resize a 4K-8K picture every time.
+        # forge-walltrans runs it, for the optional ASCII transition.
         substituteInPlace Configs/.local/lib/hyde/wallpaper.awww.sh \
           --replace-fail 'xtrans=$WALLPAPER_AWWW_TRANSITION_DEFAULT
     [ -z "$xtrans" ] && xtrans="grow"' 'wenv="''${XDG_CONFIG_HOME:-$HOME/.config}/forge/wallpaper.env"
@@ -208,7 +209,7 @@ stdenvNoCC.mkDerivation {
     esac
     [ -n "$FORGE_WALL_TRANSITION" ] && xtrans="$FORGE_WALL_TRANSITION"' \
           --replace-fail '--transition-bezier .43,1.19,1,.4' '--transition-bezier .25,.1,.25,1 --transition-angle "''${xangle:-0}"' \
-          --replace-fail 'awww img "$(readlink -f "$selected_wall")"' 'awww img "$(forge-wallscale get "$(readlink -f "$selected_wall")")"' \
+          --replace-fail 'awww img "$(readlink -f "$selected_wall")"' 'forge-walltrans awww img "$(forge-wallscale get "$(readlink -f "$selected_wall")")"' \
           --replace-fail '--transition-pos "$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")"' '--transition-pos "''${xpos:-$(hyprctl cursorpos | grep -E '"'"'^[0-9]'"'"' || echo "0,0")}"'
 
         # Lock screen: fades in and out, the password field animates.

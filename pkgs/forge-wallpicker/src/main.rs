@@ -1436,6 +1436,7 @@ impl App {
             ("pause_games", onoff("pause_games")),
             ("pause_covered", onoff("pause_covered")),
             ("anim_fps", fps_text(&s.get("anim_fps"))),
+            ("ascii_fps", format!("{} per second", s.get("ascii_fps"))),
             ("anim_hwdec", {
                 let on = s.get("anim_hwdec") != "false";
                 match self.perf.borrow().as_ref() {
@@ -1444,6 +1445,8 @@ impl App {
                 }
             }),
             ("transition", data::pretty(&s.get("transition"))),
+            ("ascii_transition", onoff("ascii_transition")),
+            ("ascii_transition_style", choice_text("ascii_transition_style", &s.get("ascii_transition_style"))),
             ("duration", format!("{} s", s.get("duration"))),
             ("colours", colours.into()),
             ("open", String::new()),
@@ -1501,6 +1504,7 @@ impl App {
                     let _ = Command::new("systemctl").args(["--user", "start", "forge-slideshow.service"]).spawn();
                 }
                 "order" => flip("order", "random", "sequential"),
+                "ascii_transition" => flip("ascii_transition", "true", "false"),
                 "animated" => flip("animated", "true", "false"),
                 "pause_fullscreen" => {
                     flip("pause_fullscreen", "true", "false");
@@ -1557,7 +1561,7 @@ impl App {
             } else {
                 me.settings.put(key, v);
             }
-            if key == "anim_fps" {
+            if key == "anim_fps" || key == "ascii_fps" {
                 restart_animated();
                 me.measure_later();
             }
@@ -1591,6 +1595,11 @@ impl App {
     }
 }
 
+/// The label of a choice's current value.
+fn choice_text(key: &str, v: &str) -> String {
+    choices(key).into_iter().find(|(k, _)| k == v).map(|(_, l)| l.split(" (").next().unwrap_or("").to_string()).unwrap_or_else(|| v.to_string())
+}
+
 fn fps_text(v: &str) -> String {
     match v {
         "15" | "24" | "30" | "60" => format!("{v} per second"),
@@ -1615,6 +1624,9 @@ fn setting_title(k: &str) -> &'static str {
         "pause_covered" => "Pause animated when windows cover it",
         "anim_fps" => "Animated frame rate",
         "anim_hwdec" => "Hardware decoding",
+        "ascii_fps" => "ASCII wallpaper frame rate",
+        "ascii_transition" => "ASCII transition",
+        "ascii_transition_style" => "ASCII transition style",
         "transition" => "Transition",
         "duration" => "Transition length",
         "colours" => "Colours",
@@ -1653,6 +1665,11 @@ fn choices(key: &str) -> Vec<(String, String)> {
             ("random", "Random"),
         ]),
         "anim_fps" => v(&[("native", "The video's own"), ("60", "60 per second"), ("30", "30 per second"), ("24", "24 per second"), ("15", "15 per second")]),
+        "ascii_fps" => v(&[("10", "10 per second"), ("15", "15 per second"), ("20", "20 per second"), ("30", "30 per second")]),
+        "ascii_transition_style" => v(&[
+            ("grano", "Grain (a soft dissolve through fine dots)"),
+            ("barrido", "Sweep (a soft line of fine characters)"),
+        ]),
         "duration" => v(&[("0.5", "0.5 s"), ("0.7", "0.7 s"), ("0.9", "0.9 s"), ("1.2", "1.2 s")]),
         "colours" => v(&[
             ("1", "From the wallpaper"),

@@ -5,6 +5,8 @@
 //!   ~/Pictures/Wallpapers/Favorites/             links to favourites
 //!   ~/Pictures/Wallpapers-Animated/<Theme>/      videos, each with a poster
 //!                                                (<name>.jpg) beside it
+//!   ~/Pictures/Wallpapers-Animated/ASCII/        ASCII wallpapers (.ascii),
+//!                                                posters beside them too
 //!   ~/Pictures/Wallpapers/<Theme>-animated/      older place for videos
 //!   ~/.config/forge/wallpaper.toml               settings (forge-wallsettings)
 
@@ -15,7 +17,9 @@ use std::path::{Path, PathBuf};
 
 pub const FAVORITES: &str = "Favorites";
 const IMAGES: &[&str] = &["jpg", "jpeg", "png", "webp", "gif", "bmp"];
-const VIDEOS: &[&str] = &["mp4", "webm", "mkv", "mov"];
+/// animated wallpapers: videos, and the ASCII ones (a scene of the
+/// screensaver drawn live, forge-screensaver walls) that play the same way
+const VIDEOS: &[&str] = &["mp4", "webm", "mkv", "mov", "ascii"];
 
 pub fn home() -> PathBuf {
     PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| "/".into()))
@@ -321,6 +325,9 @@ pause_games = true     # ... and with a game or game mode (forge-wallpause)
 pause_covered = true   # ... and while windows cover the whole screen
 anim_fps = \"native\"    # frame rate of animated wallpapers: native, 60, 30, 24 or 15
 anim_hwdec = true      # decode animated wallpapers on the graphics card
+ascii_fps = 20         # frame rate of ASCII wallpapers: 10, 15, 20 or 30
+ascii_transition = false # change wallpapers through fine ASCII grain (forge-walltrans)
+ascii_transition_style = \"grano\" # grano (soft grain) or barrido (a sweeping line)
 ";
 
 impl Settings {

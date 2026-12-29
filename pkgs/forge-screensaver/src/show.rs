@@ -22,7 +22,18 @@ pub struct Opts {
     pub palette: Palette,
 }
 
+/// What a fixed scene (the intro, a wallpaper) shows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Lettering {
+    None,
+    Logo,
+    Clock,
+}
+
 pub struct Show {
+    /// a fixed scene: this effect, this lettering, these times, again and
+    /// again (None: the usual running order)
+    fixed: Option<(&'static str, Lettering, Tm)>,
     cols: i32,
     rows: i32,
     opts: Opts,
@@ -110,9 +121,22 @@ impl Show {
         let (scene, hm) = make_scene(cols, rows, &opts, next_clock, rng.u64(), at);
         let tm = Tm { enter: 1.0, hold: 2.0, len: 3.0 };
         let effect = fx::make("disolver", &scene, tm).unwrap();
-        let mut s = Show { cols, rows, opts, rng, bag: Vec::new(), last: "", next_clock, scene, effect, tm, t0: now, hm, burst: None, name: "", count: 0 };
+        let mut s = Show { fixed: None, cols, rows, opts, rng, bag: Vec::new(), last: "", next_clock, scene, effect, tm, t0: now, hm, burst: None, name: "", count: 0 };
         s.start(now);
         s
+    }
+
+    /// One effect over and over with fixed times: the login intro (a short
+    /// scene) or a wallpaper (a long hold). `Lettering::None` leaves the
+    /// scene without text.
+    pub fn fixed(cols: i32, rows: i32, opts: Opts, name: &str, what: Lettering, tm: Tm, now: f32) -> Option<Show> {
+        let name: &'static str = fx::LIST.iter().find(|(n, _)| *n == name)?.0;
+        let mut o = opts;
+        o.kind = Some(what == Lettering::Clock);
+        let mut s = Show::new(cols, rows, o, now);
+        s.fixed = Some((name, what, tm));
+        s.start(now);
+        Some(s)
     }
 
     fn pick(&mut self) -> &'static str {
@@ -150,12 +174,24 @@ impl Show {
         let seed = self.rng.u64() ^ self.count;
         self.count += 1;
         let at = self.clock_at(now);
-        let (scene, hm) = make_scene(self.cols, self.rows, &self.opts, clock, seed, at);
+        let (mut scene, hm) = make_scene(self.cols, self.rows, &self.opts, clock, seed, at);
         let enter = self.rng.range(9.0, 11.0);
         let hold = enter + self.rng.range(9.0, 12.0) + if clock { 3.0 } else { 0.0 };
         let len = hold + self.rng.range(7.0, 9.0);
-        let tm = Tm { enter, hold, len };
-        let name = self.pick();
+        let mut tm = Tm { enter, hold, len };
+        let name = match self.fixed {
+            Some((n, what, t)) => {
+                tm = t;
+                if what == Lettering::None {
+                    scene.text = font::Text::empty(self.cols, self.rows, area(false, self.cols, self.rows));
+                    scene.alpha.clear();
+                    let (cols, rows) = (self.cols, self.rows);
+                    scene.relayout = Box::new(move |a| font::Text::empty(cols, rows, a));
+                }
+                n
+            }
+            None => self.pick(),
+        };
         self.effect = fx::make(name, &scene, tm).unwrap();
         self.name = name;
         self.last = name;

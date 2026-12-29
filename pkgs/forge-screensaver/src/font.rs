@@ -69,6 +69,23 @@ pub struct Text {
 }
 
 impl Text {
+    /// No lettering at all (ambient wallpapers): an empty box where the
+    /// logo would be, so a scene still knows where its centre is.
+    pub fn empty(cols: i32, rows: i32, area: (f32, f32, f32, f32)) -> Text {
+        let (cx, cy, w, h) = area;
+        let (w, h) = (w * 0.5, h * 0.5);
+        Text {
+            glyphs: Vec::new(),
+            x0: (cx - w / 2.0) as i32,
+            y0: (cy - h / 2.0) as i32,
+            x1: (cx + w / 2.0) as i32,
+            y1: (cy + h / 2.0) as i32,
+            strokes: Vec::new(),
+            w: cols,
+            h: rows,
+            mask: vec![false; (cols.max(0) * rows.max(0)) as usize],
+        }
+    }
     pub fn is_glyph(&self, x: i32, y: i32) -> bool {
         x >= 0 && y >= 0 && x < self.w && y < self.h && self.mask[(y * self.w + x) as usize]
     }

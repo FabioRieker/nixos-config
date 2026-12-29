@@ -79,6 +79,57 @@ ss_lock() {
   asuser bash "$PWD/tests/lock-headless.sh" "$bin" "" "$pamlib" "$sway" "$wtype"
 }
 check "lock-headless" ss_lock
+# the scenes on the desktop (forge-layer-run), also in a headless sway of
+# its own: the intro ends by itself, an ASCII wallpaper draws, both ASCII
+# wallpaper changes go over and end
+ss_layer() {
+  local bin sway
+  bin=$(readlink -f "/etc/profiles/per-user/$U/bin/forge-layer-run")
+  sway=$(nix build --no-link --print-out-paths 'nixpkgs#sway^out' 2>/dev/null) || return 1
+  asuser bash "$PWD/tests/layer-headless.sh" "$bin" "$sway"
+}
+check "layer-headless" ss_layer
+check "layer-rules" grep -q 'namespace = "^forge-(intro|asciiwall|walltrans)\$"' "/home/$U/.config/hypr/forge/screensaver.lua"
+# the login intro: on by default, can be turned off, skipped right after
+# another login
+ss_intro() {
+  local st
+  st=$(mktemp -d)
+  chmod 777 "$st"
+  asuser env XDG_STATE_HOME="$st" forge-screensaver intro status | grep -qx on || return 1
+  asuser env XDG_STATE_HOME="$st" forge-screensaver intro off
+  asuser env XDG_STATE_HOME="$st" forge-screensaver intro status | grep -qx off || return 1
+  asuser env XDG_STATE_HOME="$st" forge-screensaver intro on
+  # a session that ended just now: no intro, nothing started
+  asuser env XDG_STATE_HOME="$st" forge-screensaver intro --bye
+  asuser env XDG_STATE_HOME="$st" WAYLAND_DISPLAY=none forge-screensaver intro
+  sleep 0.3
+  ! pgrep -u "$U" -f 'forge-layer-run intro' >/dev/null
+  local rc=$?
+  rm -rf "$st"
+  return $rc
+}
+check "intro-switch-and-skip" ss_intro
+check "intro-at-login" grep -q 'forge-screensaver intro' "/home/$U/.config/hypr/forge/screensaver.lua"
+# the ASCII wallpapers: every one has its poster and a scene that exists
+ss_walls() {
+  local d="/home/$U/Pictures/Wallpapers-Animated/ASCII" f e n=0
+  for f in "$d"/*.ascii; do
+    [ -s "${f%.ascii}.jpg" ] || return 1
+    e=$(sed -n 's/^effect=//p' "$f")
+    asuser forge-screensaver-run list | grep -q "^$e " || return 1
+    n=$((n + 1))
+  done
+  [ "$n" -ge 21 ]
+}
+check "ascii-wallpapers" ss_walls
+# the ASCII transition is off unless chosen: then forge-walltrans is just
+# the command it was given
+ss_walltrans_off() {
+  [ "$(asuser env XDG_CONFIG_HOME=/nonexistent forge-walltrans echo plain)" = plain ]
+}
+check "walltrans-off-passes-through" ss_walltrans_off
+check "walltrans-in-hyde" grep -q 'forge-walltrans awww img' "/home/$U/.local/lib/hyde/wallpaper.awww.sh"
 check "screensaver-window-rule" grep -qF 'forge\\.screensaver' "/home/$U/.config/hypr/forge/screensaver.lua"
 # the animated wallpaper rests while it shows (forge-wallpause)
 mkdir -p "$ss_dir/wp"

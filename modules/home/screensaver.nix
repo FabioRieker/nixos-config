@@ -3,6 +3,9 @@
 # turns in animated text-mode scenes); any key or mouse movement brings up
 # the password prompt. See pkgs/forge-screensaver, desktop/forge-lock.sh
 # and desktop/forge-screensaver.sh (the same scenes in a window, by hand).
+# The scenes also play on the desktop (forge-layer-run): a short intro as
+# the session starts, ASCII wallpapers in the wallpaper picker, and an
+# optional ASCII wallpaper change (desktop/forge-walltrans.sh).
 { pkgs, lib, ... }:
 
 let
@@ -20,10 +23,26 @@ let
           util-linux
           gnused
           gnugrep
+          imagemagick
         ]
       )
     }:$PATH"
     ${builtins.readFile ./desktop/forge-screensaver.sh}
+  '';
+  walltrans = pkgs.writeShellScriptBin "forge-walltrans" ''
+    PATH="${
+      lib.makeBinPath (
+        with pkgs;
+        [
+          runner
+          imagemagick
+          coreutils
+          util-linux
+          gnused
+        ]
+      )
+    }:$PATH"
+    ${builtins.readFile ./desktop/forge-walltrans.sh}
   '';
   lock = pkgs.writeShellScriptBin "forge-lock" ''
     PATH="${
@@ -48,6 +67,7 @@ in
     runner
     wrapper
     lock
+    walltrans
   ];
 
   # The screensaver window drawn as it is, and a failed lock screen

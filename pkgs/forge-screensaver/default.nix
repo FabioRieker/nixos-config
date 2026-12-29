@@ -3,6 +3,8 @@
 # The wrapper that opens it on every screen is modules/home/desktop/forge-screensaver.sh.
 # forge-lock-run (src/lock.rs) is the same screensaver as the lock screen:
 # a Wayland session lock with a PAM password prompt (modules/home/desktop/forge-lock.sh).
+# forge-layer-run (src/layer.rs) puts the scenes on the desktop: the login
+# intro, the ASCII wallpapers and the ASCII wallpaper change.
 {
   lib,
   rustPlatform,
@@ -42,7 +44,7 @@ rustPlatform.buildRustPackage {
   # ImageMagick scales the wallpaper for the "mural" scene; ffmpeg and the
   # terminal font are only for `record` (previews without a window).
   postFixup = ''
-    for bin in forge-screensaver-run forge-lock-run; do
+    for bin in forge-screensaver-run forge-lock-run forge-layer-run; do
       wrapProgram $out/bin/$bin \
         --suffix PATH : ${
           lib.makeBinPath [

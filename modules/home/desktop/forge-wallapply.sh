@@ -1,6 +1,7 @@
 # forge-wallapply: put a wallpaper on screen, still or animated.
 #
-#   forge-wallapply FILE        a picture, or a video (mp4, webm, mkv, mov)
+#   forge-wallapply FILE        a picture, a video (mp4, webm, mkv, mov) or an
+#                               ASCII wallpaper (.ascii, forge-screensaver walls)
 #   forge-wallapply --restore   start the animated wallpaper again after login
 #   forge-wallapply --stop      end the animated wallpaper (a still was set)
 #   forge-wallapply --options FILE  the mpv options FILE would play with
@@ -11,6 +12,10 @@
 # with mpvpaper, looping, muted and hardware decoded. It pauses while a window
 # is fullscreen (wallpaper.toml: pause_fullscreen, mpvpaper itself) and, through
 # forge-wallpause, with a game, the lock screen or windows covering it.
+# An ASCII wallpaper is the same with forge-layer-run drawing one of the
+# screensaver's scenes live instead of mpvpaper (wallpaper.toml: ascii_fps,
+# 20 by default; its look settings: brightness, contrast, saturation, tint
+# and speed).
 
 set -u
 export LC_NUMERIC=C
@@ -25,7 +30,7 @@ get() { sed -n "s/^$1[[:space:]]*=[[:space:]]*\"\{0,1\}\([^\"#[:space:]]*\).*/\1
 # The running players. Nix wraps mpvpaper, so its process name is not
 # "mpvpaper" (pkill -x never matched and every video stayed on screen, on top
 # of any still set later): match the program path instead.
-players() { pgrep -u "$(id -u)" -f '/bin/mpvpaper( |$)'; }
+players() { pgrep -u "$(id -u)" -f '/bin/mpvpaper( |$)|forge-layer-run wall '; }
 
 stop_videos() { # [pid to keep]
   local p
@@ -50,6 +55,12 @@ start_video() { # video
   # it goes); the picker finds it through wallanim-ipc
   ipc="${XDG_RUNTIME_DIR:-/tmp}/forge/wallanim-$(date +%s%N).sock"
   mkdir -p "${ipc%/*}"
+  if [[ "${1,,}" == *.ascii ]]; then
+    # in a scope of its own, like mpvpaper below
+    setsid systemd-run --user --scope --collect --quiet -- \
+      forge-layer-run wall $(ascii_opts "$1") --output "$mon" >/dev/null 2>&1 </dev/null 9>&- &
+    pid=$!
+  else
   opts=(-l background -o "no-audio loop $(video_opts "$1" "$mon" "$ipc") keepaspect=yes video-sync=display-resample")
   [ "$(get pause_fullscreen)" != false ] && opts=(-p -a FULL "${opts[@]}")
   # in a scope of its own: started from a service (login, a rebuild) it
@@ -57,6 +68,7 @@ start_video() { # video
   setsid systemd-run --user --scope --collect --quiet -- \
     mpvpaper "${opts[@]}" "$mon" "$1" >/dev/null 2>&1 </dev/null 9>&- &
   pid=$!
+  fi
   printf '%s\n' "$1" >"$state"
   printf '%s\n' "$ipc" >"${ipc%/*}/wallanim-ipc"
   # the old video goes once the new one has its surface: no gap between them
@@ -112,6 +124,19 @@ video_opts() { # video monitor [ipc socket]
   # the picker asks the player how it decodes
   [ -n "${3:-}" ] && o+=" input-ipc-server=$3"
   echo "$o"
+}
+
+# forge-layer-run options for an ASCII wallpaper: its scene and lettering
+# (the .ascii file), the frame rate (ascii_fps) and its look settings.
+ascii_opts() { # file.ascii
+  local a e l fps logo
+  e=$(sed -n 's/^effect=\([a-z]*\).*/\1/p' "$1" | head -1)
+  l=$(sed -n 's/^lettering=\([a-z]*\).*/\1/p' "$1" | head -1)
+  read -r -a a < <(forge-wallscale adjust "$1")
+  fps=$(get ascii_fps)
+  case "$fps" in 10 | 15 | 20 | 30) ;; *) fps=20 ;; esac
+  logo=$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/forge/screensaver-logo" 2>/dev/null)
+  echo "--effect ${e:-aurora} --lettering ${l:-none} --logo ${logo:-elegidos} --fps $fps --speed ${a[10]:-1} --look ${a[4]:-0},${a[5]:-0},${a[6]:-0},${a[8]:-none},${a[9]:-0}"
 }
 
 # An mpv shader: a gaussian blur of SIGMA screen pixels (worked at a quarter
@@ -173,7 +198,7 @@ f=$(readlink -f "$1") || exit 1
 [ -f "$f" ] || { echo "forge-wallapply: no such file: $1" >&2; exit 1; }
 
 case "${f,,}" in
-  *.mp4 | *.webm | *.mkv | *.mov)
+  *.mp4 | *.webm | *.mkv | *.mov | *.ascii)
     poster=$(poster_of "$f") || exit 1
     # the poster fades in with the usual transition; the video starts once it
     # has landed, so the switch from poster to moving picture is seamless
