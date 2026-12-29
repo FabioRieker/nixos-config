@@ -646,6 +646,29 @@ let
       util-linux
     ])
     # the spectrum that dances with the music (cava; desktop/forge-visualizer.sh)
+    # rebuild/update in a terminal: logo, nh, and a summary in Spanish
+    # (desktop/forge-rebuild.sh; the shell functions in shell/zshrc.zsh)
+    (forgeTool "forge-rebuild" [
+      nh
+      nvd
+      util-linux
+      coreutils
+      gawk
+      gnugrep
+      gnused
+      ncurses
+    ])
+    # the first-login-of-the-day card (desktop/forge-buenosdias.sh)
+    (forgeTool "forge-buenosdias" [
+      curl
+      jq
+      coreutils
+      gnused
+      gnugrep
+      gawk
+      imagemagick
+      kitty
+    ])
     (forgeTool "forge-visualizer" [
       cava
       gawk
@@ -749,6 +772,7 @@ in
   # Other modules add their own files next to it.
   xdg.configFile."hypr/forge/desktop.lua".source = ./hyde/forge-desktop.lua;
   xdg.configFile."hypr/forge/recolor.lua".source = ./hyde/forge-recolor.lua;
+  xdg.configFile."hypr/forge/buenosdias.lua".source = ./hyde/forge-buenosdias.lua;
 
   # Animation preset, listed in HyDE's animation menu and selected on the
   # first activation (see below).

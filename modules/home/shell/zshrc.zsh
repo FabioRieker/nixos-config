@@ -255,15 +255,16 @@ alias gp='git push' gpf='git push --force-with-lease' gpl='git pull --rebase'
 alias gsw='git switch' gb='git branch' gst='git stash' gsp='git stash pop'
 
 # ------------------------------------------------------------- NixOS helpers --
-# /etc/nixos links to the configuration repository; nh shows what changes.
+# /etc/nixos links to the configuration repository; nh builds, and in a
+# terminal forge-rebuild frames it: a logo, then what changed, in Spanish.
 
 # Rebuild and switch now (extra arguments go to nh, e.g. --dry).
-rebuild() { nh os switch "$@" && _forge_fresh_completions }
+rebuild() { forge-rebuild switch "$@" && _forge_fresh_completions }
 # Rebuild for the next boot only, or try it until the next reboot.
-rebuild-boot() { nh os boot "$@" && _forge_fresh_completions }
-rebuild-test() { nh os test "$@" && _forge_fresh_completions }
+rebuild-boot() { forge-rebuild boot "$@" && _forge_fresh_completions }
+rebuild-test() { forge-rebuild test "$@" && _forge_fresh_completions }
 # Update every flake input, then rebuild and switch.
-update() { nh os switch --update "$@" && _forge_fresh_completions }
+update() { forge-rebuild switch --update "$@" && _forge_fresh_completions }
 # Delete old generations (keeps the last 5 and anything from the last week).
 cleanup() { nh clean all --keep 5 --keep-since 7d "$@" }
 # Use packages without installing them: `nsh ripgrep jq`, `nrun cowsay hi`.

@@ -29,6 +29,12 @@ case "${1:-}" in
     case "${NTFY_PRIORITY:-3}" in
       5) urgency=critical ;; 4) urgency=normal ;; *) urgency=low ;;
     esac
+    # written down for the day's greeting card (forge-buenosdias)
+    log="${XDG_CACHE_HOME:-$HOME/.cache}/forge/alerts.log"
+    mkdir -p "${log%/*}"
+    one() { printf %s "$1" | tr '\t\r\n' '   '; }
+    printf '%s\t%s\t%s\n' "$(date +%s)" "$(one "${NTFY_TITLE:-${NTFY_TOPIC:-alert}}")" "$(one "${NTFY_MESSAGE:-}")" >>"$log"
+    tail -n 200 "$log" >"$log.tmp" && mv "$log.tmp" "$log"
     notify-send -a "Server alerts" -u "$urgency" -i network-server "${NTFY_TITLE:-${NTFY_TOPIC:-Server alert}}" "${NTFY_MESSAGE:-}"
     ;;
   *) echo "usage: forge-alerts run|show" >&2; exit 2 ;;
